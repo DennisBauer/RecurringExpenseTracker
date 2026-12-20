@@ -23,7 +23,7 @@
     <string name="edit_expense_description">Περιγραφή (προαιρετικό)</string>
     <string name="edit_expense_description_placeholder">π.χ. ειδική συνδρομή</string>
     <string name="edit_expense_invalid_input">Άκυρη είσοδος</string>
-    <string name="edit_expense_name">'Ονομα</string>
+    <string name="edit_expense_name">Όνομα</string>
     <string name="edit_expense_name_placeholder">π.χ. Netflix</string>
     <string name="edit_expense_price">Τιμή</string>
     <string name="edit_expense_recurrence">Συχνότητα</string>
