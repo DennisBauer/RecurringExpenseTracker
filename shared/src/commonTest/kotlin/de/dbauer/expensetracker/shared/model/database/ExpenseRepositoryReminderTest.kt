@@ -53,9 +53,29 @@ class ExpenseRepositoryReminderTest {
         override suspend fun setArchivedDate(
             id: Int,
             archivedDate: Long?,
+            modifiedAt: Long,
+        ) {
+            val existing = expenses[id] ?: return
+            expenses[id] =
+                existing.copy(
+                    expense = existing.expense.copy(archivedDate = archivedDate, modifiedAt = modifiedAt),
+                )
+        }
+
+        override suspend fun autoArchive(
+            id: Int,
+            archivedDate: Long,
         ) {
             val existing = expenses[id] ?: return
             expenses[id] = existing.copy(expense = existing.expense.copy(archivedDate = archivedDate))
+        }
+
+        override suspend fun setModifiedAt(
+            id: Int,
+            modifiedAt: Long,
+        ) {
+            val existing = expenses[id] ?: return
+            expenses[id] = existing.copy(expense = existing.expense.copy(modifiedAt = modifiedAt))
         }
 
         override suspend fun getExpensesToAutoArchive(now: Long): List<AutoArchiveCandidate> {
@@ -107,20 +127,26 @@ class ExpenseRepositoryReminderTest {
             }
         }
 
-        override suspend fun delete(recurringExpense: RecurringExpenseEntry) {
-            expenses.remove(recurringExpense.id)
+        override suspend fun deleteExpense(id: Int) {
+            expenses.remove(id)
         }
 
-        override suspend fun insert(tag: TagEntry) {
+        override suspend fun insert(tag: TagEntry): Long {
             tags[tag.id] = tag
+            return tag.id.toLong()
         }
 
-        override suspend fun update(tag: TagEntry) {
-            tags[tag.id] = tag
+        override suspend fun updateTag(
+            id: Int,
+            title: String,
+            color: Long,
+            modifiedAt: Long,
+        ) {
+            tags[id]?.let { tags[id] = it.copy(title = title, color = color, modifiedAt = modifiedAt) }
         }
 
-        override suspend fun delete(tag: TagEntry) {
-            tags.remove(tag.id)
+        override suspend fun deleteTag(id: Int) {
+            tags.remove(id)
         }
 
         override suspend fun upsert(expenseTagCrossRef: ExpenseTagCrossRefEntry) {
@@ -189,6 +215,25 @@ class ExpenseRepositoryReminderTest {
         ): PaymentRecordEntry? {
             return paymentRecords[expenseId]?.find { it.paymentDate == paymentDate }
         }
+
+        override suspend fun getActiveAndArchivedExpenses(): List<RecurringExpenseWithTagsEntry> =
+            expenses.values.toList()
+
+        override suspend fun getTags(): List<TagEntry> = tags.values.toList()
+
+        override suspend fun getPaymentRecords(): List<PaymentRecordEntry> = paymentRecords.values.flatten()
+
+        override suspend fun deleteAllExpenses() = expenses.clear()
+
+        override suspend fun followDefaultCurrency(currencyCode: String) = error("Not needed")
+
+        override suspend fun deleteAllTags() = tags.clear()
+
+        override suspend fun deleteAllCrossRefs() = crossRefs.clear()
+
+        override suspend fun deleteAllReminders() = reminders.clear()
+
+        override suspend fun deleteAllPaymentRecords() = paymentRecords.clear()
 
         override suspend fun deleteAllPaymentRecordsForExpenseId(expenseId: Int) {
             paymentRecords.remove(expenseId)

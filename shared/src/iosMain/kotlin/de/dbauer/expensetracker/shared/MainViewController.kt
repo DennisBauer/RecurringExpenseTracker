@@ -52,9 +52,6 @@ fun MainViewController(): UIViewController {
                     onBiometricSecurityChange = {},
                     requestNotificationPermission = {},
                     navigateToPermissionsSettings = {},
-                    canUseBackup = false,
-                    onClickBackup = {},
-                    onClickRestore = {},
                     updateWidget = {},
                 )
             }

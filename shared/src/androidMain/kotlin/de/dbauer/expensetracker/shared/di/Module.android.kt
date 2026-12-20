@@ -4,6 +4,8 @@ import Constants
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.RoomDatabase
+import de.dbauer.expensetracker.shared.model.backup.AndroidLegacyBackupReader
+import de.dbauer.expensetracker.shared.model.backup.LegacyBackupReader
 import de.dbauer.expensetracker.shared.model.database.RecurringExpenseDatabase
 import de.dbauer.expensetracker.shared.model.database.getDatabaseBuilder
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
@@ -19,6 +21,7 @@ actual val platformModule =
     module {
         singleOf(::getDatabaseBuilder).bind<RoomDatabase.Builder<RecurringExpenseDatabase>>()
         single { KSafe(get<Context>()) }
+        single<LegacyBackupReader> { AndroidLegacyBackupReader(get(), get()) }
         single<IUserPreferencesRepository> {
             val legacyFile = get<Context>().preferencesDataStoreFile(name = Constants.USER_PREFERENCES_DATA_STORE)
             KSafeUserPreferencesRepository(get()) { ksafe ->

@@ -3,7 +3,11 @@ package de.dbauer.expensetracker.shared.model.database
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 
-internal fun RecurringExpenseData.toEntryRecurringExpense(defaultCurrencyCode: String): RecurringExpenseEntry {
+internal fun RecurringExpenseData.toEntryRecurringExpense(
+    defaultCurrencyCode: String,
+    uuid: String,
+    modifiedAt: Long,
+): RecurringExpenseEntry {
     return RecurringExpenseEntry(
         id = this.id,
         name = this.name,
@@ -17,6 +21,8 @@ internal fun RecurringExpenseData.toEntryRecurringExpense(defaultCurrencyCode: S
         requireManualConfirmation = this.requireManualConfirmation,
         endDate = this.endDate?.toEpochMilliseconds(),
         archivedDate = this.archivedDate?.toEpochMilliseconds(),
+        uuid = uuid,
+        modifiedAt = modifiedAt,
     )
 }
 

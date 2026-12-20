@@ -3,6 +3,7 @@ package de.dbauer.expensetracker.shared.model.database
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -44,6 +45,11 @@ class FakePreviewExpenseRepository : IExpenseRepository {
     override suspend fun insert(recurringExpense: RecurringExpenseData) {}
 
     override suspend fun update(recurringExpense: RecurringExpenseData) {}
+
+    override suspend fun updateNotificationState(
+        expenseId: Int,
+        reminders: List<Reminder>,
+    ) {}
 
     override suspend fun delete(recurringExpense: RecurringExpenseData) {}
 

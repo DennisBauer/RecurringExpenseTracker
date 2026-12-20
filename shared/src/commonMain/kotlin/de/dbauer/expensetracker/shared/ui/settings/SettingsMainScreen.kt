@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AttachMoney
-import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DateRange
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Rocket
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Tag
@@ -30,6 +28,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -59,9 +58,6 @@ import recurringexpensetracker.shared.generated.resources.bottom_nav_upcoming
 import recurringexpensetracker.shared.generated.resources.dialog_ok
 import recurringexpensetracker.shared.generated.resources.settings_about
 import recurringexpensetracker.shared.generated.resources.settings_about_app
-import recurringexpensetracker.shared.generated.resources.settings_backup
-import recurringexpensetracker.shared.generated.resources.settings_backup_create
-import recurringexpensetracker.shared.generated.resources.settings_backup_restore
 import recurringexpensetracker.shared.generated.resources.settings_currency
 import recurringexpensetracker.shared.generated.resources.settings_default_currency
 import recurringexpensetracker.shared.generated.resources.settings_default_tab
@@ -100,15 +96,13 @@ fun SettingsMainScreen(
     biometricsChecked: Boolean,
     canUseBiometric: Boolean,
     canUseNotifications: Boolean,
-    canUseBackup: Boolean,
     hasNotificationPermission: Boolean,
-    onClickBackup: () -> Unit,
-    onClickRestore: () -> Unit,
     onBiometricCheckedChange: (Boolean) -> Unit,
     requestNotificationPermission: () -> Unit,
     navigateToPermissionsSettings: () -> Unit,
     onClickDefaultCurrency: () -> Unit,
     onClickAbout: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
@@ -248,21 +242,7 @@ fun SettingsMainScreen(
             }
         }
 
-        if (canUseBackup) {
-            SettingsHeaderElement(
-                header = Res.string.settings_backup,
-            )
-            SettingsClickableElement(
-                title = stringResource(Res.string.settings_backup_create),
-                onClick = onClickBackup,
-                icon = Icons.Rounded.Backup,
-            )
-            SettingsClickableElement(
-                title = stringResource(Res.string.settings_backup_restore),
-                onClick = onClickRestore,
-                icon = Icons.Rounded.Restore,
-            )
-        }
+        BackupSettings(snackbarHostState = snackbarHostState)
         SettingsHeaderElement(
             header = Res.string.settings_about,
         )

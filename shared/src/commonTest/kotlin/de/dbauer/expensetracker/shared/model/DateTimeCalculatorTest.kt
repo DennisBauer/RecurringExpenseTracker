@@ -4,9 +4,11 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DateTimeCalculatorTest {
     @Test
@@ -142,5 +144,31 @@ class DateTimeCalculatorTest {
                 recurrence = DateTimeUnit.YEAR,
             )
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun intervalsBeyondTheSupportedDatesDoNotCrash() {
+        val first = LocalDate(2020, 1, 1)
+        val units = listOf(DateTimeUnit.DAY, DateTimeUnit.WEEK, DateTimeUnit.MONTH, DateTimeUnit.YEAR)
+        units.forEach { unit ->
+            val next =
+                DateTimeCalculator.getDayOfNextOccurrence(
+                    afterDay = LocalDate(2026, 1, 1),
+                    first = first.atStartOfDayIn(TimeZone.UTC),
+                    everyXRecurrence = Int.MAX_VALUE,
+                    recurrence = unit,
+                )
+            assertTrue(next > LocalDate(9999, 1, 1))
+            assertEquals(
+                listOf(first),
+                DateTimeCalculator.getOccurrencesBetween(
+                    first = first.atStartOfDayIn(TimeZone.UTC),
+                    everyXRecurrence = Int.MAX_VALUE,
+                    recurrence = unit,
+                    rangeStart = first,
+                    rangeEndExclusive = LocalDate(2030, 1, 1),
+                ),
+            )
+        }
     }
 }

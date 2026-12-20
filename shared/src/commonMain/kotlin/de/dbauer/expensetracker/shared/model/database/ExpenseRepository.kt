@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.model.database
 
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ioDispatcher
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 
 class ExpenseRepository(
     private val recurringExpenseDao: RecurringExpenseDao,
@@ -46,7 +48,11 @@ class ExpenseRepository(
         withContext(ioDispatcher) {
             val expenseId =
                 recurringExpenseDao.insert(
-                    recurringExpense.toEntryRecurringExpense(getDefaultCurrencyCode()),
+                    recurringExpense.toEntryRecurringExpense(
+                        defaultCurrencyCode = getDefaultCurrencyCode(),
+                        uuid = newEntryUuid(),
+                        modifiedAt = now(),
+                    ),
                 )
             recurringExpense.tags.forEach {
                 recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(expenseId.toInt(), it.id))
@@ -58,11 +64,16 @@ class ExpenseRepository(
 
     override suspend fun update(recurringExpense: RecurringExpenseData) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.update(recurringExpense.toEntryRecurringExpense(getDefaultCurrencyCode()))
+            val current = recurringExpenseDao.getExpenseById(recurringExpense.id) ?: return@withContext
+            recurringExpenseDao.update(
+                recurringExpense.toEntryRecurringExpense(
+                    defaultCurrencyCode = getDefaultCurrencyCode(),
+                    uuid = current.expense.uuid,
+                    modifiedAt = now(),
+                ),
+            )
 
-            // Get current tags for the expense
-            val currentTags = recurringExpenseDao.getExpenseById(recurringExpense.id)?.tags ?: emptyList()
-            val currentTagIds = currentTags.map { it.id }.toSet()
+            val currentTagIds = current.tags.map { it.id }.toSet()
             val newTagIds = recurringExpense.tags.map { it.id }.toSet()
 
             // Tags to add
@@ -70,32 +81,45 @@ class ExpenseRepository(
                 recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(recurringExpense.id, newTag.id))
             }
             // Tags to remove
-            currentTags.filterNot { it.id in newTagIds }.forEach { oldTag ->
+            current.tags.filterNot { it.id in newTagIds }.forEach { oldTag ->
                 recurringExpenseDao.delete(ExpenseTagCrossRefEntry(recurringExpense.id, oldTag.id))
             }
 
-            // Handle reminders
-            val currentReminders = recurringExpenseDao.getRemindersForExpense(recurringExpense.id)
-            val currentReminderIds = currentReminders.map { it.id }.toSet()
-            val newReminderIds = recurringExpense.reminders.map { it.id }.toSet()
-
-            // Reminders to add
-            recurringExpense.reminders.filter { it.id == 0 }.forEach { newReminder ->
-                recurringExpenseDao.insertReminder(newReminder.toReminderEntry(recurringExpense.id))
-            }
-            // Reminders to update
-            recurringExpense.reminders.filter { it.id != 0 && it.id in currentReminderIds }.forEach { reminder ->
-                recurringExpenseDao.updateReminder(reminder.toReminderEntry(recurringExpense.id))
-            }
-            // Reminders to remove
-            currentReminders.filterNot { it.id in newReminderIds }.forEach { oldReminder ->
-                recurringExpenseDao.deleteReminder(oldReminder)
-            }
+            replaceReminders(recurringExpense.id, recurringExpense.reminders)
         }
+
+    override suspend fun updateNotificationState(
+        expenseId: Int,
+        reminders: List<Reminder>,
+    ) = withContext(ioDispatcher) {
+        replaceReminders(expenseId, reminders)
+    }
+
+    private suspend fun replaceReminders(
+        expenseId: Int,
+        reminders: List<Reminder>,
+    ) {
+        val currentReminders = recurringExpenseDao.getRemindersForExpense(expenseId)
+        val currentReminderIds = currentReminders.map { it.id }.toSet()
+        val newReminderIds = reminders.map { it.id }.toSet()
+
+        // Reminders to add
+        reminders.filter { it.id == 0 }.forEach { newReminder ->
+            recurringExpenseDao.insertReminder(newReminder.toReminderEntry(expenseId))
+        }
+        // Reminders to update
+        reminders.filter { it.id != 0 && it.id in currentReminderIds }.forEach { reminder ->
+            recurringExpenseDao.updateReminder(reminder.toReminderEntry(expenseId))
+        }
+        // Reminders to remove
+        currentReminders.filterNot { it.id in newReminderIds }.forEach { oldReminder ->
+            recurringExpenseDao.deleteReminder(oldReminder)
+        }
+    }
 
     override suspend fun delete(recurringExpense: RecurringExpenseData) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.delete(recurringExpense.toEntryRecurringExpense(getDefaultCurrencyCode()))
+            recurringExpenseDao.deleteExpense(recurringExpense.id)
             recurringExpenseDao.deleteAllCrossRefForExpenseId(recurringExpense.id)
             recurringExpenseDao.deleteAllRemindersForExpenseId(recurringExpense.id)
             recurringExpenseDao.deleteAllPaymentRecordsForExpenseId(recurringExpense.id)
@@ -105,12 +129,12 @@ class ExpenseRepository(
         expenseId: Int,
         archivedDateEpoch: Long,
     ) = withContext(ioDispatcher) {
-        recurringExpenseDao.setArchivedDate(expenseId, archivedDateEpoch)
+        recurringExpenseDao.setArchivedDate(expenseId, archivedDateEpoch, modifiedAt = now())
     }
 
     override suspend fun unarchive(expenseId: Int) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.setArchivedDate(expenseId, null)
+            recurringExpenseDao.setArchivedDate(expenseId, null, modifiedAt = now())
         }
 
     override suspend fun clearEndDateIfOverdue(
@@ -124,24 +148,25 @@ class ExpenseRepository(
         withContext(ioDispatcher) {
             val candidates = recurringExpenseDao.getExpensesToAutoArchive(nowEpoch)
             candidates.forEach { candidate ->
-                recurringExpenseDao.setArchivedDate(candidate.id, nowEpoch)
+                recurringExpenseDao.autoArchive(candidate.id, nowEpoch)
             }
             candidates.filter { !it.name.isNullOrBlank() }
         }
 
-    override suspend fun insert(tag: Tag) =
+    override suspend fun insert(tag: Tag) {
         withContext(ioDispatcher) {
-            recurringExpenseDao.insert(tag.toTagEntry())
+            recurringExpenseDao.insert(tag.toTagEntry(uuid = newEntryUuid(), modifiedAt = now()))
         }
+    }
 
     override suspend fun update(tag: Tag) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.update(tag.toTagEntry())
+            recurringExpenseDao.updateTag(id = tag.id, title = tag.title, color = tag.color, modifiedAt = now())
         }
 
     override suspend fun delete(tag: Tag) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.delete(tag.toTagEntry())
+            recurringExpenseDao.deleteTag(tag.id)
             recurringExpenseDao.deleteAllCrossRefForTagId(tag.id)
         }
 
@@ -154,6 +179,7 @@ class ExpenseRepository(
             recurringExpenseDao.insertPaymentRecord(
                 PaymentRecordEntry(expenseId = expenseId, paymentDate = paymentDateEpoch),
             )
+            recurringExpenseDao.setModifiedAt(expenseId, now())
         }
     }
 
@@ -164,6 +190,7 @@ class ExpenseRepository(
         val record = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
         if (record != null) {
             recurringExpenseDao.deletePaymentRecord(record)
+            recurringExpenseDao.setModifiedAt(expenseId, now())
         }
     }
 
@@ -171,6 +198,8 @@ class ExpenseRepository(
         withContext(ioDispatcher) {
             recurringExpenseDao.getPaymentRecordsForExpense(expenseId).map { it.paymentDate }
         }
+
+    private fun now(): Long = Clock.System.now().toEpochMilliseconds()
 
     private suspend fun getDefaultCurrencyCode(): String {
         return defaultCurrency.first().ifBlank { getSystemCurrencyCode() }

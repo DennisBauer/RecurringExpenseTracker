@@ -23,13 +23,15 @@ expect object RecurringExpenseDatabaseConstructor : RoomDatabaseConstructor<Recu
         ReminderEntry::class,
         PaymentRecordEntry::class,
     ],
-    version = 11,
+    version = RecurringExpenseDatabase.VERSION,
 )
 @ConstructedBy(RecurringExpenseDatabaseConstructor::class)
 abstract class RecurringExpenseDatabase : RoomDatabase() {
     abstract fun recurringExpenseDao(): RecurringExpenseDao
 
     companion object {
+        const val VERSION = 12
+
         fun getRecurringExpenseDatabase(builder: Builder<RecurringExpenseDatabase>): RecurringExpenseDatabase {
             return builder
                 .addMigrations(migration_1_2)
@@ -42,6 +44,7 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                 .addMigrations(migration_8_9)
                 .addMigrations(migration_9_10)
                 .addMigrations(migration_10_11)
+                .addMigrations(migration_11_12)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryCoroutineContext(ioDispatcher)
                 .build()
@@ -341,6 +344,25 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                     connection.executeSQL(
                         "ALTER TABLE recurring_expenses ADD COLUMN archivedDate INTEGER DEFAULT NULL",
                     )
+                }
+            }
+        val migration_11_12 =
+            object : Migration(11, 12) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    listOf("recurring_expenses", "tags").forEach { table ->
+                        connection.executeSQL("ALTER TABLE $table ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+                        connection.executeSQL(
+                            "ALTER TABLE $table ADD COLUMN modifiedAt INTEGER NOT NULL DEFAULT 0",
+                        )
+                        // randomblob() is evaluated for every row, so each one gets its own id.
+                        connection.executeSQL(
+                            "UPDATE $table SET uuid = lower(hex(randomblob(16))), " +
+                                "modifiedAt = CAST(strftime('%s', 'now') AS INTEGER) * 1000",
+                        )
+                        connection.executeSQL(
+                            "CREATE UNIQUE INDEX IF NOT EXISTS `index_${table}_uuid` ON `$table` (`uuid`)",
+                        )
+                    }
                 }
             }
     }

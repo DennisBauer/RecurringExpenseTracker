@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.database.AutoArchiveCandidate
@@ -51,6 +52,11 @@ class UpcomingPaymentsViewModelTest {
             override suspend fun insert(recurringExpense: RecurringExpenseData) {}
 
             override suspend fun update(recurringExpense: RecurringExpenseData) {}
+
+            override suspend fun updateNotificationState(
+                expenseId: Int,
+                reminders: List<Reminder>,
+            ) {}
 
             override suspend fun delete(recurringExpense: RecurringExpenseData) {}
 

@@ -16,6 +16,7 @@ All data you create within the app stays on your phone.
 
 * **Storage:** Data is kept in the app's local database on your device.
 * **Security:** Because I don't have access to your device, I recommend using your phone’s built-in security features (PIN, fingerprint, or face unlock) to keep your data safe.
+* **Backups:** You can save your expenses and settings to a backup file at a location you choose. If you choose a cloud storage, its provider's privacy policy applies to the file. Backup files are not encrypted unless you set a password. The app stores this password in encrypted form and never writes it to a backup file. I cannot recover a lost password or the backups protected by it.
 * **Deletion:** If you uninstall the app, all your data is permanently deleted from your device. Since I do not maintain any backups, I cannot recover this data for you once it is deleted.
 
 ### 3. Third-Party Services

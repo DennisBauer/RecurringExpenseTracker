@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -59,14 +60,12 @@ fun SettingsScreen(
     biometricsChecked: Boolean,
     canUseBiometric: Boolean,
     canUseNotifications: Boolean,
-    canUseBackup: Boolean,
     hasNotificationPermission: Boolean,
-    onClickBackup: () -> Unit,
-    onClickRestore: () -> Unit,
     onBiometricCheckedChange: (Boolean) -> Unit,
     requestNotificationPermission: () -> Unit,
     navigateToPermissionsSettings: () -> Unit,
     setTopAppBar: (@Composable () -> Unit) -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val settingsNavController = rememberNavController()
@@ -92,14 +91,12 @@ fun SettingsScreen(
                 canUseBiometric = canUseBiometric,
                 canUseNotifications = canUseNotifications,
                 hasNotificationPermission = hasNotificationPermission,
-                canUseBackup = canUseBackup,
-                onClickBackup = onClickBackup,
-                onClickRestore = onClickRestore,
                 onBiometricCheckedChange = onBiometricCheckedChange,
                 requestNotificationPermission = requestNotificationPermission,
                 navigateToPermissionsSettings = navigateToPermissionsSettings,
                 onClickDefaultCurrency = { settingsNavController.navigate(SettingsPaneDefaultCurrency) },
                 onClickAbout = { settingsNavController.navigate(SettingsPaneAbout) },
+                snackbarHostState = snackbarHostState,
             )
         }
 
@@ -256,13 +253,11 @@ private fun SettingsScreenPreview(
                 canUseBiometric = canUseBiometric,
                 canUseNotifications = true,
                 hasNotificationPermission = true,
-                canUseBackup = true,
-                onClickBackup = {},
-                onClickRestore = {},
                 onBiometricCheckedChange = { checked = it },
                 requestNotificationPermission = {},
                 navigateToPermissionsSettings = {},
                 setTopAppBar = {},
+                snackbarHostState = remember { SnackbarHostState() },
             )
         }
     }

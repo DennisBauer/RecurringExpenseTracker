@@ -131,6 +131,9 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
 
             implementation(libs.aboutlibraries.compose.m3)
+            implementation(libs.cryptography.core)
+            implementation(libs.cryptography.provider.optimal)
+            implementation(libs.filekit.dialogs.compose)
             implementation(libs.ksafe)
             implementation(libs.room.runtime)
             implementation(libs.sqlite.async)
@@ -171,6 +174,8 @@ compose {
                 targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
                 packageName = "de.dbauer.expensetracker"
                 packageVersion = "1.0.0"
+                // From :shared:suggestRuntimeModules. The file dialogs on Linux need jdk.security.auth.
+                modules("java.instrument", "java.management", "jdk.security.auth", "jdk.unsupported")
             }
         }
     }
