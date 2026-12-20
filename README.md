@@ -47,7 +47,8 @@ My idea is to add new features iteratively, and I'm happy for any contribution. 
 ### 🔐 Privacy & Security
 - **Biometric App Lock**: Secure your financial data with fingerprint or face unlock
 - **Local Data Storage**: All data stays on your device
-- **Backup & Restore**: Create and restore backups of your expense data
+- **Backup & Restore**: Back up expenses and settings to a single file and restore it on Android, iOS, desktop or web
+- **Encrypted Backups**: Optionally protect backups with a password (backups in the old `.rexp` format can still be restored on Android)
 - **No Tracking**: No analytics, no ads, no data collection
 
 ### 🤖 Android Features

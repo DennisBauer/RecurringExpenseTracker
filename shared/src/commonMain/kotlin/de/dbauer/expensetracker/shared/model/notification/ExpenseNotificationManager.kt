@@ -104,9 +104,7 @@ open class ExpenseNotificationManager(
                             }
                         }
 
-                    expenseRepository.update(
-                        expense.copy(reminders = updatedReminders),
-                    )
+                    expenseRepository.updateNotificationState(expense.id, updatedReminders)
                 } else {
                     // No custom reminders - create a synthetic default reminder to track notification state
                     val defaultDaysAdvance =
@@ -117,9 +115,7 @@ open class ExpenseNotificationManager(
                             daysBeforePayment = defaultDaysAdvance,
                             lastNotificationDate = nextPaymentInstant,
                         )
-                    expenseRepository.update(
-                        expense.copy(reminders = listOf(defaultReminder)),
-                    )
+                    expenseRepository.updateNotificationState(expense.id, listOf(defaultReminder))
                 }
             }
         }

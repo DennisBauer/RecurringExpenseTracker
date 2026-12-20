@@ -4,6 +4,13 @@ import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.ExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.backup.BackupPasswordStore
+import de.dbauer.expensetracker.shared.model.backup.BackupService
+import de.dbauer.expensetracker.shared.model.backup.FakeBackupPasswordStore
+import de.dbauer.expensetracker.shared.model.backup.FakeBackupService
+import de.dbauer.expensetracker.shared.model.backup.IBackupService
+import de.dbauer.expensetracker.shared.model.backup.KSafeBackupPasswordStore
+import de.dbauer.expensetracker.shared.model.backup.LegacyBackupReader
 import de.dbauer.expensetracker.shared.model.database.ExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.FakePreviewExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
@@ -15,6 +22,7 @@ import de.dbauer.expensetracker.shared.model.notification.ExpenseNotificationMan
 import de.dbauer.expensetracker.shared.ui.whatsnew.FakeWhatsNew
 import de.dbauer.expensetracker.shared.ui.whatsnew.IWhatsNew
 import de.dbauer.expensetracker.shared.ui.whatsnew.WhatsNew
+import de.dbauer.expensetracker.shared.viewmodel.BackupViewModel
 import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
 import de.dbauer.expensetracker.shared.viewmodel.MainNavigationViewModel
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
@@ -47,6 +55,9 @@ val sharedModule =
         singleOf(::ExpenseNotificationManager)
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)
+        viewModelOf(::BackupViewModel)
+        single<BackupPasswordStore> { KSafeBackupPasswordStore(get()) }
+        single<IBackupService> { BackupService(get(), get(), get(), getOrNull<LegacyBackupReader>()) }
         single<IWhatsNew> { WhatsNew(get()) }
     }
 
@@ -63,5 +74,8 @@ val previewModule =
         single<IUserPreferencesRepository> { FakeUserPreferencesRepository() }
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)
+        viewModelOf(::BackupViewModel)
+        single<BackupPasswordStore> { FakeBackupPasswordStore() }
+        single<IBackupService> { FakeBackupService() }
         single<IWhatsNew> { FakeWhatsNew() }
     }

@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.model.database
 
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,13 @@ class FakeExpenseRepository : IExpenseRepository {
         expenses[recurringExpense.id] = recurringExpense
         refreshActiveFlow()
         refreshArchivedFlow()
+    }
+
+    override suspend fun updateNotificationState(
+        expenseId: Int,
+        reminders: List<Reminder>,
+    ) {
+        expenses[expenseId]?.let { update(it.copy(reminders = reminders)) }
     }
 
     override suspend fun delete(recurringExpense: RecurringExpenseData) {

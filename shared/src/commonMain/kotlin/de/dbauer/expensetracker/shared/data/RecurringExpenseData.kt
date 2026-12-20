@@ -51,7 +51,7 @@ data class RecurringExpenseData(
                 from = firstPayment,
                 everyXRecurrence = everyXRecurrence,
                 recurrence = recurrence.toDateTimeUnit(),
-            )
+            ) ?: return null
         val endLocal = endDate?.toLocalDateTime(TimeZone.UTC)?.date
         return if (endLocal != null && nextDay > endLocal) null else nextDay
     }
@@ -65,7 +65,7 @@ data class RecurringExpenseData(
                 first = firstPayment,
                 everyXRecurrence = everyXRecurrence,
                 recurrence = recurrence.toDateTimeUnit(),
-            )
+            ) ?: return null
         val endLocal = endDate?.toLocalDateTime(TimeZone.UTC)?.date
         return if (endLocal != null && nextDay > endLocal) null else nextDay
     }

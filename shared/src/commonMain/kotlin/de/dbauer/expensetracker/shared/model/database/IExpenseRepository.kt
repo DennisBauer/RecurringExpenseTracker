@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.model.database
 
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import kotlinx.coroutines.flow.Flow
 
@@ -16,6 +17,15 @@ interface IExpenseRepository {
     suspend fun insert(recurringExpense: RecurringExpenseData)
 
     suspend fun update(recurringExpense: RecurringExpenseData)
+
+    /**
+     * Stores when reminders were last shown. Unlike [update] this does not count as a change made
+     * by the user.
+     */
+    suspend fun updateNotificationState(
+        expenseId: Int,
+        reminders: List<Reminder>,
+    )
 
     suspend fun delete(recurringExpense: RecurringExpenseData)
 

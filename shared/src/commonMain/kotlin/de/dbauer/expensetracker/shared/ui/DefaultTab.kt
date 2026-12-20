@@ -12,7 +12,7 @@ enum class DefaultTab(val value: Int) {
     ;
 
     companion object {
-        fun fromInt(value: Int) = entries.first { it.value == value }
+        fun fromInt(value: Int) = entries.firstOrNull { it.value == value } ?: Home
     }
 }
 

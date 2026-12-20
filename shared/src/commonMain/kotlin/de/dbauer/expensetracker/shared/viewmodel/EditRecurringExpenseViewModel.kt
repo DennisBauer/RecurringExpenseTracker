@@ -395,7 +395,7 @@ class EditRecurringExpenseViewModel(
     }
 
     private fun isEveryXRecurrenceValid(everyXRecurrence: String): Boolean {
-        return everyXRecurrence.isBlank() || everyXRecurrence.toIntOrNull() != null
+        return everyXRecurrence.isBlank() || (everyXRecurrence.toIntOrNull() ?: 0) > 0
     }
 
     private fun currencyIsValid(currency: String): Boolean {

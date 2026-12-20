@@ -31,10 +31,27 @@ interface RecurringExpenseDao {
     @Query("SELECT * FROM recurring_expenses WHERE id = :id")
     suspend fun getExpenseById(id: Int): RecurringExpenseWithTagsEntry?
 
-    @Query("UPDATE recurring_expenses SET archivedDate = :archivedDate WHERE id = :id")
+    @Query("UPDATE recurring_expenses SET archivedDate = :archivedDate, modifiedAt = :modifiedAt WHERE id = :id")
     suspend fun setArchivedDate(
         id: Int,
         archivedDate: Long?,
+        modifiedAt: Long,
+    )
+
+    /**
+     * Leaves modifiedAt untouched: every device archives ended expenses on its own, which must not
+     * look newer than a change the user made.
+     */
+    @Query("UPDATE recurring_expenses SET archivedDate = :archivedDate WHERE id = :id")
+    suspend fun autoArchive(
+        id: Int,
+        archivedDate: Long,
+    )
+
+    @Query("UPDATE recurring_expenses SET modifiedAt = :modifiedAt WHERE id = :id")
+    suspend fun setModifiedAt(
+        id: Int,
+        modifiedAt: Long,
     )
 
     @Query(
@@ -43,7 +60,8 @@ interface RecurringExpenseDao {
     suspend fun getExpensesToAutoArchive(now: Long): List<AutoArchiveCandidate>
 
     @Query(
-        "UPDATE recurring_expenses SET endDate = NULL WHERE id = :id AND endDate IS NOT NULL AND endDate <= :now",
+        "UPDATE recurring_expenses SET endDate = NULL, modifiedAt = :now " +
+            "WHERE id = :id AND endDate IS NOT NULL AND endDate <= :now",
     )
     suspend fun clearEndDateIfOverdue(
         id: Int,
@@ -64,17 +82,22 @@ interface RecurringExpenseDao {
     @Update
     suspend fun update(recurringExpense: RecurringExpenseEntry)
 
-    @Delete
-    suspend fun delete(recurringExpense: RecurringExpenseEntry)
+    @Query("DELETE FROM recurring_expenses WHERE id = :id")
+    suspend fun deleteExpense(id: Int)
 
     @Insert
-    suspend fun insert(tag: TagEntry)
+    suspend fun insert(tag: TagEntry): Long
 
-    @Update
-    suspend fun update(tag: TagEntry)
+    @Query("UPDATE tags SET title = :title, color = :color, modifiedAt = :modifiedAt WHERE id = :id")
+    suspend fun updateTag(
+        id: Int,
+        title: String,
+        color: Long,
+        modifiedAt: Long,
+    )
 
-    @Delete
-    suspend fun delete(tag: TagEntry)
+    @Query("DELETE FROM tags WHERE id = :id")
+    suspend fun deleteTag(id: Int)
 
     @Upsert()
     suspend fun upsert(expenseTagCrossRef: ExpenseTagCrossRefEntry)
@@ -120,4 +143,64 @@ interface RecurringExpenseDao {
 
     @Query("DELETE FROM payment_records WHERE expenseId = :expenseId")
     suspend fun deleteAllPaymentRecordsForExpenseId(expenseId: Int)
+
+    @Transaction
+    @Query("SELECT * FROM recurring_expenses ORDER BY id")
+    suspend fun getActiveAndArchivedExpenses(): List<RecurringExpenseWithTagsEntry>
+
+    @Query("SELECT * FROM tags ORDER BY id")
+    suspend fun getTags(): List<TagEntry>
+
+    @Query("SELECT * FROM payment_records ORDER BY id")
+    suspend fun getPaymentRecords(): List<PaymentRecordEntry>
+
+    @Query("DELETE FROM recurring_expenses")
+    suspend fun deleteAllExpenses()
+
+    @Query("DELETE FROM tags")
+    suspend fun deleteAllTags()
+
+    @Query("DELETE FROM ExpenseTagCrossRef")
+    suspend fun deleteAllCrossRefs()
+
+    @Query("DELETE FROM reminders")
+    suspend fun deleteAllReminders()
+
+    @Query("DELETE FROM payment_records")
+    suspend fun deleteAllPaymentRecords()
+
+    /** Expenses without a currency code use the default currency, also when it changes later. */
+    @Query("UPDATE recurring_expenses SET currencyCode = '' WHERE currencyCode = :currencyCode")
+    suspend fun followDefaultCurrency(currencyCode: String)
+
+    @Transaction
+    suspend fun getBackupSnapshot(): BackupSnapshot =
+        BackupSnapshot(
+            expenses = getActiveAndArchivedExpenses(),
+            tags = getTags(),
+            payments = getPaymentRecords(),
+        )
+
+    /** Replaces all user data. If anything fails, the transaction keeps the previous data. */
+    @Transaction
+    suspend fun replaceAll(
+        tags: List<TagEntry>,
+        expenses: List<ExpenseToRestore>,
+    ) {
+        deleteAllPaymentRecords()
+        deleteAllReminders()
+        deleteAllCrossRefs()
+        deleteAllExpenses()
+        deleteAllTags()
+
+        val tagIds = tags.associate { it.uuid to insert(it).toInt() }
+        expenses.forEach { item ->
+            val expenseId = insert(item.expense).toInt()
+            item.tagUuids.mapNotNull { tagIds[it] }.forEach { tagId ->
+                upsert(ExpenseTagCrossRefEntry(expenseId, tagId))
+            }
+            item.reminders.forEach { insertReminder(it.copy(expenseId = expenseId)) }
+            item.payments.forEach { insertPaymentRecord(it.copy(expenseId = expenseId)) }
+        }
+    }
 }

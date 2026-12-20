@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker
 
-import Constants
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -9,8 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +37,6 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-import de.dbauer.expensetracker.model.DatabaseBackupRestore
 import de.dbauer.expensetracker.model.notification.NotificationLoopReceiver
 import de.dbauer.expensetracker.model.notification.startAlarmLooper
 import de.dbauer.expensetracker.security.BiometricPromptManager
@@ -67,14 +63,8 @@ import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.biometric_prompt_manager_title
 import recurringexpensetracker.shared.generated.resources.biometric_prompt_manager_unlock
 import recurringexpensetracker.shared.generated.resources.cancel
-import recurringexpensetracker.shared.generated.resources.settings_backup_created_toast
-import recurringexpensetracker.shared.generated.resources.settings_backup_not_created_toast
-import recurringexpensetracker.shared.generated.resources.settings_backup_not_restored_toast
-import recurringexpensetracker.shared.generated.resources.settings_backup_restored_toast
-import java.io.File
 
 class MainActivity : AppCompatActivity() {
-    private val databasePath by lazy { getDatabasePath(Constants.DATABASE_NAME).path }
     private val userPreferencesRepository = get<IUserPreferencesRepository>()
     private val expenseNotificationManager = get<ExpenseNotificationManager>()
     private val mainActivityViewModel: MainActivityViewModel by viewModels()
@@ -184,58 +174,6 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val isGridMode by userPreferencesRepository.gridMode.collectAsState()
             val biometricSecurity by userPreferencesRepository.biometricSecurity.collectAsState()
-            val backupPathLauncher =
-                rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.CreateDocument(Constants.BACKUP_MIME_TYPE),
-                ) {
-                    if (it == null) return@rememberLauncherForActivityResult
-                    val takeFlags: Int =
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    applicationContext.contentResolver.takePersistableUriPermission(it, takeFlags)
-
-                    lifecycleScope.launch {
-                        val backupSuccessful =
-                            DatabaseBackupRestore().exportDatabaseFile(
-                                databasePath = databasePath,
-                                targetUri = it,
-                                applicationContext = applicationContext,
-                            )
-                        val toastString =
-                            if (backupSuccessful) {
-                                Res.string.settings_backup_created_toast
-                            } else {
-                                Res.string.settings_backup_not_created_toast
-                            }.asString()
-                        Toast.makeText(this@MainActivity, toastString, Toast.LENGTH_LONG).show()
-                    }
-                }
-            val importPathLauncher =
-                rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) {
-                    if (it == null) return@rememberLauncherForActivityResult
-                    lifecycleScope.launch {
-                        File(databasePath).parent?.let { targetPath ->
-                            val backupRestored =
-                                DatabaseBackupRestore().importDatabaseFile(
-                                    srcZipUri = it,
-                                    targetPath = targetPath,
-                                    applicationContext = applicationContext,
-                                )
-                            val toastString =
-                                if (backupRestored) {
-                                    Res.string.settings_backup_restored_toast
-                                } else {
-                                    Res.string.settings_backup_not_restored_toast
-                                }.asString()
-                            Toast.makeText(this@MainActivity, toastString, Toast.LENGTH_LONG).show()
-
-                            if (backupRestored) {
-                                // Restart Activity after restoring backup to make sure the repository is updated
-                                finish()
-                                startActivity(Intent(this@MainActivity, MainActivity::class.java))
-                            }
-                        }
-                    }
-                }
 
             var notificationPermissionGranted by rememberSaveable { mutableStateOf(true) }
             var notificationPermissionState: PermissionState? = null
@@ -305,13 +243,6 @@ class MainActivity : AppCompatActivity() {
                             },
                             navigateToPermissionsSettings = {
                                 navigateToNotificationPermissionSettings()
-                            },
-                            canUseBackup = true,
-                            onClickBackup = {
-                                backupPathLauncher.launch(Constants.DEFAULT_BACKUP_NAME)
-                            },
-                            onClickRestore = {
-                                importPathLauncher.launch(arrayOf(Constants.BACKUP_MIME_TYPE))
                             },
                             updateWidget = {
                                 lifecycleScope.launch(Dispatchers.Main.immediate) {

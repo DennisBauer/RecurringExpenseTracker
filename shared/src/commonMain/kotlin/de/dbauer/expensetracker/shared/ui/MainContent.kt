@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -76,6 +77,7 @@ import de.dbauer.expensetracker.shared.data.TagsPane
 import de.dbauer.expensetracker.shared.data.UpcomingPane
 import de.dbauer.expensetracker.shared.data.WhatsNew
 import de.dbauer.expensetracker.shared.data.isInRoute
+import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.ui.editexpense.EditRecurringExpenseScreen
 import de.dbauer.expensetracker.shared.ui.settings.SettingsScreen
@@ -112,14 +114,11 @@ fun MainContent(
     biometricSecurity: Boolean,
     canUseBiometric: Boolean,
     canUseNotifications: Boolean,
-    canUseBackup: Boolean,
     hasNotificationPermission: Boolean,
     toggleGridMode: () -> Unit,
     onBiometricSecurityChange: (Boolean) -> Unit,
     requestNotificationPermission: () -> Unit,
     navigateToPermissionsSettings: () -> Unit,
-    onClickBackup: () -> Unit,
-    onClickRestore: () -> Unit,
     updateWidget: () -> Unit,
     modifier: Modifier = Modifier,
     startRoute: MainNavRoute = HomePane(),
@@ -129,6 +128,13 @@ fun MainContent(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val backupService = koinInject<IBackupService>()
+    val currentUpdateWidget by rememberUpdatedState(updateWidget)
+
+    // Not part of the settings, because a restore continues after leaving them.
+    LaunchedEffect(backupService) {
+        backupService.restored.collect { currentUpdateWidget() }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -388,15 +394,13 @@ fun MainContent(
                     SettingsScreen(
                         onClickTags = { navController.navigate(TagsPane) },
                         biometricsChecked = biometricSecurity,
-                        canUseBackup = canUseBackup,
-                        onClickBackup = onClickBackup,
-                        onClickRestore = onClickRestore,
                         onBiometricCheckedChange = onBiometricSecurityChange,
                         canUseBiometric = canUseBiometric,
                         canUseNotifications = canUseNotifications,
                         hasNotificationPermission = hasNotificationPermission,
                         requestNotificationPermission = requestNotificationPermission,
                         navigateToPermissionsSettings = navigateToPermissionsSettings,
+                        snackbarHostState = snackbarHostState,
                         setTopAppBar = {
                             mainNavigationViewModel.topAppBar = it
                             topAppBar = it
@@ -526,9 +530,6 @@ private fun MainActivityContentPreview() {
                 onBiometricSecurityChange = { biometricSecurity = it },
                 requestNotificationPermission = {},
                 navigateToPermissionsSettings = {},
-                canUseBackup = true,
-                onClickBackup = {},
-                onClickRestore = {},
                 updateWidget = {},
             )
         }

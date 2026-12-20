@@ -87,9 +87,6 @@ private suspend fun startApp() {
                 onBiometricSecurityChange = {},
                 requestNotificationPermission = {},
                 navigateToPermissionsSettings = {},
-                canUseBackup = false,
-                onClickBackup = {},
-                onClickRestore = {},
                 updateWidget = {},
             )
         }
