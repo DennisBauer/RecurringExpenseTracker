@@ -142,7 +142,7 @@ fun EditRecurringExpenseScreen(
                 onAddReminder = viewModel::addReminder,
                 onUpdateReminder = viewModel::updateReminder,
                 onRemoveReminder = viewModel::removeReminder,
-                isReminderDuplicate = viewModel::isReminderDuplicate,
+                isReminderInvalid = viewModel::isReminderInvalid,
                 isNewReminderDuplicate = viewModel::isNewReminderDuplicate,
             )
         }

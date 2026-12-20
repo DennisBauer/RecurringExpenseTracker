@@ -3,11 +3,12 @@ aboutLibraries = '15.3.0'
 accompanist-permissions = "0.37.3"
 agp = "9.5.3"
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 android-minSdk = "26"
 android-targetSdk = "37"
-androidx-activityCompose = "1.13.0"
+androidx-activityCompose = "1.13.1"
 androidx-appcompat = "1.8.0"
-androidx-core = "1.19.1"
+androidx-core = "1.20.0"
 androidx-datastore-preferences = "1.3.0"
 androidx-lifecycle-viewmodel = "2.11.0"
 androidx-navigation-compose = "2.10.0"
@@ -15,20 +16,19 @@ androidx-test-junit = "1.3.0"
 biometric = "1.4.0"
 colorpicker = "1.3.0"
 compose-material-icons-extended = "1.7.3"
-compose-material3 = "1.9.0"
-compose = "1.12.2"
+compose = "1.13.0"
 glance = "1.2.0"
 koin = "4.2.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksafe = "3.3.2"
 kotlinx-coroutines = "1.11.0"
-kotlinx-browser = "0.6.0"
+kotlinx-browser = "0.6.1"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization-json = "1.13.0"
 ksp = "2.3.16"
-ktlint = "0.6.8"
+ktlint = "0.7.0"
 ktlint-plugin = "15.0.1"
-ktlint-version = "1.8.0"
+ktlint-version = "2.0.0"
 navigationevent-compose = "1.1.0"
 room = "3.0.3"
 sqlite = "2.7.1"
@@ -50,7 +50,7 @@ compose-colorpicker = { module = "com.github.skydoves:colorpicker-compose", vers
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
 compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "compose-material-icons-extended" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
 compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose" }
@@ -71,7 +71,7 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization-json" }
 ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "ktlint" }
-ktlint-version = { group = "com.pinterest.ktlint", name = "ktlint-ruleset-standard", version.ref = "ktlint-version" }
+ktlint-version = { group = "io.github.ktlint.core", name = "ktlint-ruleset-standard", version.ref = "ktlint-version" }
 navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent-compose" }
 room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -26,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -35,6 +36,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,8 +51,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -194,58 +199,58 @@ fun MainContent(
 
                     if (isSearchActive) {
                         mainNavigationViewModel.topAppBar = {
-                            SearchBar(
-                                inputField = {
-                                    SearchBarDefaults.InputField(
-                                        query = recurringExpenseViewModel.searchQuery,
-                                        onQueryChange = { recurringExpenseViewModel.onSearchQueryChanged(it) },
-                                        onSearch = { },
-                                        expanded = false,
-                                        onExpandedChange = { },
-                                        modifier = Modifier.focusRequester(focusRequester),
-                                        placeholder = {
-                                            Text(text = stringResource(Res.string.home_search_placeholder))
-                                        },
-                                        leadingIcon = {
-                                            IconButton(
-                                                onClick = {
-                                                    recurringExpenseViewModel.onSearchQueryChanged("")
-                                                    isSearchActive = false
-                                                },
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                    contentDescription =
-                                                        stringResource(Res.string.home_search_close_content_desc),
-                                                )
-                                            }
-                                        },
-                                        trailingIcon = {
-                                            if (recurringExpenseViewModel.searchQuery.isNotEmpty()) {
-                                                IconButton(
-                                                    onClick = {
-                                                        recurringExpenseViewModel.onSearchQueryChanged("")
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Close,
-                                                        contentDescription =
-                                                            stringResource(
-                                                                Res.string.home_search_clear_content_desc,
-                                                            ),
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
-                                },
-                                expanded = false,
-                                onExpandedChange = { },
+                            TextField(
+                                value = recurringExpenseViewModel.searchQuery,
+                                onValueChange = { recurringExpenseViewModel.onSearchQueryChanged(it) },
                                 modifier =
                                     Modifier
+                                        .windowInsetsPadding(SearchBarDefaults.windowInsets)
+                                        .padding(start = 16.dp, top = 8.dp, end = 16.dp)
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
-                            ) { }
+                                        .focusRequester(focusRequester),
+                                placeholder = {
+                                    Text(text = stringResource(Res.string.home_search_placeholder))
+                                },
+                                leadingIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            recurringExpenseViewModel.onSearchQueryChanged("")
+                                            isSearchActive = false
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription =
+                                                stringResource(Res.string.home_search_close_content_desc),
+                                        )
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (recurringExpenseViewModel.searchQuery.isNotEmpty()) {
+                                        IconButton(
+                                            onClick = {
+                                                recurringExpenseViewModel.onSearchQueryChanged("")
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription =
+                                                    stringResource(Res.string.home_search_clear_content_desc),
+                                            )
+                                        }
+                                    }
+                                },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                singleLine = true,
+                                shape = SearchBarDefaults.inputFieldShape,
+                                colors =
+                                    TextFieldDefaults.colors(
+                                        focusedContainerColor = SearchBarDefaults.colors().containerColor,
+                                        unfocusedContainerColor = SearchBarDefaults.colors().containerColor,
+                                        focusedIndicatorColor = Color.Transparent,
+                                        unfocusedIndicatorColor = Color.Transparent,
+                                    ),
+                            )
                         }
 
                         LaunchedEffect(Unit) {

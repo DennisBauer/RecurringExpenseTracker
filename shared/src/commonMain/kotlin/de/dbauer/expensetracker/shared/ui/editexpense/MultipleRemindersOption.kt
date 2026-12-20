@@ -19,19 +19,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.dbauer.expensetracker.shared.data.Reminder
+import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
@@ -47,11 +44,11 @@ fun MultipleRemindersOption(
     expenseNotificationEnabledGlobally: Boolean,
     notifyForExpense: Boolean,
     onNotifyForExpenseChange: (Boolean) -> Unit,
-    reminders: List<Reminder>,
+    reminders: List<ReminderInput>,
     onAddReminder: (Int) -> Unit,
-    onUpdateReminder: (Int, Int) -> Unit,
-    onRemoveReminder: (Int) -> Unit,
-    isReminderDuplicate: (Int, Int) -> Boolean,
+    onUpdateReminder: (id: Int, daysInput: String) -> Unit,
+    onRemoveReminder: (id: Int) -> Unit,
+    isReminderInvalid: (id: Int) -> Boolean,
     isNewReminderDuplicate: (Int) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -80,55 +77,34 @@ fun MultipleRemindersOption(
         if (expenseNotificationEnabledGlobally) {
             if (notifyForExpense) {
                 // Display existing reminders
-                reminders.forEachIndexed { index, reminder ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        var reminderText by remember(index) {
-                            mutableStateOf(reminder.daysBeforePayment.toString())
-                        }
-
-                        val isDuplicate =
-                            reminderText.toIntOrNull()?.let { days ->
-                                isReminderDuplicate(index, days)
-                            } ?: false
-
-                        ExpenseTextField(
-                            value = reminderText,
-                            onValueChange = {
-                                if (it.matches(Regex("\\d{0,2}"))) {
-                                    reminderText = it
-                                    it.toIntOrNull()?.let { days ->
-                                        onUpdateReminder(index, days)
-                                    }
-                                }
-                            },
-                            visualTransformation =
-                                DaysBeforePaymentTransformation(
-                                    stringResource(Res.string.edit_expense_notification_days_before_payment),
-                                ),
-                            placeholder = "",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            isError = isDuplicate,
-                            modifier = Modifier.weight(1f),
-                        )
-
-                        IconButton(
-                            onClick = { onRemoveReminder(index) },
+                reminders.forEach { reminder ->
+                    key(reminder.id) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription =
-                                    stringResource(
-                                        Res.string.edit_expense_notification_remove_reminder_content_desc,
-                                    ),
+                            ReminderDaysTextField(
+                                days = reminder.daysInput,
+                                onDaysChange = { onUpdateReminder(reminder.id, it) },
+                                isError = isReminderInvalid(reminder.id),
+                                modifier = Modifier.weight(1f),
                             )
+
+                            IconButton(
+                                onClick = { onRemoveReminder(reminder.id) },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription =
+                                        stringResource(
+                                            Res.string.edit_expense_notification_remove_reminder_content_desc,
+                                        ),
+                                )
+                            }
                         }
                     }
                 }
@@ -147,20 +123,9 @@ fun MultipleRemindersOption(
                             isNewReminderDuplicate(days)
                         } ?: false
 
-                    ExpenseTextField(
-                        value = newReminderDays,
-                        onValueChange = {
-                            if (it.matches(Regex("\\d{0,2}"))) {
-                                newReminderDays = it
-                            }
-                        },
-                        visualTransformation =
-                            DaysBeforePaymentTransformation(
-                                stringResource(Res.string.edit_expense_notification_days_before_payment),
-                            ),
-                        placeholder = "",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
+                    ReminderDaysTextField(
+                        days = newReminderDays,
+                        onDaysChange = { newReminderDays = it },
                         isError = isNewDuplicate,
                         modifier = Modifier.weight(1f),
                     )
@@ -198,35 +163,32 @@ fun MultipleRemindersOption(
     }
 }
 
-private class DaysBeforePaymentTransformation(
-    private val formatString: String,
-) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val originalText = text.text
-        val displayText =
-            if (originalText.isEmpty()) {
-                ""
-            } else {
-                formatString.replace("%1\$s", originalText)
-            }
+@Composable
+private fun ReminderDaysTextField(
+    days: String,
+    onDaysChange: (String) -> Unit,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val format = stringResource(Res.string.edit_expense_notification_days_before_payment)
+    val prefix = format.substringBefore(DAYS_PLACEHOLDER)
+    val suffix = format.substringAfter(DAYS_PLACEHOLDER, missingDelimiterValue = "")
 
-        val offsetMapping =
-            object : OffsetMapping {
-                override fun originalToTransformed(offset: Int): Int {
-                    return offset
-                }
-
-                override fun transformedToOriginal(offset: Int): Int {
-                    return offset.coerceAtMost(originalText.length)
-                }
-            }
-
-        return TransformedText(
-            text = AnnotatedString(displayText),
-            offsetMapping = offsetMapping,
-        )
-    }
+    ExpenseTextField(
+        value = days,
+        onValueChange = { if (it.matches(reminderDaysRegex)) onDaysChange(it) },
+        placeholder = "",
+        prefix = { if (days.isNotEmpty()) Text(text = prefix) },
+        suffix = { if (days.isNotEmpty()) Text(text = suffix) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        singleLine = true,
+        isError = isError,
+        modifier = modifier,
+    )
 }
+
+private const val DAYS_PLACEHOLDER = "%1\$s"
+private val reminderDaysRegex = Regex("\\d{0,2}")
 
 @Composable
 @Preview
@@ -239,14 +201,14 @@ private fun MultipleRemindersOptionPreview() {
                 onNotifyForExpenseChange = {},
                 reminders =
                     listOf(
-                        Reminder(id = 1, daysBeforePayment = 1),
-                        Reminder(id = 2, daysBeforePayment = 3),
-                        Reminder(id = 3, daysBeforePayment = 7),
+                        ReminderInput(id = 1, daysInput = "1"),
+                        ReminderInput(id = 2, daysInput = "3"),
+                        ReminderInput(id = 3, daysInput = "7"),
                     ),
                 onAddReminder = {},
                 onUpdateReminder = { _, _ -> },
                 onRemoveReminder = {},
-                isReminderDuplicate = { _, _ -> false },
+                isReminderInvalid = { false },
                 isNewReminderDuplicate = { false },
                 modifier = Modifier.padding(16.dp),
             )

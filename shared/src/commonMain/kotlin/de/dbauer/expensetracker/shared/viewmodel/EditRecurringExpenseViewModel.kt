@@ -14,6 +14,7 @@ import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
+import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
@@ -58,13 +59,16 @@ class EditRecurringExpenseViewModel(
     var expenseNotificationEnabledGlobally = userPreferencesRepository.upcomingPaymentNotification
     var notifyForExpense by mutableStateOf(true)
 
-    var reminders = mutableStateListOf<Reminder>()
+    var reminders = mutableStateListOf<ReminderInput>()
         private set
 
     var requireManualConfirmation by mutableStateOf(false)
 
+    private var nextNewReminderId = -1
+    private var emptyReminderError by mutableStateOf(false)
+
     // Store the last reminder configuration before disabling
-    private var lastRemindersBeforeDisabling = mutableListOf<Reminder>()
+    private var lastRemindersBeforeDisabling = mutableListOf<ReminderInput>()
 
     var showDeleteConfirmDialog by mutableStateOf(false)
     var showDismissUnsavedChangesDialog by mutableStateOf(false)
@@ -111,15 +115,14 @@ class EditRecurringExpenseViewModel(
 
                         // If no custom reminders exist but notifications are enabled, show global default
                         if (expense.reminders.isEmpty() && expense.notifyForExpense) {
-                            reminders.add(
-                                Reminder(
-                                    id = 0,
-                                    daysBeforePayment = defaultReminderDays,
-                                ),
-                            )
+                            reminders.add(createNewReminder(defaultReminderDays))
                         } else {
                             // Sort reminders initially when loading from database
-                            reminders.addAll(expense.reminders.sortedBy { it.daysBeforePayment })
+                            reminders.addAll(
+                                expense.reminders.sortedBy { it.daysBeforePayment }.map {
+                                    ReminderInput(it.id, it.daysBeforePayment.toString(), it.lastNotificationDate)
+                                },
+                            )
                         }
 
                         availableCurrencies.firstOrNull { it.currencyCode == expense.price.currencyCode }?.let {
@@ -131,7 +134,7 @@ class EditRecurringExpenseViewModel(
                     selectedCurrencyOption = it
                 }
                 if (notifyForExpense) {
-                    reminders.add(Reminder(id = 0, daysBeforePayment = defaultReminderDays))
+                    reminders.add(createNewReminder(defaultReminderDays))
                 }
             }
 
@@ -157,7 +160,9 @@ class EditRecurringExpenseViewModel(
         viewModelScope.launch {
             expenseRepository.allTags.collect { newTags ->
                 newTags.forEach { tag ->
-                    _tags.getOrPut(tag) { _tags.entries.firstOrNull { it.key.id == tag.id }?.value ?: false }
+                    if (tag !in _tags) {
+                        _tags[tag] = _tags.entries.firstOrNull { it.key.id == tag.id }?.value ?: false
+                    }
                 }
                 val tagsToRemove = _tags.keys.filter { it !in newTags }
                 tagsToRemove.forEach {
@@ -183,7 +188,7 @@ class EditRecurringExpenseViewModel(
                 lastRemindersBeforeDisabling.clear()
             } else if (reminders.isEmpty()) {
                 // Otherwise add a default reminder if none exist
-                reminders.add(Reminder(id = 0, daysBeforePayment = defaultReminderDays))
+                reminders.add(createNewReminder(defaultReminderDays))
             }
         } else {
             if (reminders.isNotEmpty()) {
@@ -197,73 +202,34 @@ class EditRecurringExpenseViewModel(
     fun addReminder(daysBeforePayment: Int) {
         // Prevent adding duplicate reminders with the same days before payment
         if (reminders.none { it.daysBeforePayment == daysBeforePayment }) {
-            reminders.add(Reminder(id = 0, daysBeforePayment = daysBeforePayment))
+            reminders.add(createNewReminder(daysBeforePayment))
         }
     }
 
     fun updateReminder(
-        index: Int,
-        daysBeforePayment: Int,
+        id: Int,
+        daysInput: String,
     ) {
-        val sortedReminders = reminders
-        if (index in sortedReminders.indices) {
-            val reminderToUpdate = sortedReminders[index]
-
-            // Check if another reminder already has this daysBeforePayment value
-            val duplicateExists =
-                reminders.any {
-                    it.daysBeforePayment == daysBeforePayment &&
-                        (
-                            it.id != reminderToUpdate.id ||
-                                it.daysBeforePayment != reminderToUpdate.daysBeforePayment
-                        )
-                }
-
-            if (duplicateExists) {
-                return // Don't update if it would create a duplicate
-            }
-
-            val actualIndex =
-                reminders.indexOfFirst {
-                    it.id == reminderToUpdate.id && it.daysBeforePayment == reminderToUpdate.daysBeforePayment
-                }
-            if (actualIndex != -1) {
-                reminders[actualIndex] = reminders[actualIndex].copy(daysBeforePayment = daysBeforePayment)
-            }
+        val index = reminders.indexOfFirst { it.id == id }
+        if (index != -1) {
+            reminders[index] = reminders[index].copy(daysInput = daysInput)
         }
     }
 
-    fun removeReminder(index: Int) {
-        val sortedReminders = reminders
-        if (index in sortedReminders.indices) {
-            val reminderToRemove = sortedReminders[index]
-            val actualIndex =
-                reminders.indexOfFirst {
-                    it.id == reminderToRemove.id && it.daysBeforePayment == reminderToRemove.daysBeforePayment
-                }
-            if (actualIndex != -1) {
-                reminders.removeAt(actualIndex)
+    fun removeReminder(id: Int) {
+        val index = reminders.indexOfFirst { it.id == id }
+        if (index == -1) return
 
-                if (reminders.isEmpty()) {
-                    notifyForExpense = false
-                }
-            }
+        reminders.removeAt(index)
+        if (reminders.isEmpty()) {
+            notifyForExpense = false
         }
     }
 
-    fun isReminderDuplicate(
-        index: Int,
-        daysBeforePayment: Int,
-    ): Boolean {
-        val sortedReminders = reminders
-        if (index !in sortedReminders.indices) return false
-
-        val reminderToCheck = sortedReminders[index]
-
-        return reminders.any {
-            it.daysBeforePayment == daysBeforePayment &&
-                (it.id != reminderToCheck.id || it.daysBeforePayment != reminderToCheck.daysBeforePayment)
-        }
+    /** Duplicates are invalid right away, empty reminders only after trying to save. */
+    fun isReminderInvalid(id: Int): Boolean {
+        val days = reminders.firstOrNull { it.id == id }?.daysBeforePayment ?: return emptyReminderError
+        return reminders.any { it.id != id && it.daysBeforePayment == days }
     }
 
     fun isNewReminderDuplicate(daysBeforePayment: Int): Boolean {
@@ -322,6 +288,11 @@ class EditRecurringExpenseViewModel(
         expenseRepository.insert(recurringExpense)
     }
 
+    /** Unsaved reminders get a unique negative ID, which is replaced by 0 (auto-generate) when saving. */
+    private fun createNewReminder(daysBeforePayment: Int): ReminderInput {
+        return ReminderInput(id = nextNewReminderId--, daysInput = daysBeforePayment.toString())
+    }
+
     private fun createRecurringExpenseData(): RecurringExpenseData {
         return RecurringExpenseData(
             id = expenseId ?: 0,
@@ -342,7 +313,13 @@ class EditRecurringExpenseViewModel(
             tags = tags.filter { it.second }.map { it.first },
             firstPayment = firstPaymentDate,
             notifyForExpense = notifyForExpense,
-            reminders = reminders.sortedBy { it.daysBeforePayment },
+            reminders =
+                reminders
+                    .mapNotNull { reminder ->
+                        reminder.daysBeforePayment?.let { days ->
+                            Reminder(reminder.id.coerceAtLeast(0), days, reminder.lastNotificationDate)
+                        }
+                    }.sortedBy { it.daysBeforePayment },
             requireManualConfirmation = requireManualConfirmation,
             endDate = endDate,
             archivedDate = archivedDate,
@@ -380,6 +357,7 @@ class EditRecurringExpenseViewModel(
         priceInputError.value = false
         everyXRecurrenceInputError.value = false
         currencyError = false
+        emptyReminderError = false
 
         var everythingCorrect = true
         if (!isNameValid(nameState)) {
@@ -396,6 +374,13 @@ class EditRecurringExpenseViewModel(
         }
         if (!currencyIsValid(selectedCurrencyOption.currencyName)) {
             currencyError = true
+            everythingCorrect = false
+        }
+        if (reminders.any { it.daysBeforePayment == null }) {
+            emptyReminderError = true
+            everythingCorrect = false
+        }
+        if (reminders.any { isReminderInvalid(it.id) }) {
             everythingCorrect = false
         }
         return everythingCorrect

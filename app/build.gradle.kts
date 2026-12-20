@@ -8,7 +8,12 @@ plugins {
 
 android {
     namespace = "de.dbauer.expensetracker"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version =
+            release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+    }
 
     val runsCIReleaseBuild = System.getenv("SIGNING_STORE_PASSWORD") != null
 
