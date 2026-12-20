@@ -41,6 +41,8 @@
       "groupName": "ktlint",
       "matchPackageNames": [
         "/com\\.pinterest\\.ktlint/",
+        "/io\\.github\\.ktlint\\.core/",
+        "/io\\.nlopez\\.compose\\.rules/",
         "/org\\.jlleitschuh\\.gradle\\.ktlint/"
       ]
     },

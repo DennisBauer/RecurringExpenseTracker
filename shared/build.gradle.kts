@@ -28,7 +28,12 @@ fun KotlinJsTest.useHeadlessBrowser() =
 kotlin {
     android {
         namespace = "de.dbauer.expensetracker.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
@@ -140,7 +145,6 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
         }
         jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.sqlite.bundled)
         }

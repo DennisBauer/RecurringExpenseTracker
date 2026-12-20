@@ -161,7 +161,7 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
-    fun `updateReminder updates existing reminder at index`() =
+    fun `updateReminder updates existing reminder by id`() =
         runTest {
             val viewModel =
                 EditRecurringExpenseViewModel(
@@ -177,7 +177,7 @@ class EditRecurringExpenseViewModelTest {
             viewModel.addReminder(14)
 
             // Update the first reminder (which should be 3 days after sorting)
-            viewModel.updateReminder(0, 5)
+            viewModel.updateReminder(viewModel.reminders[0].id, "5")
 
             val reminders = viewModel.reminders
             assertEquals(5, reminders[0].daysBeforePayment)
@@ -185,7 +185,7 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
-    fun `removeReminder removes reminder at index`() =
+    fun `removeReminder removes reminder by id`() =
         runTest {
             val viewModel =
                 EditRecurringExpenseViewModel(
@@ -204,7 +204,7 @@ class EditRecurringExpenseViewModelTest {
             assertEquals(3, initialSize)
 
             // Remove the first reminder (should be day 3 after sorting)
-            viewModel.removeReminder(0)
+            viewModel.removeReminder(viewModel.reminders[0].id)
 
             assertEquals(2, viewModel.reminders.size)
             assertTrue(viewModel.reminders.any { it.daysBeforePayment == 7 })
@@ -727,26 +727,6 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
-    fun `isReminderDuplicate returns true for duplicate days`() =
-        runTest {
-            val viewModel =
-                EditRecurringExpenseViewModel(
-                    expenseId = null,
-                    expenseRepository = expenseRepository,
-                    currencyProvider = currencyProvider,
-                    userPreferencesRepository = userPreferencesRepository,
-                )
-
-            advanceUntilIdle()
-
-            viewModel.addReminder(7)
-
-            // Try to check if 3 (default) is a duplicate when editing the second reminder
-            assertTrue(viewModel.isReminderDuplicate(1, 3))
-            assertFalse(viewModel.isReminderDuplicate(1, 14))
-        }
-
-    @Test
     fun `isNewReminderDuplicate returns true for existing days`() =
         runTest {
             val viewModel =
@@ -770,33 +750,6 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
-    fun `updateReminder prevents creating duplicates`() =
-        runTest {
-            val viewModel =
-                EditRecurringExpenseViewModel(
-                    expenseId = null,
-                    expenseRepository = expenseRepository,
-                    currencyProvider = currencyProvider,
-                    userPreferencesRepository = userPreferencesRepository,
-                )
-
-            advanceUntilIdle()
-
-            viewModel.addReminder(7)
-            viewModel.addReminder(14)
-
-            val initialSize = viewModel.reminders.size
-            assertEquals(3, initialSize) // 3, 7, 14
-
-            // Try to update the second reminder (7) to 3 (which already exists)
-            viewModel.updateReminder(1, 3)
-
-            // Should not have changed
-            assertEquals(initialSize, viewModel.reminders.size)
-            assertTrue(viewModel.reminders.any { it.daysBeforePayment == 7 })
-        }
-
-    @Test
     fun `removing last reminder disables notifications`() =
         runTest {
             val viewModel =
@@ -812,9 +765,109 @@ class EditRecurringExpenseViewModelTest {
             assertTrue(viewModel.notifyForExpense)
             assertEquals(1, viewModel.reminders.size)
 
-            viewModel.removeReminder(0)
+            viewModel.removeReminder(viewModel.reminders[0].id)
 
             assertFalse(viewModel.notifyForExpense)
             assertEquals(0, viewModel.reminders.size)
         }
+
+    @Test
+    fun `removing a reminder keeps the ids of the others and ignores late edits`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.addReminder(7)
+            viewModel.addReminder(14)
+            val (first, second, third) = viewModel.reminders.toList()
+            assertEquals(3, setOf(first.id, second.id, third.id).size)
+
+            viewModel.removeReminder(first.id)
+            viewModel.updateReminder(first.id, "20")
+
+            assertEquals(listOf(second, third), viewModel.reminders.toList())
+        }
+
+    @Test
+    fun `saving directly after an edit stores the new value and no temporary ids`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.nameState = "Test"
+            viewModel.priceState = "10"
+            viewModel.addReminder(7)
+
+            viewModel.updateReminder(viewModel.reminders[1].id, "9")
+            viewModel.updateExpense { assertTrue(it) }
+            advanceUntilIdle()
+
+            val saved =
+                expenseRepository.allRecurringExpenses
+                    .first()
+                    .single()
+                    .reminders
+            assertEquals(listOf(3, 9), saved.map { it.daysBeforePayment })
+            assertTrue(saved.all { it.id == 0 })
+        }
+
+    @Test
+    fun `duplicate reminders block saving until the conflict is gone`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.nameState = "Test"
+            viewModel.priceState = "10"
+            viewModel.addReminder(7)
+            viewModel.addReminder(14)
+            val (_, second, third) = viewModel.reminders.toList()
+
+            viewModel.updateReminder(third.id, "7")
+            assertTrue(viewModel.isReminderInvalid(third.id))
+            viewModel.updateExpense { assertFalse(it) }
+            advanceUntilIdle()
+            assertTrue(expenseRepository.allRecurringExpenses.first().isEmpty())
+
+            viewModel.removeReminder(second.id)
+            assertFalse(viewModel.isReminderInvalid(third.id))
+            viewModel.updateExpense { assertTrue(it) }
+            advanceUntilIdle()
+            assertEquals(listOf(3, 7), savedReminderDays())
+        }
+
+    @Test
+    fun `empty reminder blocks saving and is only marked after trying to save`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.nameState = "Test"
+            viewModel.priceState = "10"
+            val id = viewModel.reminders.single().id
+
+            viewModel.updateReminder(id, "")
+            assertFalse(viewModel.isReminderInvalid(id))
+            viewModel.updateExpense { assertFalse(it) }
+            advanceUntilIdle()
+            assertTrue(viewModel.isReminderInvalid(id))
+            assertTrue(expenseRepository.allRecurringExpenses.first().isEmpty())
+
+            viewModel.updateReminder(id, "5")
+            assertFalse(viewModel.isReminderInvalid(id))
+            viewModel.updateExpense { assertTrue(it) }
+            advanceUntilIdle()
+            assertEquals(listOf(5), savedReminderDays())
+        }
+
+    private suspend fun savedReminderDays() =
+        expenseRepository.allRecurringExpenses
+            .first()
+            .single()
+            .reminders
+            .map { it.daysBeforePayment }
+
+    private fun createNewExpenseViewModel() =
+        EditRecurringExpenseViewModel(
+            expenseId = null,
+            expenseRepository = expenseRepository,
+            currencyProvider = currencyProvider,
+            userPreferencesRepository = userPreferencesRepository,
+        )
 }

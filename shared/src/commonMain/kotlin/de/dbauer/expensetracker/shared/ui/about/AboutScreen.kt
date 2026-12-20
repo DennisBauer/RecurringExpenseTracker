@@ -1,7 +1,6 @@
 package de.dbauer.expensetracker.shared.ui.about
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -51,11 +50,8 @@ fun AboutScreen(
                     .size(120.dp),
         )
         ListItem(
-            modifier =
-                Modifier.clickable {
-                    uriHandler.openUri("https://github.com/dennisbauer/RecurringExpenseTracker")
-                },
-            headlineContent = {
+            onClick = { uriHandler.openUri("https://github.com/dennisbauer/RecurringExpenseTracker") },
+            content = {
                 Text(text = stringResource(Res.string.settings_about_version))
             },
             supportingContent = {
@@ -70,11 +66,8 @@ fun AboutScreen(
             },
         )
         ListItem(
-            modifier =
-                Modifier.clickable {
-                    uriHandler.openUri("https://github.com/DennisBauer")
-                },
-            headlineContent = {
+            onClick = { uriHandler.openUri("https://github.com/DennisBauer") },
+            content = {
                 Text(text = stringResource(Res.string.settings_about_made_by) + " DennisBauer")
             },
             trailingContent = {
@@ -86,11 +79,8 @@ fun AboutScreen(
             },
         )
         ListItem(
-            modifier =
-                Modifier.clickable {
-                    uriHandler.openUri("https://github.com/DennisBauer/RecurringExpenseTracker/issues")
-                },
-            headlineContent = {
+            onClick = { uriHandler.openUri("https://github.com/DennisBauer/RecurringExpenseTracker/issues") },
+            content = {
                 Text(text = stringResource(Res.string.settings_about_suggest_or_report))
             },
             trailingContent = {
@@ -102,11 +92,8 @@ fun AboutScreen(
             },
         )
         ListItem(
-            modifier =
-                Modifier.clickable {
-                    uriHandler.openUri("https://liberapay.com/DennisBauer")
-                },
-            headlineContent = {
+            onClick = { uriHandler.openUri("https://liberapay.com/DennisBauer") },
+            content = {
                 Text(text = stringResource(Res.string.settings_about_support))
             },
             trailingContent = {
@@ -118,8 +105,8 @@ fun AboutScreen(
             },
         )
         ListItem(
-            modifier = Modifier.clickable { onLibrariesClick() },
-            headlineContent = {
+            onClick = onLibrariesClick,
+            content = {
                 Text(text = stringResource(Res.string.settings_about_libraries))
             },
         )
