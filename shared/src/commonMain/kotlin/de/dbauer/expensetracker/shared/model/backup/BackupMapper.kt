@@ -62,7 +62,7 @@ internal fun BackupSnapshot.toBackupExpenses(defaultCurrencyCode: String): List<
             description = expense.description.orEmpty(),
             price = expense.price?.takeIf { it.isFinite() } ?: 0f,
             currency = expense.currencyCode.ifBlank { defaultCurrencyCode },
-            every = (expense.everyXRecurrence ?: 1).coerceAtLeast(1),
+            every = expense.getInterval(),
             recurrence =
                 recurrenceNames[expense.recurrence]
                     ?: recurrenceNames.getValue(RecurrenceDatabase.Monthly.value),

@@ -27,22 +27,25 @@ data class RecurringExpenseEntry(
     /** Epoch milliseconds of the last change made by the user. */
     @ColumnInfo(name = "modifiedAt") val modifiedAt: Long = 0,
 ) {
+    /** The interval is at least 1. Older app versions allowed to enter 0. */
+    fun getInterval(): Int = (everyXRecurrence ?: 1).coerceAtLeast(1)
+
     fun getMonthlyPrice(): Float {
         return when (recurrence) {
             RecurrenceDatabase.Daily.value -> {
-                (365 / 12f) / everyXRecurrence!! * price!!
+                (365 / 12f) / getInterval() * price!!
             }
 
             RecurrenceDatabase.Weekly.value -> {
-                (52 / 12f) / everyXRecurrence!! * price!!
+                (52 / 12f) / getInterval() * price!!
             }
 
             RecurrenceDatabase.Monthly.value -> {
-                1f / everyXRecurrence!! * price!!
+                1f / getInterval() * price!!
             }
 
             RecurrenceDatabase.Yearly.value -> {
-                price!! / (everyXRecurrence!! * 12f)
+                price!! / (getInterval() * 12f)
             }
 
             else -> {

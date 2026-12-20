@@ -856,6 +856,35 @@ class EditRecurringExpenseViewModelTest {
             assertEquals(listOf(5), savedReminderDays())
         }
 
+    @Test
+    fun `interval has to be positive`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.nameState = "Test"
+            viewModel.priceState = "10"
+
+            listOf("0", "00", "-1", "abc").forEach { interval ->
+                viewModel.everyXRecurrenceState = interval
+                viewModel.updateExpense { assertFalse(it, interval) }
+                advanceUntilIdle()
+                assertTrue(viewModel.everyXRecurrenceInputError.value, interval)
+            }
+            assertEquals(emptyList(), expenseRepository.allRecurringExpenses.first())
+
+            viewModel.everyXRecurrenceState = "2"
+            viewModel.updateExpense { assertTrue(it) }
+            advanceUntilIdle()
+            assertFalse(viewModel.everyXRecurrenceInputError.value)
+            assertEquals(
+                2,
+                expenseRepository.allRecurringExpenses
+                    .first()
+                    .single()
+                    .everyXRecurrence,
+            )
+        }
+
     private suspend fun savedReminderDays() =
         expenseRepository.allRecurringExpenses
             .first()

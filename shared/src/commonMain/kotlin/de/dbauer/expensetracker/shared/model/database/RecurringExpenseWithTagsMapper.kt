@@ -20,7 +20,7 @@ internal fun RecurringExpenseWithTagsEntry.toRecurringExpenseData(
                     defaultCurrencyCode
                 },
             ),
-        everyXRecurrence = this.expense.everyXRecurrence!!,
+        everyXRecurrence = this.expense.getInterval(),
         recurrence = getRecurrenceFromDatabaseInt(this.expense.recurrence!!),
         tags = this.tags.toTags().sortedBy { it.title },
         firstPayment = this.expense.firstPayment?.let { Instant.fromEpochMilliseconds(it) },

@@ -13,9 +13,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 object DateTimeCalculator {
-    /** Stands for an occurrence so far away that it can't be represented as a date. */
-    private val lastSupportedDay = LocalDate(9999, 12, 31)
-
     fun getDaysFromNowUntil(until: LocalDate): Int {
         return getDaysFromUntil(getCurrentLocalDate(), until)
     }
@@ -32,20 +29,21 @@ object DateTimeCalculator {
         from: Instant,
         everyXRecurrence: Int,
         recurrence: DateTimeUnit.DateBased,
-    ): LocalDate {
+    ): LocalDate? {
         return getDayOfNextOccurrence(getCurrentLocalDate(), from, everyXRecurrence, recurrence)
     }
 
+    /** Returns null if there is no next occurrence that can be represented as a date. */
     fun getDayOfNextOccurrence(
         afterDay: LocalDate,
         first: Instant,
         everyXRecurrence: Int,
         recurrence: DateTimeUnit.DateBased,
-    ): LocalDate {
+    ): LocalDate? {
         var nextOccurrence = first.toLocalDateTime(TimeZone.UTC).date
 
         while (afterDay.isInDaysAfter(nextOccurrence) && !afterDay.isSameDay(nextOccurrence)) {
-            nextOccurrence = nextOccurrence.plusOrNull(everyXRecurrence, recurrence) ?: return lastSupportedDay
+            nextOccurrence = nextOccurrence.plusOrNull(everyXRecurrence, recurrence) ?: return null
         }
         return nextOccurrence
     }
@@ -69,8 +67,6 @@ object DateTimeCalculator {
         var occurrence = first.toLocalDateTime(TimeZone.UTC).date
         while (occurrence < rangeEndExclusive && (lastAllowedDay == null || occurrence <= lastAllowedDay)) {
             if (occurrence >= rangeStart) occurrences.add(occurrence)
-            // A non-positive step would never advance
-            if (everyXRecurrence <= 0) break
             occurrence = occurrence.plusOrNull(everyXRecurrence, recurrence) ?: break
         }
         return occurrences
@@ -83,16 +79,21 @@ object DateTimeCalculator {
         return now.toLocalDateTime(TimeZone.currentSystemDefault()).date
     }
 
-    /** Returns null if the interval is so long that the result is outside of the supported dates. */
+    /**
+     * Returns null if there is no later date, because the interval isn't positive or so long that the
+     * result is outside of the supported dates.
+     */
     private fun LocalDate.plusOrNull(
         value: Int,
         unit: DateTimeUnit.DateBased,
-    ): LocalDate? =
-        try {
+    ): LocalDate? {
+        if (value <= 0) return null
+        return try {
             plus(value, unit)
         } catch (_: DateTimeArithmeticException) {
             null
         }
+    }
 
     private fun LocalDate.isSameDay(other: LocalDate): Boolean {
         return this.year == other.year &&

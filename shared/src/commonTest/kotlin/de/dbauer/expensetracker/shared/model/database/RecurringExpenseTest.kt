@@ -150,4 +150,29 @@ class RecurringExpenseTest {
 
         assertEquals(0.16666667f, expense.getMonthlyPrice(), PRICE_TOLERANCE)
     }
+
+    @Test
+    fun intervalOfZeroSavedByOlderVersionsCountsAsOne() {
+        RecurrenceDatabase.entries.forEach { recurrence ->
+            val entry =
+                RecurringExpenseEntry(
+                    id = 1,
+                    name = "",
+                    description = "",
+                    price = 5f,
+                    everyXRecurrence = 0,
+                    recurrence = recurrence.value,
+                    firstPayment = null,
+                    currencyCode = "USD",
+                    notifyForExpense = true,
+                )
+            val expected = entry.copy(everyXRecurrence = 1).getMonthlyPrice()
+            assertEquals(expected, entry.getMonthlyPrice(), PRICE_TOLERANCE)
+
+            val expense =
+                RecurringExpenseWithTagsEntry(entry, tags = emptyList(), reminders = emptyList())
+                    .toRecurringExpenseData("USD")
+            assertEquals(1, expense.everyXRecurrence)
+        }
+    }
 }

@@ -8,6 +8,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DateTimeCalculatorTest {
@@ -158,7 +159,7 @@ class DateTimeCalculatorTest {
                     everyXRecurrence = Int.MAX_VALUE,
                     recurrence = unit,
                 )
-            assertTrue(next > LocalDate(9999, 1, 1))
+            assertTrue(next == null || next > LocalDate(9999, 1, 1))
             assertEquals(
                 listOf(first),
                 DateTimeCalculator.getOccurrencesBetween(
@@ -169,6 +170,20 @@ class DateTimeCalculatorTest {
                     rangeEndExclusive = LocalDate(2030, 1, 1),
                 ),
             )
+        }
+    }
+
+    @Test
+    fun intervalThatNeverAdvancesDoesNotRunForever() {
+        listOf(0, -1).forEach { interval ->
+            val next =
+                DateTimeCalculator.getDayOfNextOccurrence(
+                    afterDay = LocalDate(2026, 1, 1),
+                    first = LocalDate(2020, 1, 1).atStartOfDayIn(TimeZone.UTC),
+                    everyXRecurrence = interval,
+                    recurrence = DateTimeUnit.MONTH,
+                )
+            assertNull(next)
         }
     }
 }
