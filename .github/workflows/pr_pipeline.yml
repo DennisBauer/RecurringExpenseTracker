@@ -71,10 +71,26 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # The browser tests failed because kotlin-web-helpers was missing although the npm install
+      # had succeeded. Install the packages before the build and fail early if it is missing.
+      - name: Install npm packages
+        run: |
+          ./gradlew :kotlinNpmInstall :kotlinWasmNpmInstall :kotlinWasmToolingSetup --no-daemon --stacktrace
+          test -f build/js/node_modules/kotlin-web-helpers/dist/kotlin-test-karma-runner.js
+
       - name: Run Build, Lint and Tests
         run: |
           set -o pipefail
           ./gradlew build -x :webApp:assemble --no-daemon --stacktrace 2>&1 | tee build_log.txt
+
+      - name: Show installed npm packages
+        if: failure()
+        run: |
+          df -h .
+          ls -la --time-style=full-iso build/js build/js/node_modules/kotlin-web-helpers/dist || true
+          ls build/js/node_modules | wc -l || true
+          ls build/js/node_modules || true
+          find ~/.kotlin/kotlin-npm-tooling -type d -name kotlin-web-helpers || true
 
       - name: Check compiler warnings against baseline
         run: bash .github/check-compiler-warnings.sh build_log.txt
