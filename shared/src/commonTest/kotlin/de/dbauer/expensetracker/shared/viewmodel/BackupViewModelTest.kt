@@ -2,9 +2,7 @@ package de.dbauer.expensetracker.shared.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.model.backup.BackupContent
-import de.dbauer.expensetracker.shared.model.backup.BackupCreation
 import de.dbauer.expensetracker.shared.model.backup.BackupInspection
-import de.dbauer.expensetracker.shared.model.backup.BackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.BackupSource
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
@@ -32,7 +30,6 @@ import recurringexpensetracker.shared.generated.resources.settings_backup_create
 import recurringexpensetracker.shared.generated.resources.settings_backup_error_invalid
 import recurringexpensetracker.shared.generated.resources.settings_backup_not_created_toast
 import recurringexpensetracker.shared.generated.resources.settings_backup_not_restored_toast
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_not_changed
 import recurringexpensetracker.shared.generated.resources.settings_backup_restored_toast
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -44,29 +41,9 @@ import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackupViewModelTest {
-    private class FakePasswordStore : BackupPasswordStore {
-        override val isEncryptionEnabled = MutableStateFlow(false)
-        var savedPassword: String? = null
-        var fails = false
-
-        override suspend fun getPassword(): String? = savedPassword
-
-        override suspend fun setPassword(password: String) {
-            if (fails) error("failed")
-            savedPassword = password
-            isEncryptionEnabled.value = true
-        }
-
-        override suspend fun removePassword() {
-            if (fails) error("failed")
-            savedPassword = null
-            isEncryptionEnabled.value = false
-        }
-    }
-
     /** Accepts files containing "valid" and encrypted ones containing "locked" with "secret". */
     private class FakeService : IBackupService {
-        var canCreate = true
+        val createdWith = mutableListOf<String?>()
         var restoreCount = 0
         var failRestore = false
         var passwordCheck: CompletableDeferred<Unit>? = null
@@ -74,9 +51,10 @@ class BackupViewModelTest {
 
         override fun createFileName() = "backup.json"
 
-        override suspend fun canCreate() = canCreate
-
-        override suspend fun create(): BackupCreation = BackupCreation.Success("valid".encodeToByteArray())
+        override suspend fun create(password: String?): ByteArray {
+            createdWith += password
+            return "valid".encodeToByteArray()
+        }
 
         override suspend fun inspect(
             bytes: ByteArray,
@@ -137,14 +115,13 @@ class BackupViewModelTest {
     }
 
     private val service = FakeService()
-    private val passwordStore = FakePasswordStore()
     private val syncService = RecordingSyncService { service.restoreCount }
     private lateinit var viewModel: BackupViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = BackupViewModel(service, passwordStore, syncService)
+        viewModel = BackupViewModel(service, syncService)
     }
 
     @AfterTest
@@ -153,31 +130,67 @@ class BackupViewModelTest {
     private suspend fun nextEvent() = viewModel.events.first()
 
     @Test
-    fun createAsksForTargetAndWritesBackup() =
+    fun createAsksForPasswordAndTargetAndWritesBackup() =
         runTest {
             viewModel.onClickCreate()
+            assertEquals(BackupDialog.CreateBackup(), viewModel.dialog)
+            viewModel.onCreateConfirmed("secret")
+            assertNull(viewModel.dialog)
             assertEquals(BackupEvent.PickTarget("backup.json"), nextEvent())
             var written = ""
             viewModel.onTargetPicked { written = it.decodeToString() }
             assertEquals("valid", written)
+            assertEquals(listOf<String?>("secret"), service.createdWith)
             assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_created_toast), nextEvent())
         }
 
     @Test
-    fun failedWriteIsReportedAndDoesNotBlockTheNextAttempt() =
+    fun emptyPasswordCreatesAnUnencryptedBackup() =
         runTest {
+            viewModel.onCreateConfirmed("")
+            viewModel.onTargetPicked {}
+            assertEquals(listOf<String?>(null), service.createdWith)
+        }
+
+    @Test
+    fun cancellingTheTargetReturnsToTheDialogWithThePassword() =
+        runTest {
+            viewModel.onCreateConfirmed("secret")
+            viewModel.onTargetPicked(null)
+            assertEquals(BackupDialog.CreateBackup("secret"), viewModel.dialog)
+
+            viewModel.onDismissDialog()
+            viewModel.onClickCreate()
+            assertEquals(BackupDialog.CreateBackup(), viewModel.dialog)
+            assertEquals(emptyList(), service.createdWith)
+        }
+
+    @Test
+    fun failedWriteIsReportedAndDropsThePassword() =
+        runTest {
+            viewModel.onCreateConfirmed("secret")
+            assertIs<BackupEvent.PickTarget>(nextEvent())
             viewModel.onTargetPicked { error("disk full") }
             assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_not_created_toast), nextEvent())
-            viewModel.onTargetPicked {}
-            assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_created_toast), nextEvent())
+            assertNull(viewModel.dialog)
+            assertEquals(false, viewModel.isBusy)
+
+            viewModel.onClickCreate()
+            assertEquals(BackupDialog.CreateBackup(), viewModel.dialog)
         }
 
+    /** The system can recreate the app while the target is picked, which loses the password. */
     @Test
-    fun lostPasswordHasToBeSetAgainBeforeCreating() =
+    fun targetWithoutKnownPasswordIsNeverWritten() =
         runTest {
-            service.canCreate = false
-            viewModel.onClickCreate()
-            assertEquals(BackupDialog.SetPassword(savedPasswordLost = true), viewModel.dialog)
+            var isWritten = false
+            viewModel.onTargetPicked { isWritten = true }
+            assertEquals(false, isWritten)
+            assertEquals(emptyList(), service.createdWith)
+            assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_not_created_toast), nextEvent())
+
+            viewModel.onTargetPicked(null)
+            assertNull(viewModel.dialog)
         }
 
     @Test
@@ -257,25 +270,17 @@ class BackupViewModelTest {
         }
 
     @Test
-    fun enteredPasswordIsOnlySavedIfCorrectAndWanted() =
+    fun encryptedBackupNeedsTheCorrectPassword() =
         runTest {
             viewModel.onSourcePicked(FakeSource("locked"))
-            assertEquals(BackupDialog.EnterPassword(savePasswordByDefault = true), viewModel.dialog)
+            assertEquals(BackupDialog.EnterPassword(), viewModel.dialog)
 
-            viewModel.onPasswordEntered("wrong", useForNewBackups = true)
-            assertEquals(
-                BackupDialog.EnterPassword(isWrong = true, savePasswordByDefault = true),
-                viewModel.dialog,
-            )
-            assertNull(passwordStore.savedPassword)
+            viewModel.onPasswordEntered("wrong")
+            assertEquals(BackupDialog.EnterPassword(isWrong = true), viewModel.dialog)
 
-            viewModel.onPasswordEntered("secret", useForNewBackups = false)
+            viewModel.onPasswordEntered("secret")
             assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog)
-            assertNull(passwordStore.savedPassword)
-
-            viewModel.onSourcePicked(FakeSource("locked"))
-            viewModel.onPasswordEntered("secret", useForNewBackups = true)
-            assertEquals("secret", passwordStore.savedPassword)
+            assertEquals(0, service.restoreCount)
         }
 
     @Test
@@ -284,24 +289,15 @@ class BackupViewModelTest {
             viewModel.onSourcePicked(FakeSource("locked"))
             val check = CompletableDeferred<Unit>()
             service.passwordCheck = check
-            viewModel.onPasswordEntered("secret", useForNewBackups = true)
+            viewModel.onPasswordEntered("secret")
             viewModel.onDismissDialog()
             check.complete(Unit)
             assertNull(viewModel.dialog)
-            assertNull(passwordStore.savedPassword)
             assertEquals(false, viewModel.isBusy)
 
             service.passwordCheck = null
             viewModel.onSourcePicked(FakeSource("valid"))
             assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog)
-        }
-
-    @Test
-    fun existingPasswordIsNotReplacedByDefault() =
-        runTest {
-            passwordStore.setPassword("mine")
-            viewModel.onSourcePicked(FakeSource("locked"))
-            assertEquals(BackupDialog.EnterPassword(savePasswordByDefault = false), viewModel.dialog)
         }
 
     @Test
@@ -312,37 +308,5 @@ class BackupViewModelTest {
             viewModel.onSourcePicked(FakeSource("valid", size = Long.MAX_VALUE))
             assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_error_invalid), nextEvent())
             assertNull(viewModel.dialog)
-        }
-
-    @Test
-    fun failingToChangeThePasswordIsReported() =
-        runTest {
-            passwordStore.fails = true
-            viewModel.onEncryptionChange(true)
-            viewModel.onPasswordSet("secret")
-            assertEquals(BackupDialog.SetPassword(saveFailed = true), viewModel.dialog)
-
-            passwordStore.fails = false
-            viewModel.onPasswordSet("secret")
-            assertNull(viewModel.dialog)
-            assertEquals("secret", passwordStore.savedPassword)
-
-            passwordStore.fails = true
-            viewModel.onEncryptionChange(false)
-            assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_password_not_changed), nextEvent())
-            assertEquals(true, passwordStore.isEncryptionEnabled.value)
-        }
-
-    @Test
-    fun encryptionIsEnabledWithThePasswordOnly() =
-        runTest {
-            viewModel.onEncryptionChange(true)
-            assertEquals(BackupDialog.SetPassword(), viewModel.dialog)
-            assertEquals(false, passwordStore.isEncryptionEnabled.value)
-            viewModel.onPasswordSet("secret")
-            assertEquals(true, passwordStore.isEncryptionEnabled.value)
-            assertNull(viewModel.dialog)
-            viewModel.onEncryptionChange(false)
-            assertNull(passwordStore.savedPassword)
         }
 }

@@ -5,9 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.dbauer.expensetracker.shared.model.backup.BackupCreation
 import de.dbauer.expensetracker.shared.model.backup.BackupInspection
-import de.dbauer.expensetracker.shared.model.backup.BackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.BackupSource
 import de.dbauer.expensetracker.shared.model.backup.BackupTarget
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
@@ -23,7 +21,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,22 +34,15 @@ import recurringexpensetracker.shared.generated.resources.settings_backup_error_
 import recurringexpensetracker.shared.generated.resources.settings_backup_error_too_new
 import recurringexpensetracker.shared.generated.resources.settings_backup_not_created_toast
 import recurringexpensetracker.shared.generated.resources.settings_backup_not_restored_toast
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_not_changed
 import recurringexpensetracker.shared.generated.resources.settings_backup_restored_toast
 import kotlin.time.Duration.Companion.seconds
 
 sealed interface BackupDialog {
-    /** Asks for the password of new backups. */
-    data class SetPassword(
-        val savedPasswordLost: Boolean = false,
-        val saveFailed: Boolean = false,
-    ) : BackupDialog
+    /** Asks for the password of the new backup, starting with [password]. */
+    data class CreateBackup(val password: String = "") : BackupDialog
 
     /** Asks for the password of the backup to restore. */
-    data class EnterPassword(
-        val isWrong: Boolean = false,
-        val savePasswordByDefault: Boolean,
-    ) : BackupDialog
+    data class EnterPassword(val isWrong: Boolean = false) : BackupDialog
 
     data class ConfirmRestore(val backup: RestorableBackup) : BackupDialog
 }
@@ -65,13 +55,10 @@ sealed interface BackupEvent {
 
 class BackupViewModel(
     private val backupService: IBackupService,
-    private val passwordStore: BackupPasswordStore,
     private val syncService: ISyncService,
 ) : ViewModel() {
     /** A restore starts over, so syncing would bring back what was just replaced. */
     val restoreTurnsSyncOff: Boolean get() = syncService.state.value != SyncState.Off
-
-    val isEncryptionEnabled: Flow<Boolean> = passwordStore.isEncryptionEnabled
 
     var dialog: BackupDialog? by mutableStateOf(null)
         private set
@@ -81,61 +68,46 @@ class BackupViewModel(
     private val _events = Channel<BackupEvent>(Channel.UNLIMITED)
     val events: Flow<BackupEvent> = _events.receiveAsFlow()
 
+    /** The backup to create once a target is picked. A null [password] means unencrypted. */
+    private class PendingBackup(
+        val password: String?,
+    )
+
+    // Only kept in memory on purpose, passwords must not end up in the saved state of the system.
+    private var pendingBackup: PendingBackup? = null
     private var encryptedBackup: ByteArray? = null
     private var passwordCheck: Job? = null
 
-    fun onClickCreate() =
-        launchExclusive(onErrorMessage = Res.string.settings_backup_not_created_toast) {
-            if (backupService.canCreate()) {
-                _events.send(BackupEvent.PickTarget(backupService.createFileName()))
-            } else {
-                dialog = BackupDialog.SetPassword(savedPasswordLost = true)
-            }
-        }
+    fun onClickCreate() {
+        if (isBusy) return
+        dialog = BackupDialog.CreateBackup()
+    }
+
+    /** An empty [password] creates an unencrypted backup. */
+    fun onCreateConfirmed(password: String) {
+        dialog = null
+        pendingBackup = PendingBackup(password.ifEmpty { null })
+        _events.trySend(BackupEvent.PickTarget(backupService.createFileName()))
+    }
 
     fun onTargetPicked(target: BackupTarget?) {
-        if (target == null) return
+        val pending = pendingBackup
+        pendingBackup = null
+        if (target == null) {
+            pending?.let { dialog = BackupDialog.CreateBackup(it.password.orEmpty()) }
+            return
+        }
         launchExclusive(onErrorMessage = Res.string.settings_backup_not_created_toast) {
-            when (val backup = backupService.create()) {
-                is BackupCreation.Success -> {
-                    target.write(backup.bytes)
-                    showMessage(Res.string.settings_backup_created_toast)
-                }
-
-                BackupCreation.PasswordUnavailable -> {
-                    dialog = BackupDialog.SetPassword(savedPasswordLost = true)
-                }
+            if (pending == null) {
+                // The system recreated the app while picking, so the password is gone. Without it, the
+                // backup could end up unencrypted by accident.
+                showMessage(Res.string.settings_backup_not_created_toast)
+            } else {
+                target.write(backupService.create(pending.password))
+                showMessage(Res.string.settings_backup_created_toast)
             }
         }
     }
-
-    fun onEncryptionChange(enabled: Boolean) {
-        if (enabled) {
-            dialog = BackupDialog.SetPassword()
-        } else {
-            launchExclusive(onErrorMessage = Res.string.settings_backup_password_not_changed) {
-                passwordStore.removePassword()
-            }
-        }
-    }
-
-    fun onClickChangePassword() {
-        dialog = BackupDialog.SetPassword()
-    }
-
-    fun onPasswordSet(password: String) =
-        launchExclusive {
-            try {
-                passwordStore.setPassword(password)
-                dialog = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.printStackTrace()
-                // Shown in the dialog, which stays open to try again.
-                (dialog as? BackupDialog.SetPassword)?.let { dialog = it.copy(saveFailed = true) }
-            }
-        }
 
     fun onSourcePicked(source: BackupSource?) {
         if (source == null) return
@@ -149,20 +121,14 @@ class BackupViewModel(
         }
     }
 
-    fun onPasswordEntered(
-        password: String,
-        useForNewBackups: Boolean,
-    ) {
+    fun onPasswordEntered(password: String) {
         val bytes = encryptedBackup ?: return
         passwordCheck =
             launchExclusive(onErrorMessage = Res.string.settings_backup_not_restored_toast) {
                 val inspection = backupService.inspect(bytes, password)
                 // Checking a password can't be interrupted, so it may have been cancelled meanwhile.
                 currentCoroutineContext().ensureActive()
-                if (inspection is BackupInspection.Ready && useForNewBackups) {
-                    passwordStore.setPassword(password)
-                }
-                onInspected(bytes, inspection, savePasswordByDefault = useForNewBackups)
+                onInspected(bytes, inspection)
             } ?: return
     }
 
@@ -199,7 +165,6 @@ class BackupViewModel(
     private suspend fun onInspected(
         bytes: ByteArray,
         inspection: BackupInspection,
-        savePasswordByDefault: Boolean? = null,
     ) {
         dialog = null
         encryptedBackup = null
@@ -213,8 +178,6 @@ class BackupViewModel(
                 dialog =
                     BackupDialog.EnterPassword(
                         isWrong = inspection == BackupInspection.WrongPassword,
-                        savePasswordByDefault =
-                            savePasswordByDefault ?: !passwordStore.isEncryptionEnabled.first(),
                     )
             }
 

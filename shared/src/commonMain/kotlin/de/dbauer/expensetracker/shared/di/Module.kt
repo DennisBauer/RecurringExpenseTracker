@@ -4,12 +4,9 @@ import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.ExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
-import de.dbauer.expensetracker.shared.model.backup.BackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.BackupService
-import de.dbauer.expensetracker.shared.model.backup.FakeBackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.FakeBackupService
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
-import de.dbauer.expensetracker.shared.model.backup.KSafeBackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.LegacyBackupReader
 import de.dbauer.expensetracker.shared.model.database.ExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.FakePreviewExpenseRepository
@@ -68,8 +65,7 @@ val sharedModule =
         single<SyncConfigStore> { KSafeSyncConfigStore(get()) }
         single<ISyncService> { SyncService(get(), get(), get(), getOrNull<SyncFileResolver>()) }
         single { SyncCoordinator(get()) }
-        single<BackupPasswordStore> { KSafeBackupPasswordStore(get()) }
-        single<IBackupService> { BackupService(get(), get(), get(), getOrNull<LegacyBackupReader>()) }
+        single<IBackupService> { BackupService(get(), get(), getOrNull<LegacyBackupReader>()) }
         single<IWhatsNew> { WhatsNew(get()) }
     }
 
@@ -89,7 +85,6 @@ val previewModule =
         viewModelOf(::BackupViewModel)
         viewModelOf(::SyncViewModel)
         single<ISyncService> { FakeSyncService(isSupported = true) }
-        single<BackupPasswordStore> { FakeBackupPasswordStore() }
         single<IBackupService> { FakeBackupService() }
         single<IWhatsNew> { FakeWhatsNew() }
     }

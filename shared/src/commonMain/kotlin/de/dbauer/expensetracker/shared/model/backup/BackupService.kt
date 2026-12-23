@@ -18,13 +18,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-sealed interface BackupCreation {
-    class Success(val bytes: ByteArray) : BackupCreation
-
-    /** Encryption is enabled, but the saved password can't be read. It has to be set again. */
-    data object PasswordUnavailable : BackupCreation
-}
-
 sealed interface BackupInspection {
     data class Ready(val backup: RestorableBackup) : BackupInspection
 
@@ -72,12 +65,10 @@ interface IBackupService {
 
     fun createFileName(): String
 
-    /** False if encryption is enabled, but the saved password can't be read. */
-    suspend fun canCreate(): Boolean
+    /** Encrypts the backup with [password], or creates an unencrypted one if it is null. */
+    suspend fun create(password: String?): ByteArray
 
-    suspend fun create(): BackupCreation
-
-    /** Reads a backup without changing anything. Without a [password] the saved one is tried. */
+    /** Reads a backup without changing anything. The [password] is only needed if it is encrypted. */
     suspend fun inspect(
         bytes: ByteArray,
         password: String? = null,
@@ -93,7 +84,6 @@ interface IBackupService {
 class BackupService(
     private val recurringExpenseDao: RecurringExpenseDao,
     private val userPreferencesRepository: IUserPreferencesRepository,
-    private val passwordStore: BackupPasswordStore,
     private val legacyBackupReader: LegacyBackupReader?,
 ) : IBackupService {
     private val _restored = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -108,15 +98,8 @@ class BackupService(
         return "$FILE_NAME_PREFIX-$today.json"
     }
 
-    override suspend fun canCreate(): Boolean =
-        !passwordStore.isEncryptionEnabled.first() || passwordStore.getPassword() != null
-
-    override suspend fun create(): BackupCreation =
+    override suspend fun create(password: String?): ByteArray =
         withContext(ioDispatcher) {
-            val password = passwordStore.getPassword()
-            val encrypt = passwordStore.isEncryptionEnabled.first()
-            if (encrypt && password == null) return@withContext BackupCreation.PasswordUnavailable
-
             val snapshot = recurringExpenseDao.getBackupSnapshot()
             val content =
                 BackupContent(
@@ -129,9 +112,7 @@ class BackupService(
                     tags = snapshot.toBackupTags(),
                     settings = readSettings(),
                 )
-            BackupCreation.Success(
-                BackupCodec.encode(content, password.takeIf { encrypt }).encodeToByteArray(),
-            )
+            BackupCodec.encode(content, password).encodeToByteArray()
         }
 
     override suspend fun inspect(
@@ -142,16 +123,7 @@ class BackupService(
             if (bytes.isLegacyBackup()) return@withContext inspectLegacyBackup(bytes)
 
             val text = bytes.decodeToString().removePrefix(BYTE_ORDER_MARK)
-            val decoded =
-                if (password != null) {
-                    BackupCodec.decode(text, password)
-                } else {
-                    when (val result = BackupCodec.decode(text, passwordStore.getPassword())) {
-                        DecodedBackup.WrongPassword -> DecodedBackup.PasswordRequired
-                        else -> result
-                    }
-                }
-            when (decoded) {
+            when (val decoded = BackupCodec.decode(text, password)) {
                 is DecodedBackup.Content -> validate(decoded.content)
                 DecodedBackup.PasswordRequired -> BackupInspection.PasswordRequired
                 DecodedBackup.WrongPassword -> BackupInspection.WrongPassword

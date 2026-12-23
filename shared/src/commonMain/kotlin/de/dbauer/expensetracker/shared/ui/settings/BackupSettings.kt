@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,8 +11,6 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -27,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,23 +52,16 @@ import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.cancel
 import recurringexpensetracker.shared.generated.resources.dialog_ok
-import recurringexpensetracker.shared.generated.resources.save
 import recurringexpensetracker.shared.generated.resources.settings_backup
-import recurringexpensetracker.shared.generated.resources.settings_backup_change_password
 import recurringexpensetracker.shared.generated.resources.settings_backup_create
-import recurringexpensetracker.shared.generated.resources.settings_backup_encrypt
-import recurringexpensetracker.shared.generated.resources.settings_backup_encrypt_subtitle
+import recurringexpensetracker.shared.generated.resources.settings_backup_create_confirm
+import recurringexpensetracker.shared.generated.resources.settings_backup_create_text
 import recurringexpensetracker.shared.generated.resources.settings_backup_enter_password_text
 import recurringexpensetracker.shared.generated.resources.settings_backup_enter_password_title
 import recurringexpensetracker.shared.generated.resources.settings_backup_hide_password_content_desc
 import recurringexpensetracker.shared.generated.resources.settings_backup_password
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_empty
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_lost
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_mismatch
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_not_changed
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_repeat
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_use_for_new
-import recurringexpensetracker.shared.generated.resources.settings_backup_password_warning
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_wrong
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_confirm
@@ -82,7 +71,6 @@ import recurringexpensetracker.shared.generated.resources.settings_backup_restor
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_title
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_warning
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_warning_without_settings
-import recurringexpensetracker.shared.generated.resources.settings_backup_set_password_title
 import recurringexpensetracker.shared.generated.resources.settings_backup_show_password_content_desc
 
 @Composable
@@ -90,7 +78,6 @@ fun ColumnScope.BackupSettings(
     snackbarHostState: SnackbarHostState,
     viewModel: BackupViewModel = koinViewModel<BackupViewModel>(),
 ) {
-    val isEncryptionEnabled by viewModel.isEncryptionEnabled.collectAsState(false)
     val targetPicker = rememberBackupTargetPicker(viewModel::onTargetPicked)
     val sourcePicker = rememberBackupSourcePicker(viewModel::onSourcePicked)
     val currentTargetPicker by rememberUpdatedState(targetPicker)
@@ -125,28 +112,12 @@ fun ColumnScope.BackupSettings(
         onClick = sourcePicker::launch,
         icon = Icons.Rounded.Restore,
     )
-    SettingsClickableElementWithToggle(
-        title = stringResource(Res.string.settings_backup_encrypt),
-        subtitle = stringResource(Res.string.settings_backup_encrypt_subtitle),
-        checked = isEncryptionEnabled,
-        onCheckedChange = viewModel::onEncryptionChange,
-        icon = Icons.Rounded.Lock,
-    )
-    AnimatedVisibility(isEncryptionEnabled) {
-        SettingsClickableElement(
-            title = stringResource(Res.string.settings_backup_change_password),
-            onClick = viewModel::onClickChangePassword,
-            icon = Icons.Rounded.Password,
-        )
-    }
 
     when (val dialog = viewModel.dialog) {
-        is BackupDialog.SetPassword -> {
-            SetPasswordDialog(
-                savedPasswordLost = dialog.savedPasswordLost,
-                saveFailed = dialog.saveFailed,
-                isBusy = viewModel.isBusy,
-                onConfirm = { viewModel.onPasswordSet(it) },
+        is BackupDialog.CreateBackup -> {
+            CreateBackupDialog(
+                initialPassword = dialog.password,
+                onConfirm = viewModel::onCreateConfirmed,
                 onDismiss = viewModel::onDismissDialog,
             )
         }
@@ -154,7 +125,6 @@ fun ColumnScope.BackupSettings(
         is BackupDialog.EnterPassword -> {
             EnterPasswordDialog(
                 isWrong = dialog.isWrong,
-                savePasswordByDefault = dialog.savePasswordByDefault,
                 isBusy = viewModel.isBusy,
                 onConfirm = viewModel::onPasswordEntered,
                 onDismiss = viewModel::onDismissDialog,
@@ -175,53 +145,34 @@ fun ColumnScope.BackupSettings(
 }
 
 @Composable
-private fun SetPasswordDialog(
-    savedPasswordLost: Boolean,
-    saveFailed: Boolean,
-    isBusy: Boolean,
+private fun CreateBackupDialog(
+    initialPassword: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // Not saveable on purpose, the password would end up in the saved state of the system.
-    val passwordState = remember { TextFieldState() }
-    val repeatedPasswordState = remember { TextFieldState() }
+    val passwordState = remember { TextFieldState(initialPassword) }
+    val repeatedPasswordState = remember { TextFieldState(initialPassword) }
     var showErrors by remember { mutableStateOf(false) }
     val password = passwordState.text.toString()
-    val isEmpty = password.isEmpty()
     val isMismatch = password != repeatedPasswordState.text.toString()
 
     BackupAlertDialog(
-        title = stringResource(Res.string.settings_backup_set_password_title),
-        confirmText = stringResource(Res.string.save),
-        confirmEnabled = !isBusy,
+        title = stringResource(Res.string.settings_backup_create),
+        confirmText = stringResource(Res.string.settings_backup_create_confirm),
+        confirmEnabled = true,
         onConfirm = {
             showErrors = true
-            if (!isEmpty && !isMismatch) onConfirm(password)
+            if (!isMismatch) onConfirm(password)
         },
         onDismiss = onDismiss,
+        dismissOnOutside = false,
     ) {
-        if (saveFailed) {
-            Text(
-                text = stringResource(Res.string.settings_backup_password_not_changed),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        if (savedPasswordLost) {
-            Text(
-                text = stringResource(Res.string.settings_backup_password_lost),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Text(text = stringResource(Res.string.settings_backup_password_warning))
+        Text(text = stringResource(Res.string.settings_backup_create_text))
         PasswordField(
             state = passwordState,
             label = stringResource(Res.string.settings_backup_password),
-            error =
-                if (showErrors && isEmpty) {
-                    stringResource(Res.string.settings_backup_password_empty)
-                } else {
-                    null
-                },
+            error = null,
             imeAction = ImeAction.Next,
         )
         PasswordField(
@@ -240,20 +191,18 @@ private fun SetPasswordDialog(
 @Composable
 private fun EnterPasswordDialog(
     isWrong: Boolean,
-    savePasswordByDefault: Boolean,
     isBusy: Boolean,
-    onConfirm: (password: String, useForNewBackups: Boolean) -> Unit,
+    onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val passwordState = remember { TextFieldState() }
     val password = passwordState.text.toString()
-    var useForNewBackups by remember { mutableStateOf(savePasswordByDefault) }
 
     BackupAlertDialog(
         title = stringResource(Res.string.settings_backup_enter_password_title),
         confirmText = stringResource(Res.string.dialog_ok),
         confirmEnabled = !isBusy && password.isNotEmpty(),
-        onConfirm = { onConfirm(password, useForNewBackups) },
+        onConfirm = { onConfirm(password) },
         onDismiss = onDismiss,
     ) {
         Text(text = stringResource(Res.string.settings_backup_enter_password_text))
@@ -261,11 +210,6 @@ private fun EnterPasswordDialog(
             state = passwordState,
             label = stringResource(Res.string.settings_backup_password),
             error = if (isWrong) stringResource(Res.string.settings_backup_password_wrong) else null,
-        )
-        DialogCheckbox(
-            text = stringResource(Res.string.settings_backup_password_use_for_new),
-            checked = useForNewBackups,
-            onClick = { useForNewBackups = !useForNewBackups },
         )
     }
 }
