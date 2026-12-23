@@ -6,11 +6,8 @@ import de.dbauer.expensetracker.shared.model.database.RecurringExpenseDao
 import de.dbauer.expensetracker.shared.model.database.RecurringExpenseDatabase
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
-import eu.anifantakis.lib.ksafe.KSafe
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -26,23 +23,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class BackupServiceTest {
-    private class FakePasswordStore : BackupPasswordStore {
-        override val isEncryptionEnabled = MutableStateFlow(false)
-        var savedPassword: String? = null
-
-        override suspend fun getPassword(): String? = savedPassword
-
-        override suspend fun setPassword(password: String) {
-            savedPassword = password
-            isEncryptionEnabled.value = true
-        }
-
-        override suspend fun removePassword() {
-            savedPassword = null
-            isEncryptionEnabled.value = false
-        }
-    }
-
     private class Device(
         defaultCurrency: String = "EUR",
         preferences: IUserPreferencesRepository? = null,
@@ -55,9 +35,8 @@ class BackupServiceTest {
                     .setDriver(BundledSQLiteDriver()),
             )
         val preferences = preferences ?: FakeUserPreferencesRepository()
-        val passwordStore = FakePasswordStore()
         val dao: RecurringExpenseDao = database.recurringExpenseDao()
-        val service = BackupService(dao, this.preferences, passwordStore, legacyBackupReader = null)
+        val service = BackupService(dao, this.preferences, legacyBackupReader = null)
         private val initialCurrency = defaultCurrency
 
         suspend fun init() = apply { preferences.defaultCurrency.save(initialCurrency) }
@@ -67,7 +46,7 @@ class BackupServiceTest {
         suspend fun restore(bytes: ByteArray) =
             service.restore(assertIs<BackupInspection.Ready>(service.inspect(bytes)).backup)
 
-        suspend fun backup() = assertIs<BackupCreation.Success>(service.create()).bytes
+        suspend fun backup(password: String? = null) = service.create(password)
 
         suspend fun backupContent() =
             assertIs<DecodedBackup.Content>(BackupCodec.decode(backup().decodeToString(), null)).content
@@ -281,34 +260,30 @@ class BackupServiceTest {
         }
 
     @Test
-    fun savedPasswordIsUsedForCreatingAndReading() =
+    fun encryptedBackupNeedsItsPassword() =
         runTest(timeout = 2.minutes) {
             val device = device()
             device.restore(BackupSamples.V1_PLAIN)
-            device.passwordStore.setPassword("secret")
-            val encrypted = device.backup()
+            val encrypted = device.backup("Pässwörd-🔑")
             // With quotes, because random Base64 text can contain the name itself.
             assertFalse("\"Gym\"" in encrypted.decodeToString())
-            assertIs<BackupInspection.Ready>(device.service.inspect(encrypted))
 
-            val other = device()
-            assertEquals(BackupInspection.PasswordRequired, other.service.inspect(encrypted))
-            assertEquals(BackupInspection.WrongPassword, other.service.inspect(encrypted, "wrong"))
-            val ready = assertIs<BackupInspection.Ready>(other.service.inspect(encrypted, "secret"))
+            // Also on the device that created it, because the password is not saved.
+            assertEquals(BackupInspection.PasswordRequired, device.service.inspect(encrypted))
+            assertEquals(BackupInspection.WrongPassword, device.service.inspect(encrypted, "wrong"))
+            val ready =
+                assertIs<BackupInspection.Ready>(device().service.inspect(encrypted, "Pässwörd-🔑"))
             assertEquals(2, ready.backup.expenseCount)
-
-            other.passwordStore.setPassword("different")
-            assertEquals(BackupInspection.PasswordRequired, other.service.inspect(encrypted))
         }
 
     @Test
-    fun unreadablePasswordNeverLeadsToAnUnencryptedBackup() =
+    fun backupWithoutPasswordIsNotEncrypted() =
         runTest {
             val device = device()
-            device.passwordStore.setPassword("secret")
-            device.passwordStore.savedPassword = null
-            assertFalse(device.service.canCreate())
-            assertEquals(BackupCreation.PasswordUnavailable, device.service.create())
+            device.restore(BackupSamples.V1_PLAIN)
+            val plain = device.backup()
+            assertTrue("\"Gym\"" in plain.decodeToString())
+            assertIs<BackupInspection.Ready>(device().service.inspect(plain))
         }
 
     @Test
@@ -331,31 +306,5 @@ class BackupServiceTest {
         runTest {
             val fileName = device().service.createFileName()
             assertTrue(fileName.matches(Regex("recurring-expenses-\\d{4}-\\d{2}-\\d{2}\\.json")))
-        }
-
-    @Test
-    fun kSafeStoreKeepsPasswordEncrypted() =
-        runTest {
-            val directory = File.createTempFile("ksafe-password", "").apply { delete() }
-            directory.mkdirs()
-            try {
-                val store = KSafeBackupPasswordStore(KSafe(fileName = "password_test", baseDir = directory))
-                val enabled: Flow<Boolean> = store.isEncryptionEnabled
-                assertFalse(enabled.first())
-                assertNull(store.getPassword())
-
-                store.setPassword("Pässwörd-🔑")
-                assertTrue(enabled.first { it })
-                assertEquals("Pässwörd-🔑", store.getPassword())
-                directory.walk().filter { it.isFile }.forEach {
-                    assertFalse("Pässwörd" in it.readText(), "Plain password in ${it.name}")
-                }
-
-                store.removePassword()
-                assertFalse(enabled.first { !it })
-                assertNull(store.getPassword())
-            } finally {
-                directory.deleteRecursively()
-            }
         }
 }
