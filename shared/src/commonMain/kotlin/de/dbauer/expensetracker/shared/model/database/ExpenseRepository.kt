@@ -153,7 +153,17 @@ class ExpenseRepository(
             recurringExpenseDao.runInTransaction {
                 recurringExpenseDao.getExpenseById(recurringExpense.id)?.expense?.let { expense ->
                     val payments = recurringExpenseDao.getPaymentRecordsForExpense(expense.id)
-                    val lastChange = maxOf(expense.modifiedAt, payments.maxOfOrNull { it.markedAt } ?: 0)
+                    // Syncing also compares the deletion with paid marks that were removed.
+                    val unmarked =
+                        recurringExpenseDao.getDeletions().filter {
+                            it.kind == DeletionKind.PAYMENT && it.entryKey.startsWith("${expense.uuid}|")
+                        }
+                    val lastChange =
+                        maxOf(
+                            expense.modifiedAt,
+                            payments.maxOfOrNull { it.markedAt } ?: 0,
+                            unmarked.maxOfOrNull { it.deletedAt } ?: 0,
+                        )
                     recurringExpenseDao.upsertDeletion(
                         DeletionEntry(DeletionKind.EXPENSE, expense.uuid, nowOrAfter(lastChange)),
                     )

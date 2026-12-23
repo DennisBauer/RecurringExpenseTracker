@@ -11,6 +11,7 @@ import de.dbauer.expensetracker.shared.model.backup.BackupPasswordStore
 import de.dbauer.expensetracker.shared.model.backup.BackupSource
 import de.dbauer.expensetracker.shared.model.backup.BackupTarget
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
+import de.dbauer.expensetracker.shared.model.backup.MAX_BACKUP_SIZE
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
 import de.dbauer.expensetracker.shared.model.backup.RestoreResult
 import kotlinx.coroutines.CancellationException
@@ -231,10 +232,5 @@ class BackupViewModel(
                 isBusy = false
             }
         }
-    }
-
-    private companion object {
-        /** Far more than any backup needs. Avoids loading a video picked by accident into memory. */
-        const val MAX_BACKUP_SIZE = 50L * 1024 * 1024
     }
 }

@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
 
+/** Far more than any backup needs. Avoids loading a video picked by accident into memory. */
+internal const val MAX_BACKUP_SIZE = 50 * 1024 * 1024
+
 /*
  * The backup file format. Files written today have to stay readable by every future version:
  *

@@ -11,6 +11,8 @@ import de.dbauer.expensetracker.shared.model.database.getDatabaseBuilder
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.datastore.KSafeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.datastore.importLegacyPreferences
+import de.dbauer.expensetracker.shared.model.sync.AndroidSyncFileResolver
+import de.dbauer.expensetracker.shared.model.sync.SyncFileResolver
 import eu.anifantakis.lib.ksafe.KSafe
 import okio.Path.Companion.toOkioPath
 import org.koin.core.module.dsl.singleOf
@@ -22,6 +24,7 @@ actual val platformModule =
         singleOf(::getDatabaseBuilder).bind<RoomDatabase.Builder<RecurringExpenseDatabase>>()
         single { KSafe(get<Context>()) }
         single<LegacyBackupReader> { AndroidLegacyBackupReader(get(), get()) }
+        single<SyncFileResolver> { AndroidSyncFileResolver(get()) }
         single<IUserPreferencesRepository> {
             val legacyFile = get<Context>().preferencesDataStoreFile(name = Constants.USER_PREFERENCES_DATA_STORE)
             KSafeUserPreferencesRepository(get()) { ksafe ->

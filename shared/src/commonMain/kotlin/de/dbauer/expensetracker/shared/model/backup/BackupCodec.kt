@@ -1,6 +1,8 @@
 package de.dbauer.expensetracker.shared.model.backup
 
+import de.dbauer.expensetracker.shared.model.sync.normalized
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -58,6 +60,23 @@ internal object BackupCodec {
             }
         return json.encodeToString(file)
     }
+
+    /** Null if the text isn't a backup file at all. */
+    fun isEncrypted(text: String): Boolean? =
+        try {
+            val root = json.parseToJsonElement(text) as? JsonObject
+            if ((root?.get("format") as? JsonPrimitive)?.content != FORMAT) {
+                null
+            } else {
+                root["encryption"].let { it != null && it !is JsonNull }
+            }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    /** The same text for the same data on every device. Used to find out whether anything changed. */
+    fun canonicalText(content: BackupContent): String =
+        json.encodeToString(content.copy(createdAt = null, appVersion = null).normalized())
 
     suspend fun decode(
         text: String,
