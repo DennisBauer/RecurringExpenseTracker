@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import de.dbauer.expensetracker.shared.asString
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
 import de.dbauer.expensetracker.shared.model.backup.rememberBackupSourcePicker
@@ -77,6 +78,7 @@ import recurringexpensetracker.shared.generated.resources.settings_backup_restor
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_confirm
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_created
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_expenses
+import recurringexpensetracker.shared.generated.resources.settings_backup_restore_sync_off
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_title
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_warning
 import recurringexpensetracker.shared.generated.resources.settings_backup_restore_warning_without_settings
@@ -162,6 +164,7 @@ fun ColumnScope.BackupSettings(
         is BackupDialog.ConfirmRestore -> {
             ConfirmRestoreDialog(
                 backup = dialog.backup,
+                turnsSyncOff = viewModel.restoreTurnsSyncOff,
                 onConfirm = { viewModel.onConfirmRestore(dialog.backup) },
                 onDismiss = viewModel::onDismissDialog,
             )
@@ -270,6 +273,7 @@ private fun EnterPasswordDialog(
 @Composable
 private fun ConfirmRestoreDialog(
     backup: RestorableBackup,
+    turnsSyncOff: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -302,20 +306,31 @@ private fun ConfirmRestoreDialog(
                     },
                 ),
         )
+        if (turnsSyncOff) Text(text = stringResource(Res.string.settings_backup_restore_sync_off))
     }
 }
 
 @Composable
-private fun BackupAlertDialog(
+internal fun BackupAlertDialog(
     title: String,
     confirmText: String,
     confirmEnabled: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    showDismiss: Boolean = true,
+    /** False if only the buttons close the dialog, not the back button or a tap next to it. */
+    dismissOnOutside: Boolean = true,
+    /** Shown between the other two buttons. */
+    extraButton: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties =
+            DialogProperties(
+                dismissOnBackPress = dismissOnOutside,
+                dismissOnClickOutside = dismissOnOutside,
+            ),
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -331,15 +346,18 @@ private fun BackupAlertDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(Res.string.cancel))
+            if (showDismiss) {
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(Res.string.cancel))
+                }
             }
+            extraButton()
         },
     )
 }
 
 @Composable
-private fun PasswordField(
+internal fun PasswordField(
     state: TextFieldState,
     label: String,
     error: String?,

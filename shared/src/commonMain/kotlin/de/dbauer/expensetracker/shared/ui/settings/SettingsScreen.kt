@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import de.dbauer.expensetracker.shared.data.SettingsPane
 import de.dbauer.expensetracker.shared.data.SettingsPaneAbout
 import de.dbauer.expensetracker.shared.data.SettingsPaneDefaultCurrency
 import de.dbauer.expensetracker.shared.data.SettingsPaneLibraries
+import de.dbauer.expensetracker.shared.data.SettingsPaneSync
 import de.dbauer.expensetracker.shared.ui.about.AboutLibrariesScreen
 import de.dbauer.expensetracker.shared.ui.about.AboutScreen
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -51,6 +53,7 @@ import recurringexpensetracker.shared.generated.resources.settings_currency_sear
 import recurringexpensetracker.shared.generated.resources.settings_currency_search_placeholder
 import recurringexpensetracker.shared.generated.resources.settings_default_currency
 import recurringexpensetracker.shared.generated.resources.settings_title
+import recurringexpensetracker.shared.generated.resources.sync_title
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,8 +70,11 @@ fun SettingsScreen(
     setTopAppBar: (@Composable () -> Unit) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    openSyncScreen: Boolean = false,
+    onSyncScreenOpen: () -> Unit = {},
 ) {
     val settingsNavController = rememberNavController()
+    val currentOnSyncScreenOpen by rememberUpdatedState(onSyncScreenOpen)
 
     NavHost(
         navController = settingsNavController,
@@ -95,9 +101,28 @@ fun SettingsScreen(
                 requestNotificationPermission = requestNotificationPermission,
                 navigateToPermissionsSettings = navigateToPermissionsSettings,
                 onClickDefaultCurrency = { settingsNavController.navigate(SettingsPaneDefaultCurrency) },
+                onClickSync = { settingsNavController.navigate(SettingsPaneSync) },
                 onClickAbout = { settingsNavController.navigate(SettingsPaneAbout) },
                 snackbarHostState = snackbarHostState,
             )
+        }
+
+        composable<SettingsPaneSync> {
+            setTopAppBar {
+                TopAppBar(
+                    title = { Text(text = stringResource(Res.string.sync_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = { settingsNavController.navigateUp() }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription =
+                                    stringResource(Res.string.top_app_bar_navigate_up_content_desc),
+                            )
+                        }
+                    },
+                )
+            }
+            SyncScreen(snackbarHostState = snackbarHostState)
         }
 
         composable<SettingsPaneAbout> {
@@ -229,6 +254,14 @@ fun SettingsScreen(
                 },
                 viewModel = viewModel,
             )
+        }
+    }
+
+    // After the NavHost, which sets up the destinations first.
+    LaunchedEffect(openSyncScreen) {
+        if (openSyncScreen) {
+            settingsNavController.navigate(SettingsPaneSync) { launchSingleTop = true }
+            currentOnSyncScreenOpen()
         }
     }
 }

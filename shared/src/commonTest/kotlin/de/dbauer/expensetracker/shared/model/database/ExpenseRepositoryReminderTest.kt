@@ -227,6 +227,56 @@ class ExpenseRepositoryReminderTest {
 
         override suspend fun followDefaultCurrency(currencyCode: String) = error("Not needed")
 
+        val deletions = mutableListOf<DeletionEntry>()
+
+        override suspend fun getExpenseUuid(id: Int): String? = expenses[id]?.expense?.uuid
+
+        override suspend fun getDeletions(): List<DeletionEntry> = deletions.toList()
+
+        override suspend fun changeExpenseUuid(
+            oldUuid: String,
+            newUuid: String,
+        ) = error("Not needed")
+
+        override suspend fun changeTagUuid(
+            oldUuid: String,
+            newUuid: String,
+        ) = error("Not needed")
+
+        override suspend fun upsertDeletion(deletion: DeletionEntry) {
+            deletions.removeAll { it.kind == deletion.kind && it.entryKey == deletion.entryKey }
+            deletions.add(deletion)
+        }
+
+        override suspend fun deleteDeletion(
+            kind: String,
+            entryKey: String,
+        ) {
+            deletions.removeAll { it.kind == kind && it.entryKey == entryKey }
+        }
+
+        override suspend fun deleteAllDeletions() = deletions.clear()
+
+        override fun observeActiveAndArchivedExpenses(): Flow<List<RecurringExpenseWithTagsEntry>> =
+            error("Not needed")
+
+        override fun observePaymentRecords(): Flow<List<PaymentRecordEntry>> = error("Not needed")
+
+        override fun observeDeletions(): Flow<List<DeletionEntry>> = error("Not needed")
+
+        override suspend fun keepCurrency(currencyCode: String) = error("Not needed")
+
+        override suspend fun insertSafetyCopy(copy: SafetyCopyEntry): Long = error("Not needed")
+
+        override suspend fun getSafetyCopies(): List<SafetyCopyEntry> = error("Not needed")
+
+        override suspend fun getSafetyCopy(id: Int): SafetyCopyEntry? = error("Not needed")
+
+        override suspend fun deleteSafetyCopiesBeyond(
+            keepChanges: Int,
+            keepOthers: Int,
+        ) = error("Not needed")
+
         override suspend fun deleteAllTags() = tags.clear()
 
         override suspend fun deleteAllCrossRefs() = crossRefs.clear()

@@ -46,53 +46,84 @@ class ExpenseRepository(
 
     override suspend fun insert(recurringExpense: RecurringExpenseData) =
         withContext(ioDispatcher) {
-            val expenseId =
-                recurringExpenseDao.insert(
-                    recurringExpense.toEntryRecurringExpense(
-                        defaultCurrencyCode = getDefaultCurrencyCode(),
-                        uuid = newEntryUuid(),
-                        modifiedAt = now(),
-                    ),
-                )
-            recurringExpense.tags.forEach {
-                recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(expenseId.toInt(), it.id))
-            }
-            recurringExpense.reminders.forEach { reminder ->
-                recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId.toInt()))
-            }
+            recurringExpenseDao.runInTransaction { insertInTransaction(recurringExpense) }
         }
 
-    override suspend fun update(recurringExpense: RecurringExpenseData) =
-        withContext(ioDispatcher) {
-            val current = recurringExpenseDao.getExpenseById(recurringExpense.id) ?: return@withContext
-            recurringExpenseDao.update(
+    private suspend fun insertInTransaction(recurringExpense: RecurringExpenseData) {
+        val expenseId =
+            recurringExpenseDao.insert(
                 recurringExpense.toEntryRecurringExpense(
                     defaultCurrencyCode = getDefaultCurrencyCode(),
-                    uuid = current.expense.uuid,
+                    uuid = newEntryUuid(),
                     modifiedAt = now(),
                 ),
             )
+        recurringExpense.tags.forEach {
+            recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(expenseId.toInt(), it.id))
+        }
+        recurringExpense.reminders.forEach { reminder ->
+            recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId.toInt()))
+        }
+    }
 
-            val currentTagIds = current.tags.map { it.id }.toSet()
-            val newTagIds = recurringExpense.tags.map { it.id }.toSet()
+    override suspend fun update(recurringExpense: RecurringExpenseData) =
+        withContext(ioDispatcher) {
+            recurringExpenseDao.runInTransaction {
+                val current = recurringExpenseDao.getExpenseById(recurringExpense.id)
+                if (current == null) {
+                    // Another device deleted it while it was edited here. The edit is newer.
+                    insertInTransaction(
+                        recurringExpense.copy(reminders = recurringExpense.reminders.map { it.copy(id = 0) }),
+                    )
+                    return@runInTransaction
+                }
+                recurringExpenseDao.update(
+                    recurringExpense.toEntryRecurringExpense(
+                        defaultCurrencyCode = getDefaultCurrencyCode(),
+                        uuid = current.expense.uuid,
+                        modifiedAt = nowOrAfter(current.expense.modifiedAt),
+                    ),
+                )
 
-            // Tags to add
-            recurringExpense.tags.filterNot { it.id in currentTagIds }.forEach { newTag ->
-                recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(recurringExpense.id, newTag.id))
+                val currentTagIds = current.tags.map { it.id }.toSet()
+                val newTagIds = recurringExpense.tags.map { it.id }.toSet()
+
+                // Tags to add
+                recurringExpense.tags.filterNot { it.id in currentTagIds }.forEach { newTag ->
+                    recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(recurringExpense.id, newTag.id))
+                }
+                // Tags to remove
+                current.tags.filterNot { it.id in newTagIds }.forEach { oldTag ->
+                    recurringExpenseDao.delete(ExpenseTagCrossRefEntry(recurringExpense.id, oldTag.id))
+                }
+
+                replaceReminders(recurringExpense.id, recurringExpense.reminders)
             }
-            // Tags to remove
-            current.tags.filterNot { it.id in newTagIds }.forEach { oldTag ->
-                recurringExpenseDao.delete(ExpenseTagCrossRefEntry(recurringExpense.id, oldTag.id))
-            }
-
-            replaceReminders(recurringExpense.id, recurringExpense.reminders)
         }
 
     override suspend fun updateNotificationState(
         expenseId: Int,
         reminders: List<Reminder>,
     ) = withContext(ioDispatcher) {
-        replaceReminders(expenseId, reminders)
+        recurringExpenseDao.runInTransaction {
+            // A sync may have removed the expense.
+            if (recurringExpenseDao.getExpenseById(expenseId) == null) return@runInTransaction
+            val current = recurringExpenseDao.getRemindersForExpense(expenseId)
+            if (current.isEmpty()) {
+                // Only new ones, which remember the default notification. Others were removed by a sync.
+                reminders.filter { it.id == 0 }.forEach {
+                    recurringExpenseDao.insertReminder(it.toReminderEntry(expenseId))
+                }
+            }
+            // A sync may also have changed the reminders and gives them new ids, so the days are compared.
+            current.forEach { entry ->
+                reminders.firstOrNull { it.daysBeforePayment == entry.daysBeforePayment }?.let {
+                    recurringExpenseDao.updateReminder(
+                        entry.copy(lastNotificationDate = it.lastNotificationDate?.toEpochMilliseconds()),
+                    )
+                }
+            }
+        }
     }
 
     private suspend fun replaceReminders(
@@ -103,12 +134,12 @@ class ExpenseRepository(
         val currentReminderIds = currentReminders.map { it.id }.toSet()
         val newReminderIds = reminders.map { it.id }.toSet()
 
-        // Reminders to add
-        reminders.filter { it.id == 0 }.forEach { newReminder ->
-            recurringExpenseDao.insertReminder(newReminder.toReminderEntry(expenseId))
+        // Reminders to add. A sync gives them new ids, so the ones from an open edit screen may be gone.
+        reminders.filter { it.id !in currentReminderIds }.forEach { newReminder ->
+            recurringExpenseDao.insertReminder(newReminder.copy(id = 0).toReminderEntry(expenseId))
         }
         // Reminders to update
-        reminders.filter { it.id != 0 && it.id in currentReminderIds }.forEach { reminder ->
+        reminders.filter { it.id in currentReminderIds }.forEach { reminder ->
             recurringExpenseDao.updateReminder(reminder.toReminderEntry(expenseId))
         }
         // Reminders to remove
@@ -119,10 +150,29 @@ class ExpenseRepository(
 
     override suspend fun delete(recurringExpense: RecurringExpenseData) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.deleteExpense(recurringExpense.id)
-            recurringExpenseDao.deleteAllCrossRefForExpenseId(recurringExpense.id)
-            recurringExpenseDao.deleteAllRemindersForExpenseId(recurringExpense.id)
-            recurringExpenseDao.deleteAllPaymentRecordsForExpenseId(recurringExpense.id)
+            recurringExpenseDao.runInTransaction {
+                recurringExpenseDao.getExpenseById(recurringExpense.id)?.expense?.let { expense ->
+                    val payments = recurringExpenseDao.getPaymentRecordsForExpense(expense.id)
+                    // Syncing also compares the deletion with paid marks that were removed.
+                    val unmarked =
+                        recurringExpenseDao.getDeletions().filter {
+                            it.kind == DeletionKind.PAYMENT && it.entryKey.startsWith("${expense.uuid}|")
+                        }
+                    val lastChange =
+                        maxOf(
+                            expense.modifiedAt,
+                            payments.maxOfOrNull { it.markedAt } ?: 0,
+                            unmarked.maxOfOrNull { it.deletedAt } ?: 0,
+                        )
+                    recurringExpenseDao.upsertDeletion(
+                        DeletionEntry(DeletionKind.EXPENSE, expense.uuid, nowOrAfter(lastChange)),
+                    )
+                }
+                recurringExpenseDao.deleteExpense(recurringExpense.id)
+                recurringExpenseDao.deleteAllCrossRefForExpenseId(recurringExpense.id)
+                recurringExpenseDao.deleteAllRemindersForExpenseId(recurringExpense.id)
+                recurringExpenseDao.deleteAllPaymentRecordsForExpenseId(recurringExpense.id)
+            }
         }
 
     override suspend fun archive(
@@ -161,25 +211,62 @@ class ExpenseRepository(
 
     override suspend fun update(tag: Tag) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.updateTag(id = tag.id, title = tag.title, color = tag.color, modifiedAt = now())
+            recurringExpenseDao.runInTransaction {
+                val current = recurringExpenseDao.getTag(tag.id)
+                if (current == null) {
+                    // Another device deleted it while it was edited here. The edit is newer.
+                    recurringExpenseDao.insert(
+                        tag.copy(id = 0).toTagEntry(uuid = newEntryUuid(), modifiedAt = now()),
+                    )
+                } else {
+                    recurringExpenseDao.updateTag(
+                        id = tag.id,
+                        title = tag.title,
+                        color = tag.color,
+                        modifiedAt = nowOrAfter(current.modifiedAt),
+                    )
+                }
+            }
         }
 
     override suspend fun delete(tag: Tag) =
         withContext(ioDispatcher) {
-            recurringExpenseDao.deleteTag(tag.id)
-            recurringExpenseDao.deleteAllCrossRefForTagId(tag.id)
+            recurringExpenseDao.runInTransaction {
+                recurringExpenseDao.getTag(tag.id)?.let {
+                    recurringExpenseDao.upsertDeletion(
+                        DeletionEntry(DeletionKind.TAG, it.uuid, nowOrAfter(it.modifiedAt)),
+                    )
+                }
+                recurringExpenseDao.deleteTag(tag.id)
+                recurringExpenseDao.deleteAllCrossRefForTagId(tag.id)
+            }
         }
 
     override suspend fun markAsPaid(
         expenseId: Int,
         paymentDateEpoch: Long,
     ) = withContext(ioDispatcher) {
-        val existing = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
-        if (existing == null) {
-            recurringExpenseDao.insertPaymentRecord(
-                PaymentRecordEntry(expenseId = expenseId, paymentDate = paymentDateEpoch),
-            )
-            recurringExpenseDao.setModifiedAt(expenseId, now())
+        recurringExpenseDao.runInTransaction {
+            val existing = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
+            if (existing == null) {
+                // Not a change of the expense: syncing compares paid marks on their own, so that marking
+                // a payment as paid never overrides an edit made on another device.
+                // A sync may have removed the expense.
+                val uuid = recurringExpenseDao.getExpenseUuid(expenseId) ?: return@runInTransaction
+                val key = paymentDeletionKey(uuid, paymentDateEpoch)
+                val deletion =
+                    recurringExpenseDao.getDeletions().firstOrNull {
+                        it.kind == DeletionKind.PAYMENT && it.entryKey == key
+                    }
+                recurringExpenseDao.insertPaymentRecord(
+                    PaymentRecordEntry(
+                        expenseId = expenseId,
+                        paymentDate = paymentDateEpoch,
+                        markedAt = nowOrAfter(deletion?.deletedAt ?: 0),
+                    ),
+                )
+                deletion?.let { recurringExpenseDao.deleteDeletion(it.kind, it.entryKey) }
+            }
         }
     }
 
@@ -187,10 +274,20 @@ class ExpenseRepository(
         expenseId: Int,
         paymentDateEpoch: Long,
     ) = withContext(ioDispatcher) {
-        val record = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
-        if (record != null) {
-            recurringExpenseDao.deletePaymentRecord(record)
-            recurringExpenseDao.setModifiedAt(expenseId, now())
+        recurringExpenseDao.runInTransaction {
+            val record = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
+            if (record != null) {
+                recurringExpenseDao.deletePaymentRecord(record)
+                recurringExpenseDao.getExpenseUuid(expenseId)?.let { uuid ->
+                    recurringExpenseDao.upsertDeletion(
+                        DeletionEntry(
+                            kind = DeletionKind.PAYMENT,
+                            entryKey = paymentDeletionKey(uuid, paymentDateEpoch),
+                            deletedAt = nowOrAfter(record.markedAt),
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -198,6 +295,14 @@ class ExpenseRepository(
         withContext(ioDispatcher) {
             recurringExpenseDao.getPaymentRecordsForExpense(expenseId).map { it.paymentDate }
         }
+
+    private suspend fun RecurringExpenseDao.getTag(id: Int): TagEntry? = getTags().firstOrNull { it.id == id }
+
+    /**
+     * Syncing keeps the newest change. What the user just did has to count as newer than the
+     * version they saw, even if another device wrote it and its clock is ahead.
+     */
+    private fun nowOrAfter(previousChange: Long): Long = maxOf(now(), previousChange + 1)
 
     private fun now(): Long = Clock.System.now().toEpochMilliseconds()
 

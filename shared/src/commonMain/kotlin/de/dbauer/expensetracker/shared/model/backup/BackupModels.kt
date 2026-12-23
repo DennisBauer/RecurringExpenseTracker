@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
 
+/** Far more than any backup needs. Avoids loading a video picked by accident into memory. */
+internal const val MAX_BACKUP_SIZE = 50 * 1024 * 1024
+
 /*
  * The backup file format. Files written today have to stay readable by every future version:
  *
@@ -42,6 +45,30 @@ data class BackupContent(
     val expenses: List<BackupExpense>,
     val tags: List<BackupTag> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
+    /** Only in the file used for syncing. Older apps and manual restores ignore it. */
+    val sync: BackupSyncInfo? = null,
+)
+
+/** What syncing needs besides the data itself. */
+@Serializable
+data class BackupSyncInfo(
+    /** Raised when sync changes in a way that older versions would damage. */
+    val syncVersion: Int = 1,
+    val deletions: List<BackupDeletion> = emptyList(),
+)
+
+@Serializable
+data class BackupDeletion(
+    /** One of the values of DeletionKind. */
+    val kind: String,
+    val key: String,
+    val deletedAt: Instant,
+)
+
+@Serializable
+data class BackupPaymentMark(
+    val date: Instant,
+    val markedAt: Instant,
 )
 
 @Serializable
@@ -64,6 +91,8 @@ data class BackupExpense(
     val reminders: List<BackupReminder> = emptyList(),
     /** Payment dates the user marked as paid. */
     val payments: List<Instant> = emptyList(),
+    /** When each of the [payments] was marked as paid. Only in the file used for syncing. */
+    val paymentMarks: List<BackupPaymentMark> = emptyList(),
 )
 
 @Serializable

@@ -49,6 +49,7 @@ My idea is to add new features iteratively, and I'm happy for any contribution. 
 - **Local Data Storage**: All data stays on your device
 - **Backup & Restore**: Back up expenses and settings to a single file and restore it on Android, iOS, desktop or web
 - **Encrypted Backups**: Optionally protect backups with a password (backups in the old `.rexp` format can still be restored on Android)
+- **Sync between devices**: Keep Android and desktop in sync through one file in a folder that your own cloud or sync app (Nextcloud, Syncthing, Google Drive, OneDrive, ...) keeps up to date; no server of ours involved
 - **No Tracking**: No analytics, no ads, no data collection
 
 ### 🤖 Android Features

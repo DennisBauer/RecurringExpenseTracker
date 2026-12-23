@@ -12,16 +12,20 @@ import de.dbauer.expensetracker.shared.model.Currency
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
+import de.dbauer.expensetracker.shared.model.sync.ISyncService
 import de.dbauer.expensetracker.shared.ui.DefaultTab
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.UpcomingHorizon
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val currencyProvider: CurrencyProvider,
     private val userPreferencesRepository: IUserPreferencesRepository,
     private val exchangeRateProvider: IExchangeRateProvider,
+    private val syncService: ISyncService,
 ) : ViewModel() {
     var showThemeSelectionDialog by mutableStateOf(false)
         private set
@@ -120,7 +124,11 @@ class SettingsViewModel(
 
     fun onCurrencySelected(currency: Currency?) {
         viewModelScope.launch {
-            userPreferencesRepository.defaultCurrency.save(currency?.code ?: "")
+            // The screen closes right after the selection, which must not stop saving it.
+            withContext(NonCancellable) {
+                syncService.beforeDefaultCurrencyChange()
+                userPreferencesRepository.defaultCurrency.save(currency?.code ?: "")
+            }
         }
     }
 
