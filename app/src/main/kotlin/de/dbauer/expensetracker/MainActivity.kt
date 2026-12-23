@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
@@ -45,6 +47,7 @@ import de.dbauer.expensetracker.shared.asString
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.notification.ExpenseNotificationManager
+import de.dbauer.expensetracker.shared.model.sync.SyncCoordinator
 import de.dbauer.expensetracker.shared.ui.MainContent
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.getDefaultTabRoute
@@ -67,6 +70,7 @@ import recurringexpensetracker.shared.generated.resources.cancel
 class MainActivity : AppCompatActivity() {
     private val userPreferencesRepository = get<IUserPreferencesRepository>()
     private val expenseNotificationManager = get<ExpenseNotificationManager>()
+    private val syncCoordinator = get<SyncCoordinator>()
     private val mainActivityViewModel: MainActivityViewModel by viewModels()
 
     private val biometricPromptManager: BiometricPromptManager by lazy { BiometricPromptManager(this) }
@@ -156,6 +160,13 @@ class MainActivity : AppCompatActivity() {
         if (expenseId != invalidExpenseId) {
             lifecycleScope.launch {
                 expenseNotificationManager.markNotificationAsShown(expenseId)
+            }
+        }
+
+        // Syncs while the app is visible and once more when it is left.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                syncCoordinator.run()
             }
         }
 

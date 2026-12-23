@@ -23,6 +23,7 @@ import de.dbauer.expensetracker.shared.model.sync.FakeSyncService
 import de.dbauer.expensetracker.shared.model.sync.ISyncService
 import de.dbauer.expensetracker.shared.model.sync.KSafeSyncConfigStore
 import de.dbauer.expensetracker.shared.model.sync.SyncConfigStore
+import de.dbauer.expensetracker.shared.model.sync.SyncCoordinator
 import de.dbauer.expensetracker.shared.model.sync.SyncFileResolver
 import de.dbauer.expensetracker.shared.model.sync.SyncService
 import de.dbauer.expensetracker.shared.ui.whatsnew.FakeWhatsNew
@@ -66,6 +67,7 @@ val sharedModule =
         viewModelOf(::SyncViewModel)
         single<SyncConfigStore> { KSafeSyncConfigStore(get()) }
         single<ISyncService> { SyncService(get(), get(), get(), getOrNull<SyncFileResolver>()) }
+        single { SyncCoordinator(get()) }
         single<BackupPasswordStore> { KSafeBackupPasswordStore(get()) }
         single<IBackupService> { BackupService(get(), get(), get(), getOrNull<LegacyBackupReader>()) }
         single<IWhatsNew> { WhatsNew(get()) }
