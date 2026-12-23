@@ -31,7 +31,11 @@ interface RecurringExpenseDao {
     @Query("SELECT * FROM recurring_expenses WHERE id = :id")
     suspend fun getExpenseById(id: Int): RecurringExpenseWithTagsEntry?
 
-    @Query("UPDATE recurring_expenses SET archivedDate = :archivedDate, modifiedAt = :modifiedAt WHERE id = :id")
+    /** Newer than the version it replaces even if the clock of this device is behind. */
+    @Query(
+        "UPDATE recurring_expenses SET archivedDate = :archivedDate, " +
+            "modifiedAt = MAX(:modifiedAt, modifiedAt + 1) WHERE id = :id",
+    )
     suspend fun setArchivedDate(
         id: Int,
         archivedDate: Long?,
@@ -60,7 +64,7 @@ interface RecurringExpenseDao {
     suspend fun getExpensesToAutoArchive(now: Long): List<AutoArchiveCandidate>
 
     @Query(
-        "UPDATE recurring_expenses SET endDate = NULL, modifiedAt = :now " +
+        "UPDATE recurring_expenses SET endDate = NULL, modifiedAt = MAX(:now, modifiedAt + 1) " +
             "WHERE id = :id AND endDate IS NOT NULL AND endDate <= :now",
     )
     suspend fun clearEndDateIfOverdue(
@@ -179,7 +183,161 @@ interface RecurringExpenseDao {
             expenses = getActiveAndArchivedExpenses(),
             tags = getTags(),
             payments = getPaymentRecords(),
+            deletions = getDeletions(),
         )
+
+    @Query("SELECT uuid FROM recurring_expenses WHERE id = :id")
+    suspend fun getExpenseUuid(id: Int): String?
+
+    /** Joining a sync file: the same expense on two devices has to get the same uuid. */
+    @Query("UPDATE recurring_expenses SET uuid = :newUuid WHERE uuid = :oldUuid")
+    suspend fun changeExpenseUuid(
+        oldUuid: String,
+        newUuid: String,
+    )
+
+    @Query("UPDATE tags SET uuid = :newUuid WHERE uuid = :oldUuid")
+    suspend fun changeTagUuid(
+        oldUuid: String,
+        newUuid: String,
+    )
+
+    @Query("SELECT * FROM sync_deletions")
+    suspend fun getDeletions(): List<DeletionEntry>
+
+    @Upsert
+    suspend fun upsertDeletion(deletion: DeletionEntry)
+
+    @Query("DELETE FROM sync_deletions WHERE kind = :kind AND entryKey = :entryKey")
+    suspend fun deleteDeletion(
+        kind: String,
+        entryKey: String,
+    )
+
+    @Query("DELETE FROM sync_deletions")
+    suspend fun deleteAllDeletions()
+
+    /** Emits when anything that is part of the synced data changes. */
+    @Transaction
+    @Query("SELECT * FROM recurring_expenses")
+    fun observeActiveAndArchivedExpenses(): Flow<List<RecurringExpenseWithTagsEntry>>
+
+    @Query("SELECT * FROM payment_records")
+    fun observePaymentRecords(): Flow<List<PaymentRecordEntry>>
+
+    @Query("SELECT * FROM sync_deletions")
+    fun observeDeletions(): Flow<List<DeletionEntry>>
+
+    /** The opposite of [followDefaultCurrency]: the expenses keep [currencyCode] when the default changes. */
+    @Query("UPDATE recurring_expenses SET currencyCode = :currencyCode WHERE currencyCode = ''")
+    suspend fun keepCurrency(currencyCode: String)
+
+    @Insert
+    suspend fun insertSafetyCopy(copy: SafetyCopyEntry): Long
+
+    @Query("SELECT * FROM sync_safety_copies ORDER BY id DESC")
+    suspend fun getSafetyCopies(): List<SafetyCopyEntry>
+
+    @Query("SELECT * FROM sync_safety_copies WHERE id = :id")
+    suspend fun getSafetyCopy(id: Int): SafetyCopyEntry?
+
+    /** Counted separately, so that ordinary changes never push out a copy made before a big one. */
+    @Query(
+        "DELETE FROM sync_safety_copies WHERE id NOT IN " +
+            "(SELECT id FROM sync_safety_copies WHERE reason = 'changes' ORDER BY id DESC LIMIT :keepChanges) " +
+            "AND id NOT IN " +
+            "(SELECT id FROM sync_safety_copies WHERE reason != 'changes' ORDER BY id DESC LIMIT :keepOthers)",
+    )
+    suspend fun deleteSafetyCopiesBeyond(
+        keepChanges: Int,
+        keepOthers: Int,
+    )
+
+    /**
+     * Applies the changes sync merged in, keeping the local ids of everything that stays so that
+     * notifications and the widget are not affected. Notification times of reminders are local and
+     * survive. If anything fails, the transaction keeps the previous data.
+     *
+     * Does nothing and returns false if the data is not [expected] anymore, because the user changed
+     * something after it was read.
+     */
+    @Transaction
+    suspend fun applySync(
+        expected: BackupSnapshot,
+        safetyCopy: SafetyCopyEntry?,
+        tags: List<TagEntry>,
+        removedTagUuids: Set<String>,
+        expenses: List<ExpenseToRestore>,
+        removedExpenseUuids: Set<String>,
+        deletions: List<DeletionEntry>,
+    ): Boolean {
+        if (getBackupSnapshot() != expected) return false
+        safetyCopy?.let { insertSafetyCopy(it) }
+
+        val existingTags = getTags().associateBy { it.uuid }
+        existingTags.values.filter { it.uuid in removedTagUuids }.forEach {
+            deleteAllCrossRefForTagId(it.id)
+            deleteTag(it.id)
+        }
+        val tagIds = existingTags.filterKeys { it !in removedTagUuids }.mapValues { it.value.id }.toMutableMap()
+        tags.forEach { tag ->
+            val current = existingTags[tag.uuid]
+            if (current == null) {
+                tagIds[tag.uuid] = insert(tag.copy(id = 0)).toInt()
+            } else {
+                updateTag(current.id, tag.title, tag.color, tag.modifiedAt)
+            }
+        }
+
+        val existing = getActiveAndArchivedExpenses().associateBy { it.expense.uuid }
+        existing.values.filter { it.expense.uuid in removedExpenseUuids }.forEach {
+            val id = it.expense.id
+            deleteAllPaymentRecordsForExpenseId(id)
+            deleteAllRemindersForExpenseId(id)
+            deleteAllCrossRefForExpenseId(id)
+            deleteExpense(id)
+        }
+        expenses.forEach { item ->
+            val current = existing[item.expense.uuid]
+            val id =
+                if (current == null) {
+                    insert(item.expense.copy(id = 0)).toInt()
+                } else {
+                    update(item.expense.copy(id = current.expense.id))
+                    current.expense.id
+                }
+            deleteAllCrossRefForExpenseId(id)
+            item.tagUuids
+                .mapNotNull { tagIds[it] }
+                .distinct()
+                .forEach { upsert(ExpenseTagCrossRefEntry(id, it)) }
+
+            val unmatched = getRemindersForExpense(id).toMutableList()
+            deleteAllRemindersForExpenseId(id)
+            item.reminders.forEach { reminder ->
+                val match = unmatched.firstOrNull { it.daysBeforePayment == reminder.daysBeforePayment }
+                match?.let(unmatched::remove)
+                insertReminder(
+                    reminder.copy(
+                        id = 0,
+                        expenseId = id,
+                        lastNotificationDate = match?.lastNotificationDate ?: reminder.lastNotificationDate,
+                    ),
+                )
+            }
+
+            deleteAllPaymentRecordsForExpenseId(id)
+            item.payments.forEach { insertPaymentRecord(it.copy(id = 0, expenseId = id)) }
+        }
+
+        deleteAllDeletions()
+        deletions.forEach { upsertDeletion(it) }
+        return true
+    }
+
+    /** Syncing must never see a change that is only half saved. */
+    @Transaction
+    suspend fun runInTransaction(block: suspend () -> Unit) = block()
 
     /** Replaces all user data. If anything fails, the transaction keeps the previous data. */
     @Transaction
@@ -187,6 +345,8 @@ interface RecurringExpenseDao {
         tags: List<TagEntry>,
         expenses: List<ExpenseToRestore>,
     ) {
+        // A restore starts over, so deletions made before it must not remove anything restored.
+        deleteAllDeletions()
         deleteAllPaymentRecords()
         deleteAllReminders()
         deleteAllCrossRefs()

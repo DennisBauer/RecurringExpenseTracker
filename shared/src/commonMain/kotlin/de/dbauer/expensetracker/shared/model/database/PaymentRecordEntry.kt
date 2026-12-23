@@ -22,4 +22,6 @@ data class PaymentRecordEntry(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     @ColumnInfo(name = "expenseId") val expenseId: Int,
     @ColumnInfo(name = "paymentDate") val paymentDate: Long,
+    /** Epoch milliseconds when the user marked the payment as paid. 0 if unknown. */
+    @ColumnInfo(name = "markedAt") val markedAt: Long = 0,
 )

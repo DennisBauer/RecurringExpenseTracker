@@ -52,7 +52,10 @@ internal fun defaultTabFromName(name: String?): Int? = defaultTabNames.valueOf(n
  * Corrects values the app tolerates in its database but [isValid] rejects, so that a backup the
  * app creates can always be restored.
  */
-internal fun BackupSnapshot.toBackupExpenses(defaultCurrencyCode: String): List<BackupExpense> {
+internal fun BackupSnapshot.toBackupExpenses(
+    defaultCurrencyCode: String,
+    forSync: Boolean = false,
+): List<BackupExpense> {
     val paymentsByExpense = payments.groupBy { it.expenseId }
     return expenses.map { (expense, tags, reminders) ->
         BackupExpense(
@@ -76,14 +79,31 @@ internal fun BackupSnapshot.toBackupExpenses(defaultCurrencyCode: String): List<
                 reminders.map { reminder ->
                     BackupReminder(
                         daysBefore = reminder.daysBeforePayment.coerceAtLeast(0),
-                        lastNotification = reminder.lastNotificationDate?.let(Instant::fromEpochMilliseconds),
+                        // When a reminder was shown is a matter of each device.
+                        lastNotification =
+                            reminder.lastNotificationDate
+                                ?.let(Instant::fromEpochMilliseconds)
+                                ?.takeUnless { forSync },
                     )
                 },
             payments =
                 paymentsByExpense[expense.id].orEmpty().mapNotNull { it.paymentDate.toSupportedDate() },
+            paymentMarks =
+                if (forSync) {
+                    paymentsByExpense[expense.id].orEmpty().mapNotNull { payment ->
+                        payment.paymentDate.toSupportedDate()?.let {
+                            BackupPaymentMark(it, Instant.fromEpochMilliseconds(payment.markedAt))
+                        }
+                    }
+                } else {
+                    emptyList()
+                },
         )
     }
 }
+
+internal fun BackupSnapshot.toBackupDeletions(): List<BackupDeletion> =
+    deletions.map { BackupDeletion(it.kind, it.entryKey, Instant.fromEpochMilliseconds(it.deletedAt)) }
 
 internal fun BackupSnapshot.toBackupTags(): List<BackupTag> =
     tags.map { tag ->
@@ -146,7 +166,15 @@ internal fun BackupContent.toExpensesToRestore(now: Long): List<ExpenseToRestore
                 },
             payments =
                 expense.payments.distinct().map { payment ->
-                    PaymentRecordEntry(expenseId = 0, paymentDate = payment.toEpochMilliseconds())
+                    PaymentRecordEntry(
+                        expenseId = 0,
+                        paymentDate = payment.toEpochMilliseconds(),
+                        markedAt =
+                            expense.paymentMarks
+                                .firstOrNull { it.date == payment }
+                                ?.markedAt
+                                ?.toEpochMilliseconds() ?: 0,
+                    )
                 },
         )
     }

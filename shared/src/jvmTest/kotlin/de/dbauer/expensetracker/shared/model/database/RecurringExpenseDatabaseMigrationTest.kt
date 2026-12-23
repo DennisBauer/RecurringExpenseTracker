@@ -113,6 +113,10 @@ class RecurringExpenseDatabaseMigrationTest {
                 assertEquals(listOf(3), rent.reminders.map { it.daysBeforePayment })
                 val payments = dao.getPaymentRecordsForExpense(rent.expense.id)
                 assertEquals(listOf(1_000L), payments.map { it.paymentDate })
+                // Marks made before sync existed have no time, so they never beat a newer change.
+                assertEquals(listOf(0L), payments.map { it.markedAt })
+                assertTrue(dao.getDeletions().isEmpty())
+                assertTrue(dao.getSafetyCopies().isEmpty())
             } finally {
                 database.close()
                 dbFile.delete()
@@ -141,9 +145,16 @@ class RecurringExpenseDatabaseMigrationTest {
 
                 val rent = repository.getRecurringExpenseById(1)!!
                 assertTrue(isModifiedBy { repository.update(rent.copy(name = "New rent")) })
-                assertTrue(isModifiedBy { repository.markAsPaid(1, 2_000) })
+                // Paid marks are merged on their own when syncing, they don't change the expense.
                 assertFalse(isModifiedBy { repository.markAsPaid(1, 2_000) })
-                assertTrue(isModifiedBy { repository.markAsUnpaid(1, 2_000) })
+                assertTrue(dao.getPaymentRecord(1, 2_000)!!.markedAt > 0)
+                assertFalse(isModifiedBy { repository.markAsUnpaid(1, 2_000) })
+                assertEquals(
+                    listOf(DeletionKind.PAYMENT to paymentDeletionKey(uuid, 2_000)),
+                    dao.getDeletions().map { it.kind to it.entryKey },
+                )
+                repository.markAsPaid(1, 2_000)
+                assertTrue(dao.getDeletions().isEmpty())
                 assertTrue(isModifiedBy { repository.archive(1, 5_000) })
                 assertTrue(isModifiedBy { repository.unarchive(1) })
                 assertFalse(
@@ -165,6 +176,13 @@ class RecurringExpenseDatabaseMigrationTest {
                 val updatedTag = dao.getTagById(1)
                 assertEquals("House" to 7L, updatedTag.title to updatedTag.color)
                 assertEquals(tag.uuid, updatedTag.uuid)
+
+                repository.delete(Tag(title = "House", color = 7, id = 1))
+                repository.delete(repository.getRecurringExpenseById(1)!!)
+                assertEquals(
+                    setOf(DeletionKind.TAG to tag.uuid, DeletionKind.EXPENSE to uuid),
+                    dao.getDeletions().map { it.kind to it.entryKey }.toSet(),
+                )
             } finally {
                 database.close()
                 dbFile.delete()

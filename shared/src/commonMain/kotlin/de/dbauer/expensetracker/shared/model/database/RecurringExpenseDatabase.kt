@@ -22,6 +22,8 @@ expect object RecurringExpenseDatabaseConstructor : RoomDatabaseConstructor<Recu
         ExpenseTagCrossRefEntry::class,
         ReminderEntry::class,
         PaymentRecordEntry::class,
+        DeletionEntry::class,
+        SafetyCopyEntry::class,
     ],
     version = RecurringExpenseDatabase.VERSION,
 )
@@ -30,7 +32,7 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
     abstract fun recurringExpenseDao(): RecurringExpenseDao
 
     companion object {
-        const val VERSION = 12
+        const val VERSION = 13
 
         fun getRecurringExpenseDatabase(builder: Builder<RecurringExpenseDatabase>): RecurringExpenseDatabase {
             return builder
@@ -45,6 +47,7 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                 .addMigrations(migration_9_10)
                 .addMigrations(migration_10_11)
                 .addMigrations(migration_11_12)
+                .addMigrations(migration_12_13)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryCoroutineContext(ioDispatcher)
                 .build()
@@ -363,6 +366,24 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                             "CREATE UNIQUE INDEX IF NOT EXISTS `index_${table}_uuid` ON `$table` (`uuid`)",
                         )
                     }
+                }
+            }
+        val migration_12_13 =
+            object : Migration(12, 13) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    connection.executeSQL(
+                        "ALTER TABLE payment_records ADD COLUMN markedAt INTEGER NOT NULL DEFAULT 0",
+                    )
+                    connection.executeSQL(
+                        "CREATE TABLE IF NOT EXISTS `sync_deletions` (`kind` TEXT NOT NULL, " +
+                            "`entryKey` TEXT NOT NULL, `deletedAt` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`kind`, `entryKey`))",
+                    )
+                    connection.executeSQL(
+                        "CREATE TABLE IF NOT EXISTS `sync_safety_copies` (`id` INTEGER PRIMARY KEY " +
+                            "AUTOINCREMENT NOT NULL, `createdAt` INTEGER NOT NULL, `content` TEXT NOT NULL, " +
+                            "`reason` TEXT NOT NULL, `expenseCount` INTEGER NOT NULL)",
+                    )
                 }
             }
     }
