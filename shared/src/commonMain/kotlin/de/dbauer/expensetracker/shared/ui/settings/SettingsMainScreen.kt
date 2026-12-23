@@ -101,6 +101,7 @@ fun SettingsMainScreen(
     requestNotificationPermission: () -> Unit,
     navigateToPermissionsSettings: () -> Unit,
     onClickDefaultCurrency: () -> Unit,
+    onClickSync: () -> Unit,
     onClickAbout: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -243,6 +244,7 @@ fun SettingsMainScreen(
         }
 
         BackupSettings(snackbarHostState = snackbarHostState)
+        SyncSettings(onClick = onClickSync)
         SettingsHeaderElement(
             header = Res.string.settings_about,
         )

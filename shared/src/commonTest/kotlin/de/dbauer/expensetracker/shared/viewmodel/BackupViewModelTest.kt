@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.model.backup.BackupContent
 import de.dbauer.expensetracker.shared.model.backup.BackupCreation
 import de.dbauer.expensetracker.shared.model.backup.BackupInspection
@@ -8,10 +9,14 @@ import de.dbauer.expensetracker.shared.model.backup.BackupSource
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
 import de.dbauer.expensetracker.shared.model.backup.RestoreResult
+import de.dbauer.expensetracker.shared.model.sync.FakeSyncService
+import de.dbauer.expensetracker.shared.model.sync.ISyncService
+import de.dbauer.expensetracker.shared.model.sync.SyncState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -21,6 +26,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.settings_backup_created_toast
 import recurringexpensetracker.shared.generated.resources.settings_backup_error_invalid
@@ -34,6 +40,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackupViewModelTest {
@@ -113,14 +120,31 @@ class BackupViewModelTest {
         override suspend fun read() = text.encodeToByteArray()
     }
 
+    private class RecordingSyncService(
+        private val restoreCount: () -> Int,
+    ) : ISyncService by FakeSyncService(isSupported = true) {
+        override val state = MutableStateFlow<SyncState>(SyncState.Active("sync.json", null, isEncrypted = false))
+        var restoresBeforeTurnOff: Int? = null
+
+        /** Like a sync that is still running. */
+        var runningSync: CompletableDeferred<Unit>? = null
+
+        override suspend fun turnOff() {
+            runningSync?.await()
+            restoresBeforeTurnOff = restoreCount()
+            state.value = SyncState.Off
+        }
+    }
+
     private val service = FakeService()
     private val passwordStore = FakePasswordStore()
+    private val syncService = RecordingSyncService { service.restoreCount }
     private lateinit var viewModel: BackupViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = BackupViewModel(service, passwordStore)
+        viewModel = BackupViewModel(service, passwordStore, syncService)
     }
 
     @AfterTest
@@ -167,6 +191,60 @@ class BackupViewModelTest {
             assertEquals(1, service.restoreCount)
             assertNull(viewModel.dialog)
             assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_restored_toast), nextEvent())
+        }
+
+    @Test
+    fun restoreTurnsSyncOffBeforeReplacingTheData() =
+        runTest {
+            assertEquals(true, viewModel.restoreTurnsSyncOff)
+            viewModel.onSourcePicked(FakeSource("valid"))
+            viewModel.onConfirmRestore(assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog).backup)
+            assertEquals(1, service.restoreCount)
+            // Syncing would otherwise merge the restored data with the file, which undoes the restore.
+            assertEquals(0, syncService.restoresBeforeTurnOff)
+            assertEquals(false, viewModel.restoreTurnsSyncOff)
+        }
+
+    @Test
+    fun restoreAlsoStopsAConnectionThatIsStillBeingSetUp() =
+        runTest {
+            // Sync only counts as on once the file was read for the first time.
+            syncService.state.value = SyncState.Off
+            viewModel.onSourcePicked(FakeSource("valid"))
+            viewModel.onConfirmRestore(assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog).backup)
+            assertEquals(0, syncService.restoresBeforeTurnOff)
+            assertEquals(1, service.restoreCount)
+        }
+
+    @Test
+    fun leavingTheScreenWhileSyncIsTurnedOffDoesNotLoseTheRestore() =
+        runTest {
+            val runningSync = CompletableDeferred<Unit>()
+            syncService.runningSync = runningSync
+            viewModel.onSourcePicked(FakeSource("valid"))
+            viewModel.onConfirmRestore(assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog).backup)
+            assertEquals(0, service.restoreCount)
+
+            viewModel.viewModelScope.cancel()
+            runningSync.complete(Unit)
+            assertEquals(SyncState.Off, syncService.state.value)
+            assertEquals(1, service.restoreCount)
+        }
+
+    @Test
+    fun restoreGivesUpIfTheSyncFileDoesNotRespond() =
+        runTest {
+            val runningSync = CompletableDeferred<Unit>()
+            syncService.runningSync = runningSync
+            viewModel.onSourcePicked(FakeSource("valid"))
+            viewModel.onConfirmRestore(assertIs<BackupDialog.ConfirmRestore>(viewModel.dialog).backup)
+            val event = withTimeoutOrNull(1.minutes) { nextEvent() }
+            assertEquals(BackupEvent.ShowMessage(Res.string.settings_backup_not_restored_toast), event)
+
+            // Nothing may change later without the user knowing.
+            runningSync.complete(Unit)
+            assertEquals(0, service.restoreCount)
+            assertNull(syncService.restoresBeforeTurnOff)
         }
 
     @Test

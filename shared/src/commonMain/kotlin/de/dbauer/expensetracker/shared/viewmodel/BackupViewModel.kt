@@ -14,8 +14,11 @@ import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.backup.MAX_BACKUP_SIZE
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
 import de.dbauer.expensetracker.shared.model.backup.RestoreResult
+import de.dbauer.expensetracker.shared.model.sync.ISyncService
+import de.dbauer.expensetracker.shared.model.sync.SyncState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -23,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.settings_backup_created_toast
@@ -34,6 +39,7 @@ import recurringexpensetracker.shared.generated.resources.settings_backup_not_cr
 import recurringexpensetracker.shared.generated.resources.settings_backup_not_restored_toast
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_not_changed
 import recurringexpensetracker.shared.generated.resources.settings_backup_restored_toast
+import kotlin.time.Duration.Companion.seconds
 
 sealed interface BackupDialog {
     /** Asks for the password of new backups. */
@@ -60,7 +66,11 @@ sealed interface BackupEvent {
 class BackupViewModel(
     private val backupService: IBackupService,
     private val passwordStore: BackupPasswordStore,
+    private val syncService: ISyncService,
 ) : ViewModel() {
+    /** A restore starts over, so syncing would bring back what was just replaced. */
+    val restoreTurnsSyncOff: Boolean get() = syncService.state.value != SyncState.Off
+
     val isEncryptionEnabled: Flow<Boolean> = passwordStore.isEncryptionEnabled
 
     var dialog: BackupDialog? by mutableStateOf(null)
@@ -159,9 +169,20 @@ class BackupViewModel(
     fun onConfirmRestore(backup: RestorableBackup) {
         dialog = null
         launchExclusive(onErrorMessage = Res.string.settings_backup_not_restored_toast) {
-            val result = backupService.restore(backup)
+            // Leaving the screen must not stop between turning sync off and the restore.
+            val result =
+                withContext(NonCancellable) {
+                    // Before the restore: the changes it makes would otherwise be merged with the sync
+                    // file. Also if sync looks off, because it may just be connecting to a file.
+                    // A sync that reads or writes a file that doesn't respond may never end.
+                    val isOff =
+                        !syncService.isSupported ||
+                            withTimeoutOrNull(TURN_OFF_LIMIT) { syncService.turnOff() } != null
+                    if (isOff) backupService.restore(backup) else null
+                }
             showMessage(
                 when (result) {
+                    null -> Res.string.settings_backup_not_restored_toast
                     RestoreResult.Success -> Res.string.settings_backup_restored_toast
                     RestoreResult.SettingsFailed -> Res.string.settings_backup_error_settings
                 },
@@ -232,5 +253,9 @@ class BackupViewModel(
                 isBusy = false
             }
         }
+    }
+
+    private companion object {
+        val TURN_OFF_LIMIT = 30.seconds
     }
 }

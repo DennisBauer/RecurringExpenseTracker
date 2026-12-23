@@ -33,6 +33,7 @@ import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
 import de.dbauer.expensetracker.shared.viewmodel.MainNavigationViewModel
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
+import de.dbauer.expensetracker.shared.viewmodel.SyncViewModel
 import de.dbauer.expensetracker.shared.viewmodel.TagsScreenViewModel
 import de.dbauer.expensetracker.shared.viewmodel.UpcomingPaymentsViewModel
 import org.koin.core.module.Module
@@ -62,6 +63,7 @@ val sharedModule =
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)
         viewModelOf(::BackupViewModel)
+        viewModelOf(::SyncViewModel)
         single<SyncConfigStore> { KSafeSyncConfigStore(get()) }
         single<ISyncService> { SyncService(get(), get(), get(), getOrNull<SyncFileResolver>()) }
         single<BackupPasswordStore> { KSafeBackupPasswordStore(get()) }
@@ -83,6 +85,7 @@ val previewModule =
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)
         viewModelOf(::BackupViewModel)
+        viewModelOf(::SyncViewModel)
         single<ISyncService> { FakeSyncService(isSupported = true) }
         single<BackupPasswordStore> { FakeBackupPasswordStore() }
         single<IBackupService> { FakeBackupService() }

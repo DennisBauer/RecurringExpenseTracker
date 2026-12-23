@@ -34,6 +34,9 @@ object SettingsPaneLibraries
 object SettingsPaneDefaultCurrency
 
 @Serializable
+object SettingsPaneSync
+
+@Serializable
 class EditExpensePane(val expenseId: Int? = null)
 
 @Serializable

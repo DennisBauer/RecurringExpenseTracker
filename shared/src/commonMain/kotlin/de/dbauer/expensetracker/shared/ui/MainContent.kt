@@ -60,6 +60,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -79,8 +80,13 @@ import de.dbauer.expensetracker.shared.data.WhatsNew
 import de.dbauer.expensetracker.shared.data.isInRoute
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
+import de.dbauer.expensetracker.shared.model.sync.ISyncService
+import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.ui.editexpense.EditRecurringExpenseScreen
 import de.dbauer.expensetracker.shared.ui.settings.SettingsScreen
+import de.dbauer.expensetracker.shared.ui.settings.SyncBanner
+import de.dbauer.expensetracker.shared.ui.settings.isTemporaryProblem
+import de.dbauer.expensetracker.shared.ui.settings.problemMessage
 import de.dbauer.expensetracker.shared.ui.tags.TagsScreen
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.ui.upcomingexpenses.UpcomingPaymentsScreen
@@ -129,17 +135,46 @@ fun MainContent(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val backupService = koinInject<IBackupService>()
+    val syncService = koinInject<ISyncService>()
+    val syncState by syncService.state.collectAsState()
+    var dismissedSyncState by remember { mutableStateOf<SyncState?>(null) }
+    var openSyncScreen by remember { mutableStateOf(false) }
     val currentUpdateWidget by rememberUpdatedState(updateWidget)
 
     // Not part of the settings, because a restore continues after leaving them.
     LaunchedEffect(backupService) {
         backupService.restored.collect { currentUpdateWidget() }
     }
+    LaunchedEffect(syncState) {
+        // The same problem has to be shown again if it comes back after it was solved.
+        if (syncState is SyncState.Active || syncState == SyncState.Off) dismissedSyncState = null
+    }
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            mainNavigationViewModel.topAppBar()
+            Column {
+                mainNavigationViewModel.topAppBar()
+                // Problems that solve themselves are only shown on the sync screen.
+                val problem = syncState.takeUnless { it.isTemporaryProblem }?.problemMessage()
+                val onList =
+                    backStackEntry?.destination?.isInRoute<MainNavRoute>(HomePane(), UpcomingPane) == true
+                if (problem != null && onList && dismissedSyncState != syncState) {
+                    SyncBanner(
+                        message = stringResource(problem),
+                        onOpen = {
+                            openSyncScreen = true
+                            // Same as the bottom bar, so that the Home tab still works afterwards.
+                            navController.navigate(SettingsPane) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onDismiss = { dismissedSyncState = syncState },
+                    )
+                }
+            }
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) {
@@ -406,6 +441,8 @@ fun MainContent(
                             topAppBar = it
                         },
                         modifier = Modifier.padding(paddingValues),
+                        openSyncScreen = openSyncScreen,
+                        onSyncScreenOpen = { openSyncScreen = false },
                     )
                     mainNavigationViewModel.topAppBar = topAppBar
                 }
