@@ -1,52 +1,52 @@
 {
     "meta": {
-        "last_updated_at": "2026-11-14T23:59:59Z",
+        "last_updated_at": "2026-12-26T23:59:59Z",
         "base_currency": "USD"
     },
     "data": {
         "ADA": {
             "code": "ADA",
-            "value": 6.7576891712
+            "value": 7.8571133779
         },
         "AED": {
             "code": "AED",
-            "value": 3.6732006371
+            "value": 3.6731006305
         },
         "AFN": {
             "code": "AFN",
-            "value": 65.3200082662
+            "value": 67.3230128606
         },
         "ALL": {
             "code": "ALL",
-            "value": 81.880008524
+            "value": 83.8000091308
         },
         "AMD": {
             "code": "AMD",
-            "value": 360.5400688818
+            "value": 357.130065622
         },
         "ANG": {
             "code": "ANG",
-            "value": 1.7880001993
+            "value": 1.7880003253
         },
         "AOA": {
             "code": "AOA",
-            "value": 913.0001743983
+            "value": 913.00014249
         },
         "ARB": {
             "code": "ARB",
-            "value": 7.7795040525
+            "value": 9.4433843031
         },
         "ARS": {
             "code": "ARS",
-            "value": 1543.5032865938
+            "value": 1627.1102314087
         },
         "AUD": {
             "code": "AUD",
-            "value": 1.4770002565
+            "value": 1.533000209
         },
         "AVAX": {
             "code": "AVAX",
-            "value": 0.1404939491
+            "value": 0.1734711073
         },
         "AWG": {
             "code": "AWG",
@@ -58,7 +58,7 @@
         },
         "BAM": {
             "code": "BAM",
-            "value": 1.7743002731
+            "value": 1.822800332
         },
         "BBD": {
             "code": "BBD",
@@ -66,11 +66,11 @@
         },
         "BDT": {
             "code": "BDT",
-            "value": 124.6900220865
+            "value": 124.9880179611
         },
         "BGN": {
             "code": "BGN",
-            "value": 1.6650002823
+            "value": 1.822777114
         },
         "BHD": {
             "code": "BHD",
@@ -78,7 +78,7 @@
         },
         "BIF": {
             "code": "BIF",
-            "value": 3002.9104645751
+            "value": 3008.9103098238
         },
         "BMD": {
             "code": "BMD",
@@ -86,19 +86,19 @@
         },
         "BNB": {
             "code": "BNB",
-            "value": 0.001717200078
+            "value": 0.002136745694
         },
         "BND": {
             "code": "BND",
-            "value": 1.2878002122
+            "value": 1.298900252
         },
         "BOB": {
             "code": "BOB",
-            "value": 11.6700019047
+            "value": 11.6800020598
         },
         "BRL": {
             "code": "BRL",
-            "value": 5.6673008904
+            "value": 5.6513010128
         },
         "BSD": {
             "code": "BSD",
@@ -106,23 +106,23 @@
         },
         "BTC": {
             "code": "BTC",
-            "value": 1.558098453e-05
+            "value": 2.025780704e-05
         },
         "BTN": {
             "code": "BTN",
-            "value": 94.2594343817
+            "value": 92.9238147849
         },
         "BWP": {
             "code": "BWP",
-            "value": 13.5685016294
+            "value": 14.1044027508
         },
         "BYN": {
             "code": "BYN",
-            "value": 3.0000005855
+            "value": 3.000000311
         },
         "BYR": {
             "code": "BYR",
-            "value": 19600
+            "value": 30000.00311
         },
         "BZD": {
             "code": "BZD",
@@ -130,35 +130,39 @@
         },
         "CAD": {
             "code": "CAD",
-            "value": 1.4270002721
+            "value": 1.434200206
         },
         "CDF": {
             "code": "CDF",
-            "value": 2265.9602805882
+            "value": 2268.0004168005
         },
         "CHF": {
             "code": "CHF",
-            "value": 0.8390001006
+            "value": 0.8628801497
         },
         "CLF": {
             "code": "CLF",
-            "value": 0.0240700026
+            "value": 0.0244000042
         },
         "CLP": {
             "code": "CLP",
-            "value": 994.8801291051
+            "value": 1013.3801891046
+        },
+        "CNH": {
+            "code": "CNH",
+            "value": 6.6809006974
         },
         "CNY": {
             "code": "CNY",
-            "value": 6.6710010488
+            "value": 6.68080071
         },
         "COP": {
             "code": "COP",
-            "value": 3303.4905414917
+            "value": 3382.7605502848
         },
         "CRC": {
             "code": "CRC",
-            "value": 447.6819462251
+            "value": 449.1095124034
         },
         "CUC": {
             "code": "CUC",
@@ -170,15 +174,15 @@
         },
         "CVE": {
             "code": "CVE",
-            "value": 99.8800175922
+            "value": 103.0500165703
         },
         "CZK": {
             "code": "CZK",
-            "value": 22.141003181
+            "value": 22.8405044031
         },
         "DAI": {
             "code": "DAI",
-            "value": 0.998971571
+            "value": 0.999330291
         },
         "DJF": {
             "code": "DJF",
@@ -186,23 +190,23 @@
         },
         "DKK": {
             "code": "DKK",
-            "value": 6.7823009806
+            "value": 6.9842008813
         },
         "DOP": {
             "code": "DOP",
-            "value": 60.7400077602
+            "value": 60.600008975
         },
         "DOT": {
             "code": "DOT",
-            "value": 1.4129384527
+            "value": 1.8440849548
         },
         "DZD": {
             "code": "DZD",
-            "value": 137.3200214863
+            "value": 140.3650162492
         },
         "EGP": {
             "code": "EGP",
-            "value": 53.4200060831
+            "value": 53.7854105887
         },
         "ERN": {
             "code": "ERN",
@@ -210,115 +214,115 @@
         },
         "ETB": {
             "code": "ETB",
-            "value": 161.1000290762
+            "value": 161.6800167455
         },
         "ETH": {
             "code": "ETH",
-            "value": 0.0005648052629
+            "value": 0.0006325529311
         },
         "EUR": {
             "code": "EUR",
-            "value": 0.9071781038
+            "value": 0.9319711396
         },
         "FJD": {
             "code": "FJD",
-            "value": 2.2558003146
+            "value": 2.3183002588
         },
         "FKP": {
             "code": "FKP",
-            "value": 0.7569122297
+            "value": 0.781419882
         },
         "GBP": {
             "code": "GBP",
-            "value": 0.7569421347
+            "value": 0.7812801405
         },
         "GEL": {
             "code": "GEL",
-            "value": 2.5935002996
+            "value": 2.5849004733
         },
         "GGP": {
             "code": "GGP",
-            "value": 0.7569122252
+            "value": 0.7814198807
         },
         "GHS": {
             "code": "GHS",
-            "value": 11.7027016814
+            "value": 11.9827013523
         },
         "GIP": {
             "code": "GIP",
-            "value": 0.7569122474
+            "value": 0.7814199434
         },
         "GMD": {
             "code": "GMD",
-            "value": 75.3900088704
+            "value": 73.9900086325
         },
         "GNF": {
             "code": "GNF",
-            "value": 8875.0009785348
+            "value": 8985.0009135454
         },
         "GTQ": {
             "code": "GTQ",
-            "value": 7.6450008607
+            "value": 7.6540009327
         },
         "GYD": {
             "code": "GYD",
-            "value": 208.9900218695
+            "value": 208.9900330645
         },
         "HKD": {
             "code": "HKD",
-            "value": 7.8456009691
+            "value": 7.8379010915
         },
         "HNL": {
             "code": "HNL",
-            "value": 26.9590035161
+            "value": 26.8619033749
         },
         "HRK": {
             "code": "HRK",
-            "value": 6.8359190982
+            "value": 7.0219365513
         },
         "HTG": {
             "code": "HTG",
-            "value": 133.1800190071
+            "value": 131.2660135519
         },
         "HUF": {
             "code": "HUF",
-            "value": 330.9000429231
+            "value": 341.780061238
         },
         "IDR": {
             "code": "IDR",
-            "value": 18153.002103628
+            "value": 18448.003613917
         },
         "ILS": {
             "code": "ILS",
-            "value": 3.2161005462
+            "value": 3.2831003995
         },
         "IMP": {
             "code": "IMP",
-            "value": 0.7569122234
+            "value": 0.7814199217
         },
         "INR": {
             "code": "INR",
-            "value": 94.2600167582
+            "value": 92.8841167559
         },
         "IQD": {
             "code": "IQD",
-            "value": 1512.0002495967
+            "value": 1512.000202238
         },
         "IRR": {
             "code": "IRR",
-            "value": 1913500.2147776
+            "value": 2047990.262957
         },
         "ISK": {
             "code": "ISK",
-            "value": 123.9300188934
+            "value": 126.7800243491
         },
         "JEP": {
             "code": "JEP",
-            "value": 0.7569122591
+            "value": 0.7814199406
         },
         "JMD": {
             "code": "JMD",
-            "value": 158.1400307395
+            "value": 158.3300187287
         },
         "JOD": {
             "code": "JOD",
@@ -326,35 +330,35 @@
         },
         "JPY": {
             "code": "JPY",
-            "value": 159.722016948
+            "value": 161.8710292724
         },
         "KES": {
             "code": "KES",
-            "value": 129.9967211556
+            "value": 130.1047149229
         },
         "KGS": {
             "code": "KGS",
-            "value": 87.4630154281
+            "value": 87.4500135328
         },
         "KHR": {
             "code": "KHR",
-            "value": 4080.0004334977
+            "value": 4075.9407022376
         },
         "KMF": {
             "code": "KMF",
-            "value": 445.8800888143
+            "value": 460.5000629761
         },
         "KPW": {
             "code": "KPW",
-            "value": 900.0001042499
+            "value": 900.0001618773
         },
         "KRW": {
             "code": "KRW",
-            "value": 1335.610229007
+            "value": 1333.2801972583
         },
         "KWD": {
             "code": "KWD",
-            "value": 0.3115300458
+            "value": 0.3125000368
         },
         "KYD": {
             "code": "KYD",
@@ -362,243 +366,243 @@
         },
         "KZT": {
             "code": "KZT",
-            "value": 444.8400871224
+            "value": 455.0700752741
         },
         "LAK": {
             "code": "LAK",
-            "value": 22422.003833285
+            "value": 22499.003726208
         },
         "LBP": {
             "code": "LBP",
-            "value": 89500.013640457
+            "value": 89500.013510968
         },
         "LKR": {
             "code": "LKR",
-            "value": 332.6000518301
+            "value": 333.4300373814
         },
         "LRD": {
             "code": "LRD",
-            "value": 170.0560201281
+            "value": 161.3150281806
         },
         "LSL": {
             "code": "LSL",
-            "value": 16.9300028574
+            "value": 17.6800030345
         },
         "LTC": {
             "code": "LTC",
-            "value": 0.02258518541
+            "value": 0.02372072915
         },
         "LTL": {
             "code": "LTL",
-            "value": 3.1326646407
+            "value": 3.2179099508
         },
         "LVL": {
             "code": "LVL",
-            "value": 0.6376380441
+            "value": 0.6549930448
         },
         "LYD": {
             "code": "LYD",
-            "value": 6.4459009754
+            "value": 6.5423707118
         },
         "MAD": {
             "code": "MAD",
-            "value": 9.9438013025
+            "value": 10.291401062
         },
         "MATIC": {
             "code": "MATIC",
-            "value": 12.720620972
+            "value": 17.7496239668
         },
         "MDL": {
             "code": "MDL",
-            "value": 18.0700022184
+            "value": 18.6170032485
         },
         "MGA": {
             "code": "MGA",
-            "value": 4590.0008311641
+            "value": 4615.0007963522
         },
         "MKD": {
             "code": "MKD",
-            "value": 55.6400057487
+            "value": 57.4890063954
         },
         "MMK": {
             "code": "MMK",
-            "value": 2099.6802488524
+            "value": 2099.6802441578
         },
         "MNT": {
             "code": "MNT",
-            "value": 3604.8647579784
+            "value": 3623.4511604724
         },
         "MOP": {
             "code": "MOP",
-            "value": 8.081000859
+            "value": 8.0734012438
         },
         "MRO": {
             "code": "MRO",
-            "value": 356.999828
+            "value": 410.811180986
         },
         "MRU": {
             "code": "MRU",
-            "value": 40.6185449422
+            "value": 41.0811180986
         },
         "MUR": {
             "code": "MUR",
-            "value": 47.61000624
+            "value": 47.4295083234
         },
         "MVR": {
             "code": "MVR",
-            "value": 15.4600020979
+            "value": 15.4600019824
         },
         "MWK": {
             "code": "MWK",
-            "value": 1733.673214759
+            "value": 1733.9753179682
         },
         "MXN": {
             "code": "MXN",
-            "value": 18.5608034149
+            "value": 19.8460024303
         },
         "MYR": {
             "code": "MYR",
-            "value": 4.0880007888
+            "value": 4.1585006722
         },
         "MZN": {
             "code": "MZN",
-            "value": 63.5500119359
+            "value": 63.5300066471
         },
         "NAD": {
             "code": "NAD",
-            "value": 16.9280026368
+            "value": 17.7356033081
         },
         "NGN": {
             "code": "NGN",
-            "value": 1343.2901974609
+            "value": 1393.5152671353
         },
         "NIO": {
             "code": "NIO",
-            "value": 36.6705579198
+            "value": 36.6415558165
         },
         "NOK": {
             "code": "NOK",
-            "value": 9.5716114677
+            "value": 9.9472017493
         },
         "NPR": {
             "code": "NPR",
-            "value": 150.6480266293
+            "value": 148.62401594
         },
         "NZD": {
             "code": "NZD",
-            "value": 1.8100003451
+            "value": 1.8550002087
         },
         "OMR": {
             "code": "OMR",
-            "value": 0.3850000525
+            "value": 0.3849000709
         },
         "OP": {
             "code": "OP",
-            "value": 12.5114647379
+            "value": 15.6657096539
         },
         "PAB": {
             "code": "PAB",
-            "value": 1.0000001194
+            "value": 1.0000001635
         },
         "PEN": {
             "code": "PEN",
-            "value": 3.4030003455
+            "value": 3.4920004957
         },
         "PGK": {
             "code": "PGK",
-            "value": 4.3554005442
+            "value": 4.5351007198
         },
         "PHP": {
             "code": "PHP",
-            "value": 63.8000075293
+            "value": 64.0990115075
         },
         "PKR": {
             "code": "PKR",
-            "value": 276.3900414482
+            "value": 276.2720387233
         },
         "PLN": {
             "code": "PLN",
-            "value": 3.9948007748
+            "value": 4.1247004386
         },
         "PYG": {
             "code": "PYG",
-            "value": 6220.5508093286
+            "value": 6194.2110721677
         },
         "QAR": {
             "code": "QAR",
-            "value": 3.6410005242
+            "value": 3.6410006933
         },
         "RON": {
             "code": "RON",
-            "value": 4.8107009098
+            "value": 4.997600792
         },
         "RSD": {
             "code": "RSD",
-            "value": 106.7310127705
+            "value": 109.9800149168
         },
         "RUB": {
             "code": "RUB",
-            "value": 82.6110144772
+            "value": 81.8624128675
         },
         "RWF": {
             "code": "RWF",
-            "value": 1477.2201904136
+            "value": 1480.1002280849
         },
         "SAR": {
             "code": "SAR",
-            "value": 3.7521005749
+            "value": 3.7519003923
         },
         "SBD": {
             "code": "SBD",
-            "value": 8.0971043271
+            "value": 8.2010030299
         },
         "SCR": {
             "code": "SCR",
-            "value": 14.8788017439
+            "value": 14.8654025493
         },
         "SDG": {
             "code": "SDG",
-            "value": 601.5
+            "value": 600.1710896711
         },
         "SEK": {
             "code": "SEK",
-            "value": 10.0754019653
+            "value": 10.5013010512
         },
         "SGD": {
             "code": "SGD",
-            "value": 1.2879001331
+            "value": 1.2988001599
         },
         "SHP": {
             "code": "SHP",
-            "value": 0.7554001046
+            "value": 0.7816000986
         },
         "SLE": {
             "code": "SLE",
-            "value": 22.9800714809
+            "value": 23.6950025199
         },
         "SLL": {
             "code": "SLL",
-            "value": 22916.103855092
+            "value": 23630.202456685
         },
         "SOL": {
             "code": "SOL",
-            "value": 0.01422883678
+            "value": 0.01664852773
         },
         "SOS": {
             "code": "SOS",
-            "value": 572.4501106679
+            "value": 571.5501037382
         },
         "SRD": {
             "code": "SRD",
-            "value": 37.5600056304
+            "value": 37.4200050452
         },
         "STD": {
             "code": "STD",
-            "value": 22199.953020317
+            "value": 22902.1844545
         },
         "STN": {
             "code": "STN",
-            "value": 22.1999544922
+            "value": 22.9021844545
         },
         "SVC": {
             "code": "SVC",
@@ -606,19 +610,19 @@
         },
         "SYP": {
             "code": "SYP",
-            "value": 121.5300183496
+            "value": 121.5300138204
         },
         "SZL": {
             "code": "SZL",
-            "value": 16.9103022666
+            "value": 17.7199023331
         },
         "THB": {
             "code": "THB",
-            "value": 33.8700062452
+            "value": 34.0500048134
         },
         "TJS": {
             "code": "TJS",
-            "value": 9.2141010781
+            "value": 9.2561010438
         },
         "TMT": {
             "code": "TMT",
@@ -626,39 +630,39 @@
         },
         "TND": {
             "code": "TND",
-            "value": 2.9895004286
+            "value": 3.0850004245
         },
         "TOP": {
             "code": "TOP",
-            "value": 2.4125004646
+            "value": 2.4783002568
         },
         "TRX": {
             "code": "TRX",
-            "value": 3.2458237086
+            "value": 3.4991707005
         },
         "TRY": {
             "code": "TRY",
-            "value": 50.3479057998
+            "value": 51.6130091604
         },
         "TTD": {
             "code": "TTD",
-            "value": 6.7642008487
+            "value": 6.7593010688
         },
         "TWD": {
             "code": "TWD",
-            "value": 32.9250035529
+            "value": 33.0330056386
         },
         "TZS": {
             "code": "TZS",
-            "value": 2638.000457503
+            "value": 2783.0004049943
         },
         "UAH": {
             "code": "UAH",
-            "value": 45.5099057994
+            "value": 44.836306777
         },
         "UGX": {
             "code": "UGX",
-            "value": 4126.2007608206
+            "value": 4325.5006761492
         },
         "USD": {
             "code": "USD",
@@ -666,51 +670,51 @@
         },
         "USDC": {
             "code": "USDC",
-            "value": 0.9994913037
+            "value": 0.9994372835
         },
         "USDT": {
             "code": "USDT",
-            "value": 0.9979200549
+            "value": 0.9983563846
         },
         "UYU": {
             "code": "UYU",
-            "value": 40.6390065558
+            "value": 41.4000070296
         },
         "UZS": {
             "code": "UZS",
-            "value": 12039.001621095
+            "value": 12186.46143475
         },
         "VEF": {
             "code": "VEF",
-            "value": 90882917.716689
+            "value": 94648996.498215
         },
         "VES": {
             "code": "VES",
-            "value": 908.8291739151
+            "value": 946.4899151255
         },
         "VND": {
             "code": "VND",
-            "value": 25716.005114709
+            "value": 25987.004233206
         },
         "VUV": {
             "code": "VUV",
-            "value": 120.4124648584
+            "value": 123.3081776848
         },
         "WST": {
             "code": "WST",
-            "value": 2.8105847261
+            "value": 2.8506158234
         },
         "XAF": {
             "code": "XAF",
-            "value": 595.0700932311
+            "value": 611.3300992358
         },
         "XAG": {
             "code": "XAG",
-            "value": 0.0205036073
+            "value": 0.0235515931
         },
         "XAU": {
             "code": "XAU",
-            "value": 0.0002581022
+            "value": 0.0002747466
         },
         "XCD": {
             "code": "XCD",
@@ -718,56 +722,56 @@
         },
         "XCG": {
             "code": "XCG",
-            "value": 1.7971333335
+            "value": 1.7970481202
         },
         "XDR": {
             "code": "XDR",
-            "value": 0.7422801089
+            "value": 0.7526201103
         },
         "XOF": {
             "code": "XOF",
-            "value": 595.070083827
+            "value": 611.330106134
         },
         "XPD": {
             "code": "XPD",
-            "value": 0.000995524
+            "value": 0.0010666721
         },
         "XPF": {
             "code": "XPF",
-            "value": 108.1000199282
+            "value": 111.550019163
         },
         "XPT": {
             "code": "XPT",
-            "value": 0.000671596
+            "value": 0.0007186552
         },
         "XRP": {
             "code": "XRP",
-            "value": 1.0938839177
+            "value": 1.2424926686
         },
         "YER": {
             "code": "YER",
-            "value": 236.5000311908
+            "value": 236.5600281973
         },
         "ZAR": {
             "code": "ZAR",
-            "value": 16.9281017565
+            "value": 17.7387018223
         },
         "ZMK": {
             "code": "ZMK",
-            "value": 9001.2
+            "value": 22800.0034488
         },
         "ZMW": {
             "code": "ZMW",
-            "value": 20.4000036429
+            "value": 22.8000034488
         },
         "ZWG": {
             "code": "ZWG",
-            "value": 26.6350776332
+            "value": 26.5520187502
         },
         "ZWL": {
             "code": "ZWL",
-            "value": 66553.713793206
+            "value": 66346.171809978
         }
     },
-    "updateTime": "2026-11-15 17:24:40"
+    "updateTime": "2026-12-27 13:49:34"
 }
