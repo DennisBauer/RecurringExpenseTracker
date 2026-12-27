@@ -3,8 +3,11 @@ package de.dbauer.expensetracker.shared.model.database
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 class FakeExpenseRepository : IExpenseRepository {
     private val expenses = mutableMapOf<Int, RecurringExpenseData>()
@@ -87,25 +90,29 @@ class FakeExpenseRepository : IExpenseRepository {
 
     override suspend fun clearEndDateIfOverdue(
         expenseId: Int,
-        nowEpoch: Long,
+        now: Instant,
+        timeZone: TimeZone,
     ) {
         val existing = expenses[expenseId] ?: return
         val end = existing.endDate ?: return
-        if (end.toEpochMilliseconds() <= nowEpoch) {
+        if (end < DateTimeCalculator.getEndDateCutoff(now, timeZone)) {
             expenses[expenseId] = existing.copy(endDate = null)
             refreshActiveFlow()
             refreshArchivedFlow()
         }
     }
 
-    override suspend fun autoArchiveExpired(nowEpoch: Long): List<AutoArchiveCandidate> {
-        val instant = kotlin.time.Instant.fromEpochMilliseconds(nowEpoch)
+    override suspend fun autoArchiveExpired(
+        now: Instant,
+        timeZone: TimeZone,
+    ): List<AutoArchiveCandidate> {
+        val cutoff = DateTimeCalculator.getEndDateCutoff(now, timeZone)
         val archived = mutableListOf<AutoArchiveCandidate>()
         expenses.keys.toList().forEach { id ->
             val e = expenses[id] ?: return@forEach
             val end = e.endDate ?: return@forEach
-            if (e.archivedDate == null && end.toEpochMilliseconds() <= nowEpoch) {
-                expenses[id] = e.copy(archivedDate = instant)
+            if (e.archivedDate == null && end < cutoff) {
+                expenses[id] = e.copy(archivedDate = now)
                 archived.add(AutoArchiveCandidate(id = e.id, name = e.name))
             }
         }

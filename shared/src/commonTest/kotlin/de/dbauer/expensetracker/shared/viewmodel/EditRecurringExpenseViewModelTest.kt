@@ -11,10 +11,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,6 +36,7 @@ class EditRecurringExpenseViewModelTest {
     private lateinit var userPreferencesRepository: FakeUserPreferencesRepository
     private lateinit var currencyProvider: FakeCurrencyProvider
     private val testDispatcher = StandardTestDispatcher()
+    private val today = LocalDate(2026, 3, 10)
 
     @BeforeTest
     fun setup() {
@@ -899,4 +908,60 @@ class EditRecurringExpenseViewModelTest {
             currencyProvider = currencyProvider,
             userPreferencesRepository = userPreferencesRepository,
         )
+
+    @Test
+    fun `unarchiving only removes an end date that is over`() =
+        runTest {
+            unarchive(savedEndDate = today.minus(1, DateTimeUnit.DAY))
+            assertEquals(null, savedExpense().archivedDate)
+            assertEquals(null, savedExpense().endDate)
+
+            unarchive(savedEndDate = today)
+            assertEquals(null, savedExpense().archivedDate)
+            assertEquals(today.atStartOfDayIn(TimeZone.UTC), savedExpense().endDate)
+        }
+
+    @Test
+    fun `unarchiving removes a saved end date that is over although another one is selected`() =
+        runTest {
+            unarchive(savedEndDate = today.minus(1, DateTimeUnit.DAY), selectedEndDate = today)
+            assertEquals(null, savedExpense().archivedDate)
+            assertEquals(null, savedExpense().endDate)
+        }
+
+    private suspend fun savedExpense() = expenseRepository.getRecurringExpenseById(1)!!
+
+    private suspend fun TestScope.unarchive(
+        savedEndDate: LocalDate,
+        selectedEndDate: LocalDate = savedEndDate,
+    ) {
+        expenseRepository.insert(
+            RecurringExpenseData(
+                id = 1,
+                name = "Gym",
+                description = "",
+                price = CurrencyValue(10f, "USD"),
+                monthlyPrice = CurrencyValue(10f, "USD"),
+                everyXRecurrence = 1,
+                recurrence = Recurrence.Monthly,
+                tags = emptyList(),
+                firstPayment = null,
+                notifyForExpense = false,
+                endDate = savedEndDate.atStartOfDayIn(TimeZone.UTC),
+                archivedDate = savedEndDate.atStartOfDayIn(TimeZone.UTC),
+            ),
+        )
+        val viewModel =
+            EditRecurringExpenseViewModel(
+                expenseId = 1,
+                expenseRepository = expenseRepository,
+                currencyProvider = currencyProvider,
+                userPreferencesRepository = userPreferencesRepository,
+                now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
+            )
+        advanceUntilIdle()
+        viewModel.endDate = selectedEndDate.atStartOfDayIn(TimeZone.UTC)
+        viewModel.onUnarchiveClick { _, _ -> }
+        advanceUntilIdle()
+    }
 }

@@ -75,8 +75,20 @@ object DateTimeCalculator {
     fun getCurrentLocalDate(
         @VisibleForTesting
         now: Instant = Clock.System.now(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): LocalDate {
-        return now.toLocalDateTime(TimeZone.currentSystemDefault()).date
+        return now.toLocalDateTime(timeZone).date
+    }
+
+    /**
+     * End dates before this are over. The end date itself is still an active day for the user, but it
+     * is stored as the start of that day in UTC, so it can't be compared with [now] directly.
+     */
+    fun getEndDateCutoff(
+        now: Instant,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Instant {
+        return getCurrentLocalDate(now, timeZone).atStartOfDayIn(TimeZone.UTC)
     }
 
     /**

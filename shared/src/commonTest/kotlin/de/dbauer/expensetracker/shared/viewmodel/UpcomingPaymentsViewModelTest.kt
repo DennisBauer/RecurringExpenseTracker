@@ -72,10 +72,14 @@ class UpcomingPaymentsViewModelTest {
 
             override suspend fun clearEndDateIfOverdue(
                 expenseId: Int,
-                nowEpoch: Long,
+                now: Instant,
+                timeZone: TimeZone,
             ) {}
 
-            override suspend fun autoArchiveExpired(nowEpoch: Long): List<AutoArchiveCandidate> = emptyList()
+            override suspend fun autoArchiveExpired(
+                now: Instant,
+                timeZone: TimeZone,
+            ): List<AutoArchiveCandidate> = emptyList()
 
             override suspend fun insert(tag: Tag) {}
 

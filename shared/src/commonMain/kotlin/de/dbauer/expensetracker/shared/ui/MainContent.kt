@@ -59,6 +59,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -78,6 +81,7 @@ import de.dbauer.expensetracker.shared.data.TagsPane
 import de.dbauer.expensetracker.shared.data.UpcomingPane
 import de.dbauer.expensetracker.shared.data.WhatsNew
 import de.dbauer.expensetracker.shared.data.isInRoute
+import de.dbauer.expensetracker.shared.model.ExpenseAutoArchiver
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.sync.ISyncService
@@ -140,10 +144,28 @@ fun MainContent(
     var dismissedSyncState by remember { mutableStateOf<SyncState?>(null) }
     var openSyncScreen by remember { mutableStateOf(false) }
     val currentUpdateWidget by rememberUpdatedState(updateWidget)
+    val expenseAutoArchiver = koinInject<ExpenseAutoArchiver>()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val autoArchivedMessage by rememberUpdatedState(stringResource(Res.string.snackbar_expense_archived))
 
     // Not part of the settings, because a restore continues after leaving them.
     LaunchedEffect(backupService) {
         backupService.restored.collect { currentUpdateWidget() }
+    }
+    LaunchedEffect(expenseAutoArchiver, lifecycleOwner) {
+        val snackbarScope = this
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            expenseAutoArchiver.run {
+                currentUpdateWidget()
+                // No undo: the end date is over, so the expense would be archived again.
+                snackbarScope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = autoArchivedMessage,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            }
+        }
     }
     LaunchedEffect(syncState) {
         // The same problem has to be shown again if it comes back after it was solved.
