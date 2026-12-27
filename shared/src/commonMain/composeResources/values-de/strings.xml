@@ -19,6 +19,7 @@
     <string name="home_summary_monthly">Monatlich</string>
     <string name="home_summary_weekly">Wöchentlich</string>
     <string name="home_summary_yearly">Jährlich</string>
+    <string name="summary_missing_exchange_rate">Einige Ausgaben sind nicht enthalten, da kein Wechselkurs verfügbar ist.</string>
     <string name="home_search_placeholder">Ausgaben suchen…</string>
     <string name="home_search_content_desc">Suchen</string>
     <string name="home_search_clear_content_desc">Suche löschen</string>

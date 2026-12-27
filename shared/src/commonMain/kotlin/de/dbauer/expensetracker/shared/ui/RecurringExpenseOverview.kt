@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.ui
 
+import Constants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -34,19 +34,18 @@ import androidx.navigation.compose.rememberNavController
 import de.dbauer.expensetracker.shared.data.EditExpensePane
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
-import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagColorsList
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagList
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 
 @Composable
 fun RecurringExpenseOverview(
@@ -56,21 +55,13 @@ fun RecurringExpenseOverview(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomSafeArea: Dp = 0.dp,
     recurringExpenseViewModel: RecurringExpenseViewModel = koinViewModel<RecurringExpenseViewModel>(),
-    userPreferencesRepository: IUserPreferencesRepository = koinInject(),
 ) {
     val listState = rememberLazyStaggeredGridState()
     val gridState = rememberLazyStaggeredGridState()
 
-    val currencyCode by userPreferencesRepository.defaultCurrency.collectAsState()
-    val weeklyExpense =
-        recurringExpenseViewModel.currencyPrefix +
-            recurringExpenseViewModel.filteredWeeklyExpense.toCurrencyString(currencyCode)
-    val monthlyExpense =
-        recurringExpenseViewModel.currencyPrefix +
-            recurringExpenseViewModel.filteredMonthlyExpense.toCurrencyString(currencyCode)
-    val yearlyExpense =
-        recurringExpenseViewModel.currencyPrefix +
-            recurringExpenseViewModel.filteredYearlyExpense.toCurrencyString(currencyCode)
+    val weeklyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredWeeklyExpense)
+    val monthlyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredMonthlyExpense)
+    val yearlyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredYearlyExpense)
 
     LazyVerticalStaggeredGrid(
         columns =
@@ -93,6 +84,7 @@ fun RecurringExpenseOverview(
                 weeklyExpense = weeklyExpense,
                 monthlyExpense = monthlyExpense,
                 yearlyExpense = yearlyExpense,
+                hasUnconvertedExpenses = recurringExpenseViewModel.hasUnconvertedExpenses,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
@@ -126,11 +118,17 @@ fun RecurringExpenseOverview(
     }
 }
 
+private fun RecurringExpenseViewModel.formatTotal(total: Float): String {
+    if (!isTotalAvailable) return Constants.UNAVAILABLE_SUM
+    return currencyPrefix + total.toCurrencyString(totalCurrencyCode)
+}
+
 @Composable
 private fun RecurringExpenseSummary(
     weeklyExpense: String,
     monthlyExpense: String,
     yearlyExpense: String,
+    hasUnconvertedExpenses: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -176,6 +174,14 @@ private fun RecurringExpenseSummary(
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+        }
+        if (hasUnconvertedExpenses) {
+            Text(
+                text = stringResource(Res.string.summary_missing_exchange_rate),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

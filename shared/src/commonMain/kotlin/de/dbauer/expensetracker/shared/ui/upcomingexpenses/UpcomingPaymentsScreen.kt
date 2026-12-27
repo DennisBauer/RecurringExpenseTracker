@@ -57,6 +57,7 @@ import de.dbauer.expensetracker.shared.viewmodel.UpcomingPaymentsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_unpaid
 import recurringexpensetracker.shared.generated.resources.upcoming_paid_section
@@ -142,6 +143,7 @@ private fun UpcomingPaymentsOverview(
         UpcomingPaymentsSummary(
             month = firstVisibleItem.month,
             remainingExpenseThisMonth = firstVisibleItem.paymentsSum,
+            isSumIncomplete = firstVisibleItem.isSumIncomplete,
             scrolledDown = listState.canScrollBackward,
         )
         LazyVerticalStaggeredGrid(
@@ -371,6 +373,7 @@ private fun UpcomingSectionDivider(modifier: Modifier = Modifier) {
 private fun UpcomingPaymentsSummary(
     month: String,
     remainingExpenseThisMonth: String,
+    isSumIncomplete: Boolean,
     scrolledDown: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -394,6 +397,14 @@ private fun UpcomingPaymentsSummary(
                 text = remainingExpenseThisMonth,
                 style = MaterialTheme.typography.titleMedium,
             )
+            if (isSumIncomplete) {
+                Text(
+                    text = stringResource(Res.string.summary_missing_exchange_rate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

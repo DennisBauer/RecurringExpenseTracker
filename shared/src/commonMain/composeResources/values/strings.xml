@@ -21,6 +21,7 @@
     <string name="home_summary_monthly">Monthly</string>
     <string name="home_summary_weekly">Weekly</string>
     <string name="home_summary_yearly">Yearly</string>
+    <string name="summary_missing_exchange_rate">Some expenses are not included because no exchange rate is available.</string>
     <string name="home_search_placeholder">Search expenses…</string>
     <string name="home_search_content_desc">Search</string>
     <string name="home_search_clear_content_desc">Clear search</string>
