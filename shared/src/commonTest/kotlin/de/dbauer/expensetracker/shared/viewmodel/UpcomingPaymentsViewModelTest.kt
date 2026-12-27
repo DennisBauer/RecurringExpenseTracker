@@ -4,6 +4,7 @@ import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.TestExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.database.AutoArchiveCandidate
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.RecurrenceDatabase
@@ -11,6 +12,7 @@ import de.dbauer.expensetracker.shared.model.database.RecurringExpenseEntry
 import de.dbauer.expensetracker.shared.model.database.RecurringExpenseWithTagsEntry
 import de.dbauer.expensetracker.shared.model.database.toRecurringExpenseData
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
+import de.dbauer.expensetracker.shared.toCurrencyString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -23,6 +25,7 @@ import kotlinx.datetime.toInstant
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -1053,6 +1056,51 @@ class UpcomingPaymentsViewModelTest {
             assertTrue(names.contains("InHorizon"))
             assertTrue(!names.contains("OutOfHorizon"))
         }
+
+    @Test
+    fun `payment without exchange rate makes the sum incomplete`() =
+        runTest {
+            val result = createWithoutRateForSsp("EUR" to 10f, "SSP" to 5f)
+
+            assertTrue(result.isNotEmpty())
+            assertTrue(result.all { it.isSumIncomplete })
+            assertEquals(10f.toCurrencyString("EUR"), result.first().paymentsSum)
+        }
+
+    @Test
+    fun `sum is not available if no payment could be converted`() =
+        runTest {
+            val result = createWithoutRateForSsp("SSP" to 5f)
+
+            assertTrue(result.isNotEmpty())
+            assertTrue(result.all { it.isSumIncomplete && it.paymentsSum == "–" })
+        }
+
+    @Test
+    fun `sum is complete if all payments could be converted`() =
+        runTest {
+            val result = createWithoutRateForSsp("EUR" to 10f, "USD" to 5f)
+
+            assertFalse(result.any { it.isSumIncomplete })
+            assertEquals("~" + 20f.toCurrencyString("EUR"), result.first().paymentsSum)
+        }
+
+    private suspend fun createWithoutRateForSsp(vararg prices: Pair<String, Float>): List<UpcomingPayment> {
+        val expenses =
+            prices.map { (currencyCode, price) ->
+                getTestExpense(
+                    name = currencyCode,
+                    price = price,
+                    currencyCode = currencyCode,
+                    firstPayment = LocalDateTime(2025, 6, 15, 0, 0).toInstant(TimeZone.UTC),
+                )
+            }
+        return UpcomingPaymentsViewModel(
+            expenseRepository,
+            TestExchangeRateProvider("SSP"),
+            FakeUserPreferencesRepository(),
+        ).createUpcomingPaymentData(expenses, LocalDate(2025, 6, 1), LocalDate(2025, 7, 1))
+    }
 
     private fun getTestExpense(
         name: String,

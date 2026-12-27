@@ -64,9 +64,18 @@ class RecurringExpenseViewModel(
 
     var currencyPrefix by mutableStateOf("")
         private set
-    private var weeklyExpense by mutableFloatStateOf(0f)
-    private var monthlyExpense by mutableFloatStateOf(0f)
-    private var yearlyExpense by mutableFloatStateOf(0f)
+
+    /** The currency the totals are calculated in. */
+    var totalCurrencyCode by mutableStateOf("")
+        private set
+
+    /** True if at least one shown expense is missing in the totals because it has no exchange rate. */
+    var hasUnconvertedExpenses by mutableStateOf(false)
+        private set
+
+    /** False if there are expenses, but none of them could be converted. */
+    var isTotalAvailable by mutableStateOf(true)
+        private set
 
     var searchQuery by mutableStateOf("")
         private set
@@ -88,6 +97,8 @@ class RecurringExpenseViewModel(
             defaultCurrency.collect {
                 if (recurringExpenseData.isNotEmpty()) {
                     onDatabaseUpdated(expensesSource.first())
+                } else {
+                    totalCurrencyCode = getDefaultCurrencyCode()
                 }
             }
         }
@@ -110,7 +121,6 @@ class RecurringExpenseViewModel(
     private suspend fun onDatabaseUpdated(recurringExpenses: List<RecurringExpenseData>) {
         recurringExpenseData.clear()
         val defaultCurrency = getDefaultCurrencyCode()
-        var atLeastOneWasExchanged = false
         recurringExpenses.forEach {
             var expense = it
             if (expense.price.currencyCode != defaultCurrency) {
@@ -121,26 +131,11 @@ class RecurringExpenseViewModel(
                         price = newPrice,
                         monthlyPrice = newMonthlyPrice,
                     )
-                atLeastOneWasExchanged = true
             }
             recurringExpenseData.add(expense)
         }
         recurringExpenseData.sortByDescending { it.monthlyPrice.value }
-        updateExpenseSummary()
         updateFilteredData()
-        currencyPrefix = if (atLeastOneWasExchanged) "~" else ""
-    }
-
-    private suspend fun updateExpenseSummary() {
-        var price = 0f
-        recurringExpenseData.forEach {
-            it.monthlyPrice.exchangeToDefaultCurrency()?.let { exchanged ->
-                price += exchanged.value
-            }
-        }
-        weeklyExpense = (price / (52 / 12f))
-        monthlyExpense = price
-        yearlyExpense = (price * 12)
     }
 
     private suspend fun CurrencyValue.currencyValueBasedOnSetting(): CurrencyValue {
@@ -149,10 +144,6 @@ class RecurringExpenseViewModel(
         } else {
             this
         }
-    }
-
-    private suspend fun CurrencyValue.exchangeToDefaultCurrency(): CurrencyValue? {
-        return exchangeRateProvider.exchangeCurrencyValue(this, getDefaultCurrencyCode())
     }
 
     private suspend fun getDefaultCurrencyCode(): String {
@@ -174,12 +165,24 @@ class RecurringExpenseViewModel(
             }
         _filteredRecurringExpenseData.addAll(filtered)
 
+        val currencyCode = getDefaultCurrencyCode()
         var price = 0f
-        _filteredRecurringExpenseData.forEach {
-            it.monthlyPrice.exchangeToDefaultCurrency()?.let { exchanged ->
+        var convertedCount = 0
+        var atLeastOneWasExchanged = false
+        filtered.forEach {
+            val monthlyPrice = it.monthlyPrice
+            exchangeRateProvider.exchangeCurrencyValue(monthlyPrice, currencyCode)?.let { exchanged ->
                 price += exchanged.value
+                convertedCount++
+                if (monthlyPrice.isExchanged || monthlyPrice.currencyCode != currencyCode) {
+                    atLeastOneWasExchanged = true
+                }
             }
         }
+        totalCurrencyCode = currencyCode
+        currencyPrefix = if (atLeastOneWasExchanged) "~" else ""
+        hasUnconvertedExpenses = convertedCount < filtered.size
+        isTotalAvailable = filtered.isEmpty() || convertedCount > 0
         filteredWeeklyExpense = (price / (52 / 12f))
         filteredMonthlyExpense = price
         filteredYearlyExpense = (price * 12)

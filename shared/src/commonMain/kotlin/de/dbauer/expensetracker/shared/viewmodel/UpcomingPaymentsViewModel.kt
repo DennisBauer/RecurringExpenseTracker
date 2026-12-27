@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import Constants
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,27 +34,34 @@ sealed class UpcomingPayment {
     abstract val month: String
     abstract val paymentsSum: String
 
+    /** True if [paymentsSum] misses payments because they have no exchange rate. */
+    abstract val isSumIncomplete: Boolean
+
     data class MonthHeader(
         override val month: String,
         override val paymentsSum: String,
         val isPastSection: Boolean = false,
+        override val isSumIncomplete: Boolean = false,
     ) : UpcomingPayment()
 
     data class PaymentItem(
         override val month: String,
         override val paymentsSum: String,
         val payment: UpcomingPaymentData,
+        override val isSumIncomplete: Boolean = false,
     ) : UpcomingPayment()
 
     data class PaidDivider(
         override val month: String,
         override val paymentsSum: String,
         val isPastSection: Boolean = false,
+        override val isSumIncomplete: Boolean = false,
     ) : UpcomingPayment()
 
     data class UpcomingDivider(
         override val month: String,
         override val paymentsSum: String,
+        override val isSumIncomplete: Boolean = false,
     ) : UpcomingPayment()
 }
 
@@ -286,7 +294,6 @@ class UpcomingPaymentsViewModel(
                 MonthSumCalculator(
                     expensesById = recurringExpenses.associateBy { it.id },
                     defaultCurrencyCode = getDefaultCurrencyCode(),
-                    displayCurrencyCode = defaultCurrency.first(),
                 )
             val localUpcomingPaymentsData = mutableListOf<UpcomingPayment>()
 
@@ -294,7 +301,7 @@ class UpcomingPaymentsViewModel(
             for (group in monthGroups) {
                 if (group.aboveUnpaid.isEmpty() && group.abovePaid.isEmpty()) continue
                 val paymentsSum =
-                    sumCalculator.computeSumString(group.aboveUnpaid)
+                    sumCalculator.computeSum(group.aboveUnpaid)
                 addMonthSection(
                     result = localUpcomingPaymentsData,
                     monthStr = group.monthStr,
@@ -314,12 +321,12 @@ class UpcomingPaymentsViewModel(
                 val dividerMonth = firstBelowGroup?.monthStr ?: ""
                 val dividerSum =
                     if (firstBelowGroup != null) {
-                        sumCalculator.computeSumString(firstBelowGroup.belowUnpaid)
+                        sumCalculator.computeSum(firstBelowGroup.belowUnpaid)
                     } else {
-                        ""
+                        PaymentsSum(text = "", isIncomplete = false)
                     }
                 localUpcomingPaymentsData.add(
-                    UpcomingPayment.UpcomingDivider(dividerMonth, dividerSum),
+                    UpcomingPayment.UpcomingDivider(dividerMonth, dividerSum.text, dividerSum.isIncomplete),
                 )
             }
 
@@ -327,7 +334,7 @@ class UpcomingPaymentsViewModel(
             for (group in monthGroups) {
                 if (group.belowUnpaid.isEmpty() && group.belowPaid.isEmpty()) continue
                 val paymentsSum =
-                    sumCalculator.computeSumString(group.belowUnpaid)
+                    sumCalculator.computeSum(group.belowUnpaid)
                 addMonthSection(
                     result = localUpcomingPaymentsData,
                     monthStr = group.monthStr,
@@ -344,60 +351,84 @@ class UpcomingPaymentsViewModel(
     private fun addMonthSection(
         result: MutableList<UpcomingPayment>,
         monthStr: String,
-        paymentsSum: String,
+        paymentsSum: PaymentsSum,
         unpaidItems: List<UpcomingPaymentData>,
         paidItems: List<UpcomingPaymentData>,
         isPastSection: Boolean,
     ) {
         result.add(
-            UpcomingPayment.MonthHeader(monthStr, paymentsSum, isPastSection = isPastSection),
+            UpcomingPayment.MonthHeader(
+                month = monthStr,
+                paymentsSum = paymentsSum.text,
+                isPastSection = isPastSection,
+                isSumIncomplete = paymentsSum.isIncomplete,
+            ),
         )
         unpaidItems.forEach {
-            result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum, it))
+            result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum.text, it, paymentsSum.isIncomplete))
         }
         if (paidItems.isNotEmpty()) {
             result.add(
-                UpcomingPayment.PaidDivider(monthStr, paymentsSum, isPastSection = isPastSection),
+                UpcomingPayment.PaidDivider(
+                    month = monthStr,
+                    paymentsSum = paymentsSum.text,
+                    isPastSection = isPastSection,
+                    isSumIncomplete = paymentsSum.isIncomplete,
+                ),
             )
             paidItems.forEach {
-                result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum, it))
+                result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum.text, it, paymentsSum.isIncomplete))
             }
         }
     }
+
+    private data class PaymentsSum(
+        val text: String,
+        val isIncomplete: Boolean,
+    )
 
     /**
      * Computes the month sums of one list build. Reads the currency settings only once and
      * exchanges the price of every expense only once, instead of once per payment.
      *
      * @param defaultCurrencyCode the currency to exchange into
-     * @param displayCurrencyCode the currency code used to format the sum, may be blank
      */
     private inner class MonthSumCalculator(
         private val expensesById: Map<Int, RecurringExpenseData>,
         private val defaultCurrencyCode: String,
-        private val displayCurrencyCode: String,
     ) {
-        private val exchangedPriceByExpenseId = mutableMapOf<Int, Float>()
+        /** Holds `null` for expenses without an exchange rate. */
+        private val exchangedPriceByExpenseId = mutableMapOf<Int, Float?>()
 
-        suspend fun computeSumString(unpaidItems: List<UpcomingPaymentData>): String {
+        suspend fun computeSum(unpaidItems: List<UpcomingPaymentData>): PaymentsSum {
             var sum = 0f
+            var convertedCount = 0
+            var unconvertedCount = 0
             var atLeastOneWasExchanged = false
             unpaidItems.forEach { payment ->
-                val expense = expensesById[payment.id]
-                if (expense != null) {
-                    sum +=
-                        exchangedPriceByExpenseId.getOrPut(expense.id) {
-                            exchangeRateProvider
-                                .exchangeCurrencyValue(expense.price, defaultCurrencyCode)
-                                ?.value ?: 0f
-                        }
+                val expense = expensesById[payment.id] ?: return@forEach
+                // Not getOrPut, because it would look up a missing exchange rate again for every payment.
+                if (expense.id !in exchangedPriceByExpenseId) {
+                    exchangedPriceByExpenseId[expense.id] =
+                        exchangeRateProvider.exchangeCurrencyValue(expense.price, defaultCurrencyCode)?.value
+                }
+                val exchangedPrice = exchangedPriceByExpenseId[expense.id]
+                if (exchangedPrice == null) {
+                    unconvertedCount++
+                } else {
+                    sum += exchangedPrice
+                    convertedCount++
                     if (expense.price.currencyCode != defaultCurrencyCode) {
                         atLeastOneWasExchanged = true
                     }
                 }
             }
+            val isIncomplete = unconvertedCount > 0
+            if (isIncomplete && convertedCount == 0) {
+                return PaymentsSum(Constants.UNAVAILABLE_SUM, isIncomplete = true)
+            }
             val currencyPrefix = if (atLeastOneWasExchanged) "~" else ""
-            return currencyPrefix + sum.toCurrencyString(displayCurrencyCode)
+            return PaymentsSum(currencyPrefix + sum.toCurrencyString(defaultCurrencyCode), isIncomplete)
         }
     }
 
