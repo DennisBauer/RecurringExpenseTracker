@@ -412,6 +412,17 @@
                 "CL"
             ]
         },
+        "CNH": {
+            "symbol": "CNH",
+            "name": "Chinese Yuan (Offshore)",
+            "symbol_native": "\u00a5",
+            "decimal_digits": 2,
+            "rounding": 0,
+            "code": "CNH",
+            "name_plural": "Chinese yuan (offshore)",
+            "type": "fiat",
+            "countries": []
+        },
         "CNY": {
             "symbol": "CN\u00a5",
             "name": "Chinese Yuan",
