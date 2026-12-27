@@ -191,12 +191,10 @@
     <!-- WhatsNew -->
     <string name="whats_new_title">Whats new?</string>
     <string name="whats_new_continue">Continue</string>
-    <string name="whats_new_1_title" translatable="false">Archive Expenses!</string>
-    <string name="whats_new_1_description" translatable="false">• Archive expenses you no longer need to keep your active list clean.\n• Let the app auto-archive ended expenses for you.\n• Restore archived expenses anytime when you need them back.</string>
-    <string name="whats_new_2_title" translatable="false">Customize the Upcoming Horizon!</string>
-    <string name="whats_new_2_description" translatable="false">• Choose how far ahead the upcoming payments view looks.\n• Pick anything from 1 month up to 10 years in the settings.</string>
-    <string name="whats_new_3_title" translatable="false">Upcoming Payments in the Widget!</string>
-    <string name="whats_new_3_description" translatable="false">• The widget now shows upcoming payments just like the app.\n• Same order and in chronological order.</string>
+    <string name="whats_new_1_title" translatable="false">Sync Between Devices!</string>
+    <string name="whats_new_1_description" translatable="false">• Keep your expenses the same on several devices.\n• Uses one file in your own cloud or sync app, like Google Drive, Nextcloud or Syncthing.\n• Protect the file with a password if you like.</string>
+    <string name="whats_new_2_title" translatable="false">Better Backups!</string>
+    <string name="whats_new_2_description" translatable="false">• Backups now include your settings.\n• Set a password to encrypt a backup, or leave it empty.\n• Your old backups can still be restored.</string>
 
     <!-- Archive -->
     <string name="archive">Archive</string>
