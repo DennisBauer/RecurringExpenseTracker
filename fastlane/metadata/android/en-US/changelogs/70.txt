@@ -1,0 +1,11 @@
+Changelog 0.22.0:
+* Feat: Sync between devices with one file in your own cloud
+* Feat: Backups work on all platforms, include settings and can be encrypted
+* Fix: Ended expenses are archived right away
+* Fix: Show when totals miss expenses without an exchange rate
+* Fix: App freeze with a recurrence interval of 0
+* (Greek) translation added
+* Update exchange rates and licenses
+* Update dependencies
+
+Full Changelog: https://github.com/DennisBauer/RecurringExpenseTracker/releases/tag/v0.22.0

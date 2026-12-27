@@ -21,8 +21,8 @@ android {
         applicationId = "de.dbauer.expensetracker"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 69
-        versionName = "0.21.5"
+        versionCode = 70
+        versionName = "0.22.0"
 
         buildFeatures {
             buildConfig = true
