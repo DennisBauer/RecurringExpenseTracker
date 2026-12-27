@@ -4,12 +4,16 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class DateTimeCalculatorTest {
     @Test
@@ -185,5 +189,31 @@ class DateTimeCalculatorTest {
                 )
             assertNull(next)
         }
+    }
+
+    @Test
+    fun `end date is over once the next day starts in the time zone of the user`() {
+        fun isOver(
+            endDay: LocalDate,
+            now: String,
+            offsetHours: Int,
+        ): Boolean =
+            endDay.atStartOfDayIn(TimeZone.UTC) <
+                DateTimeCalculator.getEndDateCutoff(
+                    Instant.parse(now),
+                    UtcOffset(hours = offsetHours).asTimeZone(),
+                )
+
+        // 20:00 on March 9 in UTC-5, although it is already March 10 in UTC
+        val behindUtc = "2026-03-10T01:00:00Z"
+        assertTrue(isOver(LocalDate(2026, 3, 8), behindUtc, -5))
+        assertFalse(isOver(LocalDate(2026, 3, 9), behindUtc, -5))
+        assertFalse(isOver(LocalDate(2026, 3, 10), behindUtc, -5))
+
+        // 01:00 on March 11 in UTC+9, although it is still March 10 in UTC
+        val aheadOfUtc = "2026-03-10T16:00:00Z"
+        assertTrue(isOver(LocalDate(2026, 3, 10), aheadOfUtc, 9))
+        assertFalse(isOver(LocalDate(2026, 3, 11), aheadOfUtc, 9))
+        assertFalse(isOver(LocalDate(2026, 3, 12), aheadOfUtc, 9))
     }
 }

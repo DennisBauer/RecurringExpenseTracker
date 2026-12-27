@@ -4,6 +4,8 @@ import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 interface IExpenseRepository {
     val allRecurringExpenses: Flow<List<RecurringExpenseData>>
@@ -36,12 +38,22 @@ interface IExpenseRepository {
 
     suspend fun unarchive(expenseId: Int)
 
+    /** Removes the end date if that day is over in [timeZone]. */
     suspend fun clearEndDateIfOverdue(
         expenseId: Int,
-        nowEpoch: Long,
+        now: Instant,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
     )
 
-    suspend fun autoArchiveExpired(nowEpoch: Long): List<AutoArchiveCandidate>
+    /**
+     * Archives all expenses whose end date is over in [timeZone]. The end date is the last active day.
+     *
+     * @return the expenses that were archived by this call
+     */
+    suspend fun autoArchiveExpired(
+        now: Instant,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): List<AutoArchiveCandidate>
 
     suspend fun insert(tag: Tag)
 

@@ -17,6 +17,7 @@ import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
+import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
@@ -32,6 +33,7 @@ class EditRecurringExpenseViewModel(
     private val expenseRepository: IExpenseRepository,
     private val currencyProvider: CurrencyProvider,
     userPreferencesRepository: IUserPreferencesRepository,
+    private val now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
     var nameState by mutableStateOf("")
     val nameInputError = mutableStateOf(false)
@@ -329,9 +331,9 @@ class EditRecurringExpenseViewModel(
     fun onArchiveClick(onArchived: (expenseId: Int) -> Unit) {
         if (expenseId == null) return
         viewModelScope.launch {
-            val now = Clock.System.now()
-            expenseRepository.archive(expenseId, now.toEpochMilliseconds())
-            archivedDate = now
+            val archivedAt = now()
+            expenseRepository.archive(expenseId, archivedAt.toEpochMilliseconds())
+            archivedDate = archivedAt
             onArchived(expenseId)
         }
     }
@@ -340,12 +342,11 @@ class EditRecurringExpenseViewModel(
         if (expenseId == null) return
         viewModelScope.launch {
             val previousArchivedDateMillis = archivedDate?.toEpochMilliseconds()
-            val now = Clock.System.now()
-            val endDateIsOverdue = endDate?.let { it <= now } == true
-            if (endDateIsOverdue) {
-                expenseRepository.clearEndDateIfOverdue(expenseId, now.toEpochMilliseconds())
-                endDate = null
-            }
+            val unarchivedAt = now()
+            // Always called, because the saved end date can differ from the one selected here.
+            expenseRepository.clearEndDateIfOverdue(expenseId, unarchivedAt)
+            val endDateIsOverdue = endDate?.let { it < DateTimeCalculator.getEndDateCutoff(unarchivedAt) } == true
+            if (endDateIsOverdue) endDate = null
             expenseRepository.unarchive(expenseId)
             archivedDate = null
             onUnarchived(expenseId, previousArchivedDateMillis)

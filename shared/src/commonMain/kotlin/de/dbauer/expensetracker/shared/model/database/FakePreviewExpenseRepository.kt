@@ -7,6 +7,8 @@ import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -62,10 +64,14 @@ class FakePreviewExpenseRepository : IExpenseRepository {
 
     override suspend fun clearEndDateIfOverdue(
         expenseId: Int,
-        nowEpoch: Long,
+        now: Instant,
+        timeZone: TimeZone,
     ) {}
 
-    override suspend fun autoArchiveExpired(nowEpoch: Long): List<AutoArchiveCandidate> = emptyList()
+    override suspend fun autoArchiveExpired(
+        now: Instant,
+        timeZone: TimeZone,
+    ): List<AutoArchiveCandidate> = emptyList()
 
     override suspend fun insert(tag: Tag) {}
 

@@ -7,6 +7,7 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -167,9 +168,24 @@ class RecurringExpenseDatabaseMigrationTest {
                     },
                 )
                 assertEquals(9, dao.getRemindersForExpense(1).single().lastNotificationDate)
-                repository.update(rent.copy(endDate = Instant.fromEpochMilliseconds(10)))
-                assertFalse(isModifiedBy { repository.autoArchiveExpired(20) })
-                assertEquals(20, dao.getExpenseById(1)!!.expense.archivedDate)
+                val ending = rent.copy(endDate = Instant.parse("2026-03-10T00:00:00Z"))
+                repository.update(ending)
+                // Backups can contain expenses without a name.
+                repository.insert(ending.copy(id = 0, name = "", tags = emptyList(), reminders = emptyList()))
+                val lastDay = Instant.parse("2026-03-10T23:59:00Z")
+                assertTrue(repository.autoArchiveExpired(lastDay, TimeZone.UTC).isEmpty())
+                assertFalse(isModifiedBy { repository.clearEndDateIfOverdue(1, lastDay, TimeZone.UTC) })
+                val dayAfter = Instant.parse("2026-03-11T00:00:00Z")
+                assertFalse(
+                    isModifiedBy {
+                        assertEquals(
+                            setOf(rent.name, ""),
+                            repository.autoArchiveExpired(dayAfter, TimeZone.UTC).map { it.name }.toSet(),
+                        )
+                    },
+                )
+                assertTrue(repository.autoArchiveExpired(dayAfter, TimeZone.UTC).isEmpty())
+                assertEquals(dayAfter.toEpochMilliseconds(), dao.getExpenseById(1)!!.expense.archivedDate)
 
                 val tag = dao.getTagById(1)
                 repository.update(Tag(title = "House", color = 7, id = 1))

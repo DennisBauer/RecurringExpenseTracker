@@ -78,19 +78,21 @@ class ExpenseRepositoryReminderTest {
             expenses[id] = existing.copy(expense = existing.expense.copy(modifiedAt = modifiedAt))
         }
 
-        override suspend fun getExpensesToAutoArchive(now: Long): List<AutoArchiveCandidate> {
+        override suspend fun getExpensesToAutoArchive(endDateCutoff: Long): List<AutoArchiveCandidate> {
             return expenses.values
-                .filter { it.expense.archivedDate == null && (it.expense.endDate ?: Long.MAX_VALUE) <= now }
-                .map { AutoArchiveCandidate(id = it.expense.id, name = it.expense.name) }
+                .filter {
+                    it.expense.archivedDate == null && (it.expense.endDate ?: Long.MAX_VALUE) < endDateCutoff
+                }.map { AutoArchiveCandidate(id = it.expense.id, name = it.expense.name) }
         }
 
         override suspend fun clearEndDateIfOverdue(
             id: Int,
+            endDateCutoff: Long,
             now: Long,
         ) {
             val existing = expenses[id] ?: return
             val end = existing.expense.endDate ?: return
-            if (end <= now) {
+            if (end < endDateCutoff) {
                 expenses[id] = existing.copy(expense = existing.expense.copy(endDate = null))
             }
         }

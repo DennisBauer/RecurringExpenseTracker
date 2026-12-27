@@ -2,6 +2,7 @@ package de.dbauer.expensetracker.shared.di
 
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.ExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.ExpenseAutoArchiver
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.backup.BackupService
@@ -65,6 +66,7 @@ val sharedModule =
         single<SyncConfigStore> { KSafeSyncConfigStore(get()) }
         single<ISyncService> { SyncService(get(), get(), get(), getOrNull<SyncFileResolver>()) }
         single { SyncCoordinator(get()) }
+        single { ExpenseAutoArchiver(get()) }
         single<IBackupService> { BackupService(get(), get(), getOrNull<LegacyBackupReader>()) }
         single<IWhatsNew> { WhatsNew(get()) }
     }
@@ -79,6 +81,7 @@ val previewModule =
         single<IExchangeRateProvider> { FakeExchangeRateProvider() }
         singleOf(::CurrencyProvider)
         single<IExpenseRepository> { FakePreviewExpenseRepository() }
+        single { ExpenseAutoArchiver(get()) }
         single<IUserPreferencesRepository> { FakeUserPreferencesRepository() }
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)

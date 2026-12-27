@@ -59,16 +59,18 @@ interface RecurringExpenseDao {
     )
 
     @Query(
-        "SELECT id, name FROM recurring_expenses WHERE endDate IS NOT NULL AND endDate <= :now AND archivedDate IS NULL",
+        "SELECT id, name FROM recurring_expenses " +
+            "WHERE endDate IS NOT NULL AND endDate < :endDateCutoff AND archivedDate IS NULL",
     )
-    suspend fun getExpensesToAutoArchive(now: Long): List<AutoArchiveCandidate>
+    suspend fun getExpensesToAutoArchive(endDateCutoff: Long): List<AutoArchiveCandidate>
 
     @Query(
         "UPDATE recurring_expenses SET endDate = NULL, modifiedAt = MAX(:now, modifiedAt + 1) " +
-            "WHERE id = :id AND endDate IS NOT NULL AND endDate <= :now",
+            "WHERE id = :id AND endDate IS NOT NULL AND endDate < :endDateCutoff",
     )
     suspend fun clearEndDateIfOverdue(
         id: Int,
+        endDateCutoff: Long,
         now: Long,
     )
 

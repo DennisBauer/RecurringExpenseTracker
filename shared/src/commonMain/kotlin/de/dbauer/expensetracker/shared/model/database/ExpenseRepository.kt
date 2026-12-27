@@ -4,13 +4,16 @@ import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ioDispatcher
+import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 class ExpenseRepository(
     private val recurringExpenseDao: RecurringExpenseDao,
@@ -189,18 +192,31 @@ class ExpenseRepository(
 
     override suspend fun clearEndDateIfOverdue(
         expenseId: Int,
-        nowEpoch: Long,
+        now: Instant,
+        timeZone: TimeZone,
     ) = withContext(ioDispatcher) {
-        recurringExpenseDao.clearEndDateIfOverdue(expenseId, nowEpoch)
+        recurringExpenseDao.clearEndDateIfOverdue(
+            id = expenseId,
+            endDateCutoff = DateTimeCalculator.getEndDateCutoff(now, timeZone).toEpochMilliseconds(),
+            now = now.toEpochMilliseconds(),
+        )
     }
 
-    override suspend fun autoArchiveExpired(nowEpoch: Long): List<AutoArchiveCandidate> =
+    override suspend fun autoArchiveExpired(
+        now: Instant,
+        timeZone: TimeZone,
+    ): List<AutoArchiveCandidate> =
         withContext(ioDispatcher) {
-            val candidates = recurringExpenseDao.getExpensesToAutoArchive(nowEpoch)
-            candidates.forEach { candidate ->
-                recurringExpenseDao.autoArchive(candidate.id, nowEpoch)
+            val cutoff = DateTimeCalculator.getEndDateCutoff(now, timeZone).toEpochMilliseconds()
+            var candidates = emptyList<AutoArchiveCandidate>()
+            // Two checks at the same time must not both report the same expense.
+            recurringExpenseDao.runInTransaction {
+                candidates = recurringExpenseDao.getExpensesToAutoArchive(cutoff)
+                candidates.forEach { candidate ->
+                    recurringExpenseDao.autoArchive(candidate.id, now.toEpochMilliseconds())
+                }
             }
-            candidates.filter { !it.name.isNullOrBlank() }
+            candidates
         }
 
     override suspend fun insert(tag: Tag) {

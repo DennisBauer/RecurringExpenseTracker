@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.model.notification
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -71,18 +72,20 @@ internal class NotificationLoopReceiver : AlarmLoopReceiver() {
                 // Re-arm first so a failure further down cannot break the daily loop
                 val notificationsEnabled = scheduleNextLoop(context)
 
-                val autoArchivedCandidates =
-                    expenseRepository.autoArchiveExpired(Clock.System.now().toEpochMilliseconds())
-                autoArchivedCandidates.forEach { candidate ->
-                    showNotification(
-                        NotificationData(
-                            id = -candidate.id - 1,
-                            title = getString(Res.string.notification_auto_archived_title),
-                            description = candidate.name.orEmpty(),
-                            channel = SharedNotificationChannel.ExpenseReminder,
-                            startRoute = HomePane(showArchived = true),
-                        ),
-                    )
+                // While the app is open it archives them itself, see ExpenseAutoArchiver
+                if (action != ACTION_START_ALARM_LOOPER && !isAppInForeground()) {
+                    val autoArchivedCandidates = expenseRepository.autoArchiveExpired(Clock.System.now())
+                    autoArchivedCandidates.filterNot { it.name.isNullOrBlank() }.forEach { candidate ->
+                        showNotification(
+                            NotificationData(
+                                id = -candidate.id - 1,
+                                title = getString(Res.string.notification_auto_archived_title),
+                                description = candidate.name.orEmpty(),
+                                channel = SharedNotificationChannel.ExpenseReminder,
+                                startRoute = HomePane(showArchived = true),
+                            ),
+                        )
+                    }
                 }
 
                 if (notificationsEnabled && action != Intent.ACTION_BOOT_COMPLETED) {
@@ -95,6 +98,16 @@ internal class NotificationLoopReceiver : AlarmLoopReceiver() {
                 coroutineScope.cancel()
             }
         }
+    }
+
+    /**
+     * Also true while the app is being opened. Newer Android versions can send
+     * [Intent.ACTION_BOOT_COMPLETED] at that moment, not only after a reboot.
+     */
+    private fun isAppInForeground(): Boolean {
+        val processInfo = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(processInfo)
+        return processInfo.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     /**
