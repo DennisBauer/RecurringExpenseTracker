@@ -6,6 +6,8 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -16,7 +18,7 @@ class FakeExpenseRepository : IExpenseRepository {
     private val tags = mutableMapOf<Int, Tag>()
     private val tagsFlow = MutableStateFlow<List<Tag>>(emptyList())
 
-    private val paymentRecords = mutableMapOf<Int, MutableSet<Long>>()
+    override val paymentRecords = MutableStateFlow<Map<Int, Set<Long>>>(emptyMap())
 
     private val archivedExpensesFlow = MutableStateFlow<List<RecurringExpenseData>>(emptyList())
 
@@ -31,6 +33,11 @@ class FakeExpenseRepository : IExpenseRepository {
     override val allTags: Flow<List<Tag>>
         get() = tagsFlow
 
+    override fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?> =
+        combine(expensesFlow, archivedExpensesFlow) { active, archived ->
+            (active + archived).firstOrNull { it.id == id }
+        }
+
     private fun refreshArchivedFlow() {
         archivedExpensesFlow.value = expenses.values.filter { it.archivedDate != null }
     }
@@ -43,14 +50,22 @@ class FakeExpenseRepository : IExpenseRepository {
         return expenses[id]
     }
 
-    override suspend fun insert(recurringExpense: RecurringExpenseData) {
+    override suspend fun insert(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {
         expenses[recurringExpense.id] = recurringExpense
+        paidPaymentDates.forEach { markAsPaid(recurringExpense.id, it) }
         refreshActiveFlow()
         refreshArchivedFlow()
     }
 
-    override suspend fun update(recurringExpense: RecurringExpenseData) {
+    override suspend fun update(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {
         expenses[recurringExpense.id] = recurringExpense
+        paidPaymentDates.forEach { markAsPaid(recurringExpense.id, it) }
         refreshActiveFlow()
         refreshArchivedFlow()
     }
@@ -140,18 +155,18 @@ class FakeExpenseRepository : IExpenseRepository {
         expenseId: Int,
         paymentDateEpoch: Long,
     ) {
-        paymentRecords.getOrPut(expenseId) { mutableSetOf() }.add(paymentDateEpoch)
+        paymentRecords.update { it + (expenseId to it[expenseId].orEmpty() + paymentDateEpoch) }
     }
 
     override suspend fun markAsUnpaid(
         expenseId: Int,
         paymentDateEpoch: Long,
     ) {
-        paymentRecords[expenseId]?.remove(paymentDateEpoch)
+        paymentRecords.update { it + (expenseId to it[expenseId].orEmpty() - paymentDateEpoch) }
     }
 
     override suspend fun getPaymentRecordsForExpense(expenseId: Int): List<Long> {
-        return paymentRecords[expenseId]?.toList() ?: emptyList()
+        return paymentRecords.value[expenseId].orEmpty().toList()
     }
 
     fun clearExpenses() {

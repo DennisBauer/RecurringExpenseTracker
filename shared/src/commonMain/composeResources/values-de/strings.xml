@@ -281,4 +281,28 @@
     <string name="sync_copy_turns_off">Die Synchronisierung ist gerade pausiert. Durch das Wiederherstellen wird sie auf diesem Gerät ausgeschaltet.</string>
     <string name="sync_copy_restored">Sicherheitskopie wiederhergestellt</string>
     <string name="sync_copy_not_restored">Die Sicherheitskopie konnte nicht wiederhergestellt werden</string>
+
+    <!-- Expense details -->
+    <string name="details_paid_so_far">Bisher bezahlt</string>
+    <string name="details_payment_count">Zahlungen: %1$d</string>
+    <string name="details_paying_since">Seit</string>
+    <string name="details_first_payment_on">Erste Zahlung</string>
+    <string name="details_current_price_hint">Zum aktuellen Preis</string>
+    <string name="details_next_payment">Nächste Zahlung</string>
+    <string name="details_no_next_payment">Keine weiteren Zahlungen</string>
+    <string name="details_archived_on">Archiviert am %1$s</string>
+    <string name="details_open_payments">Noch offene frühere Zahlungen: %1$d</string>
+    <string name="details_share">%1$s deiner monatlichen Ausgaben</string>
+    <string name="details_end_date">Enddatum</string>
+    <string name="details_remaining">Verbleibende Zahlungen: %1$d (%2$s)</string>
+    <string name="details_days_left">Noch %1$d Tage</string>
+    <string name="details_manual_confirmation">Manuelle Bestätigung</string>
+    <string name="details_reminders">Erinnerungen</string>
+    <string name="details_payments">Zahlungen</string>
+    <string name="details_no_first_payment">Gib ein Datum für die erste Zahlung an, um zu sehen, wie viel du bisher bezahlt hast und wann die nächste Zahlung fällig ist.</string>
+    <string name="expense_more_options">Weitere Optionen</string>
+    <string name="expense_duplicate">Duplizieren</string>
+    <string name="edit_expense_earlier_payments_title">Frühere Zahlungen</string>
+    <string name="edit_expense_earlier_payments_text">Hast du die Zahlungen vor heute bereits bezahlt? Zahlungen ohne Bestätigung: %1$d</string>
+    <string name="edit_expense_earlier_payments_leave_open">Offen lassen</string>
 </resources>

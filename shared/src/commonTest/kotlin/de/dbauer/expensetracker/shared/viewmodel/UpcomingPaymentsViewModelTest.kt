@@ -14,8 +14,11 @@ import de.dbauer.expensetracker.shared.model.database.toRecurringExpenseData
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.toCurrencyString
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -35,7 +38,7 @@ class UpcomingPaymentsViewModelTest {
         object : IExpenseRepository {
             var expenses: Flow<List<RecurringExpenseData>> = emptyFlow()
             var tags: Flow<List<Tag>> = emptyFlow()
-            val paymentRecords = mutableMapOf<Int, MutableSet<Long>>()
+            override val paymentRecords = MutableStateFlow<Map<Int, Set<Long>>>(emptyMap())
 
             override val allRecurringExpenses: Flow<List<RecurringExpenseData>>
                 get() = expenses
@@ -48,13 +51,22 @@ class UpcomingPaymentsViewModelTest {
             override val allTags: Flow<List<Tag>>
                 get() = tags
 
+            override fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?> =
+                expenses.map { expenses -> expenses.find { it.id == id } }
+
             override suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData? {
                 return expenses.first().find { it.id == id }
             }
 
-            override suspend fun insert(recurringExpense: RecurringExpenseData) {}
+            override suspend fun insert(
+                recurringExpense: RecurringExpenseData,
+                paidPaymentDates: List<Long>,
+            ) {}
 
-            override suspend fun update(recurringExpense: RecurringExpenseData) {}
+            override suspend fun update(
+                recurringExpense: RecurringExpenseData,
+                paidPaymentDates: List<Long>,
+            ) {}
 
             override suspend fun updateNotificationState(
                 expenseId: Int,
@@ -91,18 +103,18 @@ class UpcomingPaymentsViewModelTest {
                 expenseId: Int,
                 paymentDateEpoch: Long,
             ) {
-                paymentRecords.getOrPut(expenseId) { mutableSetOf() }.add(paymentDateEpoch)
+                paymentRecords.update { it + (expenseId to it[expenseId].orEmpty() + paymentDateEpoch) }
             }
 
             override suspend fun markAsUnpaid(
                 expenseId: Int,
                 paymentDateEpoch: Long,
             ) {
-                paymentRecords[expenseId]?.remove(paymentDateEpoch)
+                paymentRecords.update { it + (expenseId to it[expenseId].orEmpty() - paymentDateEpoch) }
             }
 
             override suspend fun getPaymentRecordsForExpense(expenseId: Int): List<Long> {
-                return paymentRecords[expenseId]?.toList() ?: emptyList()
+                return paymentRecords.value[expenseId].orEmpty().toList()
             }
         }
 
@@ -110,7 +122,7 @@ class UpcomingPaymentsViewModelTest {
 
     @BeforeTest
     fun setup() {
-        expenseRepository.paymentRecords.clear()
+        expenseRepository.paymentRecords.value = emptyMap()
         viewModel =
             UpcomingPaymentsViewModel(
                 expenseRepository,

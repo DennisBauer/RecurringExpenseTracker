@@ -287,4 +287,28 @@
     <string name="sync_copy_turns_off">Syncing is paused right now. Restoring turns it off on this device.</string>
     <string name="sync_copy_restored">Safety copy restored</string>
     <string name="sync_copy_not_restored">The safety copy could not be restored</string>
+
+    <!-- Expense details -->
+    <string name="details_paid_so_far">Paid so far</string>
+    <string name="details_payment_count">Payments: %1$d</string>
+    <string name="details_paying_since">Since</string>
+    <string name="details_first_payment_on">First payment</string>
+    <string name="details_current_price_hint">At the current price</string>
+    <string name="details_next_payment">Next payment</string>
+    <string name="details_no_next_payment">No more payments</string>
+    <string name="details_archived_on">Archived on %1$s</string>
+    <string name="details_open_payments">Earlier payments still open: %1$d</string>
+    <string name="details_share">%1$s of your monthly expenses</string>
+    <string name="details_end_date">End date</string>
+    <string name="details_remaining">Payments left: %1$d (%2$s)</string>
+    <string name="details_days_left">%1$d days left</string>
+    <string name="details_manual_confirmation">Manual confirmation</string>
+    <string name="details_reminders">Reminders</string>
+    <string name="details_payments">Payments</string>
+    <string name="details_no_first_payment">Add a first payment date to see how much you paid so far and when the next payment is due.</string>
+    <string name="expense_more_options">More options</string>
+    <string name="expense_duplicate">Duplicate</string>
+    <string name="edit_expense_earlier_payments_title">Earlier payments</string>
+    <string name="edit_expense_earlier_payments_text">Did you already pay the payments before today? Payments without a confirmation: %1$d</string>
+    <string name="edit_expense_earlier_payments_leave_open">Leave open</string>
 </resources>

@@ -37,7 +37,14 @@ object SettingsPaneDefaultCurrency
 object SettingsPaneSync
 
 @Serializable
-class EditExpensePane(val expenseId: Int? = null)
+data class ExpenseDetailsPane(val expenseId: Int)
+
+/** @property duplicateFromId the expense a new one is prefilled with, if [expenseId] is null */
+@Serializable
+class EditExpensePane(
+    val expenseId: Int? = null,
+    val duplicateFromId: Int? = null,
+)
 
 @Serializable
 object TagsPane

@@ -12,7 +12,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.time.Instant
 
-actual fun Float.toCurrencyString(currencyCode: String): String {
+actual fun Double.toCurrencyString(currencyCode: String): String {
     val currencyInstance = NumberFormat.getCurrencyInstance()
     if (currencyCode.isNotEmpty()) {
         try {

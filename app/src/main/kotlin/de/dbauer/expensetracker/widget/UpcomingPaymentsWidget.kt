@@ -20,6 +20,7 @@ import androidx.glance.LocalContext
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.components.Scaffold
 import androidx.glance.appwidget.components.TitleBar
 import androidx.glance.appwidget.lazy.GridCells
@@ -43,6 +44,7 @@ import de.dbauer.expensetracker.R
 import de.dbauer.expensetracker.shared.asString
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.data.UpcomingPane
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.ui.theme.ExpenseTrackerWidgetTheme
@@ -176,8 +178,18 @@ private fun Content(
                 modifier = GlanceModifier.fillMaxSize(),
             ) {
                 items(items = items, itemId = { it.id.toLong() }) { item ->
+                    val openExpense =
+                        MainActivity.newInstance(
+                            context = LocalContext.current,
+                            startRoute = UpcomingPane,
+                            openExpenseId = item.id,
+                        )
                     Column(
-                        modifier = GlanceModifier.padding(8.dp),
+                        modifier =
+                            GlanceModifier
+                                .fillMaxWidth()
+                                .clickable(actionStartActivity(openExpense))
+                                .padding(8.dp),
                         verticalAlignment = Alignment.Vertical.CenterVertically,
                     ) {
                         Text(

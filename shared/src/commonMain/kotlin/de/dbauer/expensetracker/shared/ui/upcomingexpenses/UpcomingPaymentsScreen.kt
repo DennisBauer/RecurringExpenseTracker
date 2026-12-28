@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -45,10 +44,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import de.dbauer.expensetracker.shared.data.CurrencyValue
-import de.dbauer.expensetracker.shared.data.EditExpensePane
+import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.toLocaleString
+import de.dbauer.expensetracker.shared.ui.elements.ExpenseCard
+import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagColorsList
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagList
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -63,12 +64,6 @@ import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_unpai
 import recurringexpensetracker.shared.generated.resources.upcoming_paid_section
 import recurringexpensetracker.shared.generated.resources.upcoming_placeholder_title
 import recurringexpensetracker.shared.generated.resources.upcoming_section_upcoming
-import recurringexpensetracker.shared.generated.resources.upcoming_time_overdue_days
-import recurringexpensetracker.shared.generated.resources.upcoming_time_overdue_today
-import recurringexpensetracker.shared.generated.resources.upcoming_time_past_days
-import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_days
-import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_today
-import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_tomorrow
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -77,6 +72,8 @@ import kotlin.uuid.Uuid
 fun UpcomingPaymentsScreen(
     isGridMode: Boolean,
     navController: NavController,
+    onExpenseLongClick: (expenseId: Int) -> Unit,
+    updateWidget: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     upcomingPaymentsViewModel: UpcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>(),
@@ -94,14 +91,15 @@ fun UpcomingPaymentsScreen(
             upcomingStartIndex = upcomingPaymentsViewModel.upcomingStartIndex,
             onClickItem = { expenseId ->
                 upcomingPaymentsViewModel.onExpenseWithIdClicked(expenseId) {
-                    navController.navigate(EditExpensePane(expenseId))
+                    navController.navigate(ExpenseDetailsPane(expenseId))
                 }
             },
+            onLongClickItem = onExpenseLongClick,
             onMarkAsPaid = { expenseId, paymentDateEpoch ->
-                upcomingPaymentsViewModel.markAsPaid(expenseId, paymentDateEpoch)
+                upcomingPaymentsViewModel.markAsPaid(expenseId, paymentDateEpoch, updateWidget)
             },
             onMarkAsUnpaid = { expenseId, paymentDateEpoch ->
-                upcomingPaymentsViewModel.markAsUnpaid(expenseId, paymentDateEpoch)
+                upcomingPaymentsViewModel.markAsUnpaid(expenseId, paymentDateEpoch, updateWidget)
             },
             isGridMode = isGridMode,
             modifier = modifier,
@@ -122,6 +120,7 @@ private fun UpcomingPaymentsOverview(
     upcomingPaymentsData: List<UpcomingPayment>,
     upcomingStartIndex: Int,
     onClickItem: (Int) -> Unit,
+    onLongClickItem: (Int) -> Unit,
     onMarkAsPaid: (Int, Long) -> Unit,
     onMarkAsUnpaid: (Int, Long) -> Unit,
     isGridMode: Boolean,
@@ -214,6 +213,7 @@ private fun UpcomingPaymentsOverview(
                                 onClick = {
                                     onClickItem(entry.payment.id)
                                 },
+                                onLongClick = { onLongClickItem(entry.payment.id) },
                                 onMarkAsPaid = {
                                     onMarkAsPaid(entry.payment.id, entry.payment.paymentDateEpoch)
                                 },
@@ -227,6 +227,7 @@ private fun UpcomingPaymentsOverview(
                                 onClick = {
                                     onClickItem(entry.payment.id)
                                 },
+                                onLongClick = { onLongClickItem(entry.payment.id) },
                                 onMarkAsPaid = {
                                     onMarkAsPaid(entry.payment.id, entry.payment.paymentDateEpoch)
                                 },
@@ -249,50 +250,6 @@ private fun UpcomingPaymentsOverview(
             }
         }
     }
-}
-
-@Composable
-private fun getUpcomingPaymentTimeString(upcomingPaymentData: UpcomingPaymentData): String {
-    val inDaysString =
-        when {
-            upcomingPaymentData.isPaid -> {
-                stringResource(Res.string.upcoming_paid_section)
-            }
-
-            upcomingPaymentData.nextPaymentRemainingDays < 0 && !upcomingPaymentData.requiresConfirmation -> {
-                stringResource(
-                    Res.string.upcoming_time_past_days,
-                    -upcomingPaymentData.nextPaymentRemainingDays,
-                )
-            }
-
-            upcomingPaymentData.nextPaymentRemainingDays < 0 -> {
-                stringResource(
-                    Res.string.upcoming_time_overdue_days,
-                    -upcomingPaymentData.nextPaymentRemainingDays,
-                )
-            }
-
-            upcomingPaymentData.nextPaymentRemainingDays == 0 -> {
-                if (upcomingPaymentData.requiresConfirmation) {
-                    stringResource(Res.string.upcoming_time_overdue_today)
-                } else {
-                    stringResource(Res.string.upcoming_time_remaining_today)
-                }
-            }
-
-            upcomingPaymentData.nextPaymentRemainingDays == 1 -> {
-                stringResource(Res.string.upcoming_time_remaining_tomorrow)
-            }
-
-            else -> {
-                stringResource(
-                    Res.string.upcoming_time_remaining_days,
-                    upcomingPaymentData.nextPaymentRemainingDays,
-                )
-            }
-        }
-    return inDaysString
 }
 
 @Composable
@@ -413,11 +370,17 @@ private fun UpcomingPaymentsSummary(
 private fun GridUpcomingPayment(
     upcomingPaymentData: UpcomingPaymentData,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onMarkAsPaid: () -> Unit,
     onMarkAsUnpaid: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val inDaysString = getUpcomingPaymentTimeString(upcomingPaymentData)
+    val inDaysString =
+        paymentTimeString(
+            remainingDays = upcomingPaymentData.nextPaymentRemainingDays,
+            requiresConfirmation = upcomingPaymentData.requiresConfirmation,
+            isPaid = upcomingPaymentData.isPaid,
+        )
     val cardColors =
         if (upcomingPaymentData.isOverdue) {
             CardDefaults.cardColors(
@@ -426,8 +389,9 @@ private fun GridUpcomingPayment(
         } else {
             CardDefaults.cardColors()
         }
-    Card(
+    ExpenseCard(
         onClick = onClick,
+        onLongClick = onLongClick,
         colors = cardColors,
         modifier =
             modifier.then(
@@ -527,11 +491,17 @@ private fun GridUpcomingPayment(
 private fun UpcomingPaymentItem(
     upcomingPaymentData: UpcomingPaymentData,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onMarkAsPaid: () -> Unit,
     onMarkAsUnpaid: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val inDaysString = getUpcomingPaymentTimeString(upcomingPaymentData)
+    val inDaysString =
+        paymentTimeString(
+            remainingDays = upcomingPaymentData.nextPaymentRemainingDays,
+            requiresConfirmation = upcomingPaymentData.requiresConfirmation,
+            isPaid = upcomingPaymentData.isPaid,
+        )
     val cardColors =
         if (upcomingPaymentData.isOverdue) {
             CardDefaults.cardColors(
@@ -540,8 +510,9 @@ private fun UpcomingPaymentItem(
         } else {
             CardDefaults.cardColors()
         }
-    Card(
+    ExpenseCard(
         onClick = onClick,
+        onLongClick = onLongClick,
         colors = cardColors,
         modifier =
             modifier.then(
@@ -756,6 +727,7 @@ private fun UpcomingPaymentsOverviewPreview() {
                         ),
                     ),
                 onClickItem = {},
+                onLongClickItem = {},
                 onMarkAsPaid = { _, _ -> },
                 onMarkAsUnpaid = { _, _ -> },
                 contentPadding = PaddingValues(8.dp),

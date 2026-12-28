@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker.shared.ui
 
-import Constants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,10 +29,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import de.dbauer.expensetracker.shared.data.EditExpensePane
+import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.toCurrencyString
+import de.dbauer.expensetracker.shared.ui.elements.ExpenseCard
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagColorsList
 import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagList
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -51,6 +50,7 @@ import recurringexpensetracker.shared.generated.resources.summary_missing_exchan
 fun RecurringExpenseOverview(
     isGridMode: Boolean,
     navController: NavController,
+    onExpenseLongClick: (expenseId: Int) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomSafeArea: Dp = 0.dp,
@@ -94,15 +94,17 @@ fun RecurringExpenseOverview(
                 GridRecurringExpense(
                     recurringExpenseData = recurringExpenseData,
                     onClick = {
-                        navController.navigate(EditExpensePane(recurringExpenseData.id))
+                        navController.navigate(ExpenseDetailsPane(recurringExpenseData.id))
                     },
+                    onLongClick = { onExpenseLongClick(recurringExpenseData.id) },
                 )
             } else {
                 RecurringExpense(
                     recurringExpenseData = recurringExpenseData,
                     onClick = {
-                        navController.navigate(EditExpensePane(recurringExpenseData.id))
+                        navController.navigate(ExpenseDetailsPane(recurringExpenseData.id))
                     },
+                    onLongClick = { onExpenseLongClick(recurringExpenseData.id) },
                 )
             }
         }
@@ -190,10 +192,12 @@ private fun RecurringExpenseSummary(
 private fun GridRecurringExpense(
     recurringExpenseData: RecurringExpenseData,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    ExpenseCard(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier,
     ) {
         Column(
@@ -258,10 +262,12 @@ private fun GridRecurringExpense(
 private fun RecurringExpense(
     recurringExpenseData: RecurringExpenseData,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    ExpenseCard(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier,
     ) {
         Row(
@@ -339,6 +345,7 @@ private fun RecurringExpenseOverviewPreview(
             RecurringExpenseOverview(
                 isGridMode = isGridMode,
                 navController = rememberNavController(),
+                onExpenseLongClick = {},
             )
         }
     }

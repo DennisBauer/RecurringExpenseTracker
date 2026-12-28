@@ -26,14 +26,14 @@ internal expect fun browserRegion(): String?
 /** Decimal separator followed by the group separator (if any) of the browser locale. */
 internal expect fun localeNumberSeparators(): String
 
-actual fun Float.toCurrencyString(currencyCode: String): String {
+actual fun Double.toCurrencyString(currencyCode: String): String {
     // An empty code means "no default currency chosen"; like desktop, use the system currency.
     val code = currencyCode.ifEmpty { getSystemCurrencyCode() }
     return try {
-        formatAsCurrency(toDouble(), code)
+        formatAsCurrency(this, code)
     } catch (_: Throwable) {
         // Unknown currency code, mirror the desktop fallback.
-        "${toLocalString()} $code"
+        "${formatAsDecimal(this)} $code"
     }
 }
 

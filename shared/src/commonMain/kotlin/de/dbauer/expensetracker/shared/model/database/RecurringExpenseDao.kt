@@ -31,6 +31,10 @@ interface RecurringExpenseDao {
     @Query("SELECT * FROM recurring_expenses WHERE id = :id")
     suspend fun getExpenseById(id: Int): RecurringExpenseWithTagsEntry?
 
+    @Transaction
+    @Query("SELECT * FROM recurring_expenses WHERE id = :id")
+    fun observeExpenseById(id: Int): Flow<RecurringExpenseWithTagsEntry?>
+
     /** Newer than the version it replaces even if the clock of this device is behind. */
     @Query(
         "UPDATE recurring_expenses SET archivedDate = :archivedDate, " +

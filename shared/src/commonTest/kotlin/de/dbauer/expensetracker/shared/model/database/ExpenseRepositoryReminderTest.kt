@@ -50,6 +50,8 @@ class ExpenseRepositoryReminderTest {
             )
         }
 
+        override fun observeExpenseById(id: Int): Flow<RecurringExpenseWithTagsEntry?> = flowOf(expenses[id])
+
         override suspend fun setArchivedDate(
             id: Int,
             archivedDate: Long?,
@@ -262,7 +264,8 @@ class ExpenseRepositoryReminderTest {
         override fun observeActiveAndArchivedExpenses(): Flow<List<RecurringExpenseWithTagsEntry>> =
             error("Not needed")
 
-        override fun observePaymentRecords(): Flow<List<PaymentRecordEntry>> = error("Not needed")
+        override fun observePaymentRecords(): Flow<List<PaymentRecordEntry>> =
+            flowOf(paymentRecords.values.flatten())
 
         override fun observeDeletions(): Flow<List<DeletionEntry>> = error("Not needed")
 

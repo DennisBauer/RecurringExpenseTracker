@@ -2,6 +2,7 @@ package de.dbauer.expensetracker.shared.di
 
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.ExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.ExpenseActions
 import de.dbauer.expensetracker.shared.model.ExpenseAutoArchiver
 import de.dbauer.expensetracker.shared.model.FakeExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
@@ -29,6 +30,7 @@ import de.dbauer.expensetracker.shared.ui.whatsnew.IWhatsNew
 import de.dbauer.expensetracker.shared.ui.whatsnew.WhatsNew
 import de.dbauer.expensetracker.shared.viewmodel.BackupViewModel
 import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
+import de.dbauer.expensetracker.shared.viewmodel.ExpenseDetailsViewModel
 import de.dbauer.expensetracker.shared.viewmodel.MainNavigationViewModel
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
@@ -52,8 +54,11 @@ val sharedModule =
         }.bind<RecurringExpenseDao>()
         viewModelOf(::RecurringExpenseViewModel)
         viewModelOf(::UpcomingPaymentsViewModel)
-        viewModel { (expenseId: Int?) ->
-            EditRecurringExpenseViewModel(expenseId, get(), get(), get())
+        viewModel { (expenseId: Int?, duplicateFromId: Int?) ->
+            EditRecurringExpenseViewModel(expenseId, get(), get(), get(), duplicateFromId)
+        }
+        viewModel { (expenseId: Int) ->
+            ExpenseDetailsViewModel(expenseId, get(), get(), get())
         }
         singleOf(::CurrencyProvider)
         viewModelOf(::SettingsViewModel)
@@ -67,6 +72,7 @@ val sharedModule =
         single<ISyncService> { SyncService(get(), get(), get(), getOrNull<SyncFileResolver>()) }
         single { SyncCoordinator(get()) }
         single { ExpenseAutoArchiver(get()) }
+        single { ExpenseActions(get()) }
         single<IBackupService> { BackupService(get(), get(), getOrNull<LegacyBackupReader>()) }
         single<IWhatsNew> { WhatsNew(get()) }
     }
@@ -75,13 +81,17 @@ val previewModule =
     module {
         viewModelOf(::RecurringExpenseViewModel)
         viewModelOf(::SettingsViewModel)
-        viewModel { (expenseId: Int?) ->
-            EditRecurringExpenseViewModel(expenseId, get(), get(), get())
+        viewModel { (expenseId: Int?, duplicateFromId: Int?) ->
+            EditRecurringExpenseViewModel(expenseId, get(), get(), get(), duplicateFromId)
+        }
+        viewModel { (expenseId: Int) ->
+            ExpenseDetailsViewModel(expenseId, get(), get(), get())
         }
         single<IExchangeRateProvider> { FakeExchangeRateProvider() }
         singleOf(::CurrencyProvider)
         single<IExpenseRepository> { FakePreviewExpenseRepository() }
         single { ExpenseAutoArchiver(get()) }
+        single { ExpenseActions(get()) }
         single<IUserPreferencesRepository> { FakeUserPreferencesRepository() }
         viewModelOf(::MainNavigationViewModel)
         viewModelOf(::TagsScreenViewModel)

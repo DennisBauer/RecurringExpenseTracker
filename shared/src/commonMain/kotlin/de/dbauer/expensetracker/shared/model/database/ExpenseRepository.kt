@@ -37,8 +37,15 @@ class ExpenseRepository(
         }
     override val allTags: Flow<List<Tag>> =
         recurringExpenseDao.getAllTags().map { tags -> tags.toTags() }
+    override val paymentRecords: Flow<Map<Int, Set<Long>>> =
+        recurringExpenseDao.observePaymentRecords().map { records ->
+            records.groupBy({ it.expenseId }, { it.paymentDate }).mapValues { it.value.toSet() }
+        }
 
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
+
+    override fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?> =
+        recurringExpenseDao.observeExpenseById(id).map { it?.toRecurringExpenseData(getDefaultCurrencyCode()) }
 
     override suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData? =
         withContext(ioDispatcher) {
@@ -47,12 +54,17 @@ class ExpenseRepository(
                 ?.toRecurringExpenseData(getDefaultCurrencyCode())
         }
 
-    override suspend fun insert(recurringExpense: RecurringExpenseData) =
-        withContext(ioDispatcher) {
-            recurringExpenseDao.runInTransaction { insertInTransaction(recurringExpense) }
-        }
+    override suspend fun insert(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) = withContext(ioDispatcher) {
+        recurringExpenseDao.runInTransaction { insertInTransaction(recurringExpense, paidPaymentDates) }
+    }
 
-    private suspend fun insertInTransaction(recurringExpense: RecurringExpenseData) {
+    private suspend fun insertInTransaction(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {
         val expenseId =
             recurringExpenseDao.insert(
                 recurringExpense.toEntryRecurringExpense(
@@ -67,42 +79,48 @@ class ExpenseRepository(
         recurringExpense.reminders.forEach { reminder ->
             recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId.toInt()))
         }
+        markAsPaidInTransaction(expenseId.toInt(), paidPaymentDates)
     }
 
-    override suspend fun update(recurringExpense: RecurringExpenseData) =
-        withContext(ioDispatcher) {
-            recurringExpenseDao.runInTransaction {
-                val current = recurringExpenseDao.getExpenseById(recurringExpense.id)
-                if (current == null) {
-                    // Another device deleted it while it was edited here. The edit is newer.
-                    insertInTransaction(
-                        recurringExpense.copy(reminders = recurringExpense.reminders.map { it.copy(id = 0) }),
-                    )
-                    return@runInTransaction
-                }
-                recurringExpenseDao.update(
-                    recurringExpense.toEntryRecurringExpense(
+    override suspend fun update(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) = withContext(ioDispatcher) {
+        recurringExpenseDao.runInTransaction {
+            val current = recurringExpenseDao.getExpenseById(recurringExpense.id)
+            if (current == null) {
+                // Another device deleted it while it was edited here. The edit is newer.
+                insertInTransaction(
+                    recurringExpense.copy(reminders = recurringExpense.reminders.map { it.copy(id = 0) }),
+                    paidPaymentDates,
+                )
+                return@runInTransaction
+            }
+            recurringExpenseDao.update(
+                recurringExpense
+                    .toEntryRecurringExpense(
                         defaultCurrencyCode = getDefaultCurrencyCode(),
                         uuid = current.expense.uuid,
                         modifiedAt = nowOrAfter(current.expense.modifiedAt),
-                    ),
-                )
+                    ).copy(archivedDate = current.expense.archivedDate),
+            )
 
-                val currentTagIds = current.tags.map { it.id }.toSet()
-                val newTagIds = recurringExpense.tags.map { it.id }.toSet()
+            val currentTagIds = current.tags.map { it.id }.toSet()
+            val newTagIds = recurringExpense.tags.map { it.id }.toSet()
 
-                // Tags to add
-                recurringExpense.tags.filterNot { it.id in currentTagIds }.forEach { newTag ->
-                    recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(recurringExpense.id, newTag.id))
-                }
-                // Tags to remove
-                current.tags.filterNot { it.id in newTagIds }.forEach { oldTag ->
-                    recurringExpenseDao.delete(ExpenseTagCrossRefEntry(recurringExpense.id, oldTag.id))
-                }
-
-                replaceReminders(recurringExpense.id, recurringExpense.reminders)
+            // Tags to add
+            recurringExpense.tags.filterNot { it.id in currentTagIds }.forEach { newTag ->
+                recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(recurringExpense.id, newTag.id))
             }
+            // Tags to remove
+            current.tags.filterNot { it.id in newTagIds }.forEach { oldTag ->
+                recurringExpenseDao.delete(ExpenseTagCrossRefEntry(recurringExpense.id, oldTag.id))
+            }
+
+            replaceReminders(recurringExpense.id, recurringExpense.reminders)
+            markAsPaidInTransaction(recurringExpense.id, paidPaymentDates)
         }
+    }
 
     override suspend fun updateNotificationState(
         expenseId: Int,
@@ -262,27 +280,36 @@ class ExpenseRepository(
         expenseId: Int,
         paymentDateEpoch: Long,
     ) = withContext(ioDispatcher) {
-        recurringExpenseDao.runInTransaction {
-            val existing = recurringExpenseDao.getPaymentRecord(expenseId, paymentDateEpoch)
-            if (existing == null) {
-                // Not a change of the expense: syncing compares paid marks on their own, so that marking
-                // a payment as paid never overrides an edit made on another device.
-                // A sync may have removed the expense.
-                val uuid = recurringExpenseDao.getExpenseUuid(expenseId) ?: return@runInTransaction
-                val key = paymentDeletionKey(uuid, paymentDateEpoch)
-                val deletion =
-                    recurringExpenseDao.getDeletions().firstOrNull {
-                        it.kind == DeletionKind.PAYMENT && it.entryKey == key
-                    }
-                recurringExpenseDao.insertPaymentRecord(
-                    PaymentRecordEntry(
-                        expenseId = expenseId,
-                        paymentDate = paymentDateEpoch,
-                        markedAt = nowOrAfter(deletion?.deletedAt ?: 0),
-                    ),
-                )
-                deletion?.let { recurringExpenseDao.deleteDeletion(it.kind, it.entryKey) }
-            }
+        recurringExpenseDao.runInTransaction { markAsPaidInTransaction(expenseId, listOf(paymentDateEpoch)) }
+    }
+
+    /**
+     * Not a change of the expense: syncing compares paid marks on their own, so that marking a payment
+     * as paid never overrides an edit made on another device.
+     */
+    private suspend fun markAsPaidInTransaction(
+        expenseId: Int,
+        paymentDates: List<Long>,
+    ) {
+        if (paymentDates.isEmpty()) return
+        // A sync may have removed the expense.
+        val uuid = recurringExpenseDao.getExpenseUuid(expenseId) ?: return
+        val alreadyPaid = recurringExpenseDao.getPaymentRecordsForExpense(expenseId).map { it.paymentDate }.toSet()
+        val deletions =
+            recurringExpenseDao
+                .getDeletions()
+                .filter { it.kind == DeletionKind.PAYMENT }
+                .associateBy { it.entryKey }
+        paymentDates.distinct().filterNot { it in alreadyPaid }.forEach { paymentDate ->
+            val deletion = deletions[paymentDeletionKey(uuid, paymentDate)]
+            recurringExpenseDao.insertPaymentRecord(
+                PaymentRecordEntry(
+                    expenseId = expenseId,
+                    paymentDate = paymentDate,
+                    markedAt = nowOrAfter(deletion?.deletedAt ?: 0),
+                ),
+            )
+            deletion?.let { recurringExpenseDao.deleteDeletion(it.kind, it.entryKey) }
         }
     }
 

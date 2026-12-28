@@ -12,9 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,17 +38,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.archive
 import recurringexpensetracker.shared.generated.resources.cancel
-import recurringexpensetracker.shared.generated.resources.delete
 import recurringexpensetracker.shared.generated.resources.discard
 import recurringexpensetracker.shared.generated.resources.edit_expense_button_add
-import recurringexpensetracker.shared.generated.resources.edit_expense_delete_dialog_text
+import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_leave_open
+import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_text
+import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_title
 import recurringexpensetracker.shared.generated.resources.edit_expense_title
 import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_text
 import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_title
 import recurringexpensetracker.shared.generated.resources.save
-import recurringexpensetracker.shared.generated.resources.unarchive
+import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -59,12 +56,11 @@ fun EditRecurringExpenseScreen(
     expenseId: Int?,
     canUseNotifications: Boolean,
     onDismiss: () -> Unit,
-    onArchived: (expenseId: Int) -> Unit,
-    onUnarchived: (expenseId: Int, previousArchivedDateMillis: Long?) -> Unit,
     onEditTagsClick: () -> Unit,
     setTopAppBar: (@Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: EditRecurringExpenseViewModel = koinViewModel { parametersOf(expenseId) },
+    duplicateFromId: Int? = null,
+    viewModel: EditRecurringExpenseViewModel = koinViewModel { parametersOf(expenseId, duplicateFromId) },
 ) {
     val backState =
         rememberNavigationEventState(
@@ -182,27 +178,33 @@ fun EditRecurringExpenseScreen(
             }
         }
     }
-    if (viewModel.showDeleteConfirmDialog) {
+    if (viewModel.openEarlierPayments.isNotEmpty()) {
         AlertDialog(
-            onDismissRequest = viewModel::onDismissDeleteDialog,
+            onDismissRequest = viewModel::onDismissEarlierPaymentsDialog,
+            title = {
+                Text(text = stringResource(Res.string.edit_expense_earlier_payments_title))
+            },
             text = {
-                Text(text = stringResource(Res.string.edit_expense_delete_dialog_text))
+                Text(
+                    text =
+                        stringResource(
+                            Res.string.edit_expense_earlier_payments_text,
+                            viewModel.openEarlierPayments.size,
+                        ),
+                )
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        viewModel.deleteExpense()
-                        onDismiss()
-                    },
+                    onClick = { viewModel.saveWithEarlierPayments(arePaid = true, onSaved = onDismiss) },
                 ) {
-                    Text(text = stringResource(Res.string.delete))
+                    Text(text = stringResource(Res.string.upcoming_mark_as_paid))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = viewModel::onDismissDeleteDialog,
+                    onClick = { viewModel.saveWithEarlierPayments(arePaid = false, onSaved = onDismiss) },
                 ) {
-                    Text(text = stringResource(Res.string.cancel))
+                    Text(text = stringResource(Res.string.edit_expense_earlier_payments_leave_open))
                 }
             },
         )
@@ -238,7 +240,14 @@ fun EditRecurringExpenseScreen(
         TopAppBar(
             title = {
                 Text(
-                    text = stringResource(Res.string.edit_expense_title),
+                    text =
+                        stringResource(
+                            if (viewModel.isNewExpense) {
+                                Res.string.edit_expense_button_add
+                            } else {
+                                Res.string.edit_expense_title
+                            },
+                        ),
                 )
             },
             navigationIcon = {
@@ -257,38 +266,6 @@ fun EditRecurringExpenseScreen(
                     )
                 }
             },
-            actions = {
-                if (viewModel.showArchiveButton) {
-                    IconButton(
-                        onClick = { viewModel.onArchiveClick(onArchived) },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Archive,
-                            contentDescription = stringResource(Res.string.archive),
-                        )
-                    }
-                }
-                if (viewModel.showUnarchiveButton) {
-                    IconButton(
-                        onClick = { viewModel.onUnarchiveClick(onUnarchived) },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Unarchive,
-                            contentDescription = stringResource(Res.string.unarchive),
-                        )
-                    }
-                }
-                if (viewModel.showDeleteButton) {
-                    IconButton(
-                        onClick = viewModel::onDeleteClick,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = stringResource(Res.string.delete),
-                        )
-                    }
-                }
-            },
         )
     }
 }
@@ -302,8 +279,6 @@ private fun EditRecurringExpensePreview() {
                 expenseId = 0,
                 canUseNotifications = true,
                 onDismiss = {},
-                onArchived = {},
-                onUnarchived = { _, _ -> },
                 onEditTagsClick = {},
                 setTopAppBar = {},
             )

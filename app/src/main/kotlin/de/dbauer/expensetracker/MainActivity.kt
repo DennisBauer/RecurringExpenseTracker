@@ -163,6 +163,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val openExpenseId =
+            intent.getIntExtra(EXTRA_OPEN_EXPENSE_ID, invalidExpenseId).takeIf { it != invalidExpenseId }
+
         // Syncs while the app is visible and once more when it is left.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -265,6 +268,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                             },
                             startRoute = startRoute,
+                            openExpenseId = openExpenseId,
                         )
                     }
                 }
@@ -297,16 +301,23 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "MainActivity"
         private const val FINISH_TASK_WITH_ACTIVITY = 2
         private const val EXTRA_EXPENSE_ID = "intent_expense_id"
+        private const val EXTRA_OPEN_EXPENSE_ID = "intent_open_expense_id"
         private const val EXTRA_START_ROUTE = "intent_start_route"
 
+        /**
+         * @param notificationExpenseId the expense whose notification was opened, to not show it again
+         * @param openExpenseId the expense to show the details of, on top of [startRoute]
+         */
         fun newInstance(
             context: Context,
-            expenseId: Int,
             startRoute: MainNavRoute?,
+            notificationExpenseId: Int? = null,
+            openExpenseId: Int? = null,
         ): Intent {
             return Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_EXPENSE_ID, expenseId)
+                notificationExpenseId?.let { putExtra(EXTRA_EXPENSE_ID, it) }
+                openExpenseId?.let { putExtra(EXTRA_OPEN_EXPENSE_ID, it) }
                 if (startRoute != null) {
                     putExtra(EXTRA_START_ROUTE, Json.encodeToString(startRoute))
                 }
