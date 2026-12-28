@@ -1,5 +1,7 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,7 +18,6 @@ import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
-import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.data.getMonthlyPrice
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
@@ -31,6 +32,7 @@ import de.dbauer.expensetracker.shared.toLocalString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlin.reflect.KProperty
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -49,17 +51,24 @@ class EditRecurringExpenseViewModel(
     private val duplicateFromId: Int? = null,
     private val now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
-    var nameState by mutableStateOf("")
-    val nameInputError = mutableStateOf(false)
-    var descriptionState by mutableStateOf("")
-    var priceState by mutableStateOf("")
+    /** Errors are only shown after trying to save, and disappear as soon as the input is valid. */
+    private var showInputErrors by mutableStateOf(false)
+
+    val nameTextField = TextFieldState()
+    var nameState by nameTextField
+    val nameInputError = derivedStateOf { showInputErrors && !isNameValid(nameState) }
+    val descriptionTextField = TextFieldState()
+    var descriptionState by descriptionTextField
+    val priceTextField = TextFieldState()
+    var priceState by priceTextField
     var selectedCurrencyOption by mutableStateOf(CurrencyOption("", ""))
     var availableCurrencyOptions = mutableStateListOf<CurrencyOption>()
-    val priceInputError = mutableStateOf(false)
+    val priceInputError = derivedStateOf { showInputErrors && !isPriceValid(priceState) }
     var everyXRecurrenceState by mutableStateOf("")
-    val everyXRecurrenceInputError = mutableStateOf(false)
-    var currencyError by mutableStateOf(false)
-        private set
+    val everyXRecurrenceInputError = derivedStateOf { showInputErrors && interval == null }
+    val currencyError by derivedStateOf {
+        showInputErrors && !currencyIsValid(selectedCurrencyOption.currencyName)
+    }
     var selectedRecurrence by mutableStateOf(Recurrence.Monthly)
 
     /** Keeps the custom input open while its values match another preset. */
@@ -93,16 +102,15 @@ class EditRecurringExpenseViewModel(
     var expenseNotificationEnabledGlobally = userPreferencesRepository.upcomingPaymentNotification
     var notifyForExpense by mutableStateOf(true)
 
-    var reminders = mutableStateListOf<ReminderInput>()
+    var reminders = mutableStateListOf<Reminder>()
         private set
 
     var requireManualConfirmation by mutableStateOf(false)
 
     private var nextNewReminderId = -1
-    private var emptyReminderError by mutableStateOf(false)
 
     // Store the last reminder configuration before disabling
-    private var lastRemindersBeforeDisabling = mutableListOf<ReminderInput>()
+    private var lastRemindersBeforeDisabling = mutableListOf<Reminder>()
 
     /** Asks whether these payments were already paid if it isn't empty. */
     var openEarlierPayments by mutableStateOf<List<Long>>(emptyList())
@@ -165,11 +173,7 @@ class EditRecurringExpenseViewModel(
                                     if (isNewExpense) {
                                         createNewReminder(it.daysBeforePayment)
                                     } else {
-                                        ReminderInput(
-                                            it.id,
-                                            it.daysBeforePayment.toString(),
-                                            it.lastNotificationDate,
-                                        )
+                                        it
                                     }
                                 },
                             )
@@ -276,16 +280,6 @@ class EditRecurringExpenseViewModel(
         }
     }
 
-    fun updateReminder(
-        id: Int,
-        daysInput: String,
-    ) {
-        val index = reminders.indexOfFirst { it.id == id }
-        if (index != -1) {
-            reminders[index] = reminders[index].copy(daysInput = daysInput)
-        }
-    }
-
     fun removeReminder(id: Int) {
         val index = reminders.indexOfFirst { it.id == id }
         if (index == -1) return
@@ -294,16 +288,6 @@ class EditRecurringExpenseViewModel(
         if (reminders.isEmpty()) {
             notifyForExpense = false
         }
-    }
-
-    /** Duplicates are invalid right away, empty reminders only after trying to save. */
-    fun isReminderInvalid(id: Int): Boolean {
-        val days = reminders.firstOrNull { it.id == id }?.daysBeforePayment ?: return emptyReminderError
-        return reminders.any { it.id != id && it.daysBeforePayment == days }
-    }
-
-    fun isNewReminderDuplicate(daysBeforePayment: Int): Boolean {
-        return reminders.any { it.daysBeforePayment == daysBeforePayment }
     }
 
     /**
@@ -402,8 +386,8 @@ class EditRecurringExpenseViewModel(
         )
 
     /** Unsaved reminders get a unique negative ID, which is replaced by 0 (auto-generate) when saving. */
-    private fun createNewReminder(daysBeforePayment: Int): ReminderInput {
-        return ReminderInput(id = nextNewReminderId--, daysInput = daysBeforePayment.toString())
+    private fun createNewReminder(daysBeforePayment: Int): Reminder {
+        return Reminder(id = nextNewReminderId--, daysBeforePayment = daysBeforePayment)
     }
 
     private fun createPreview(): ExpensePreview? {
@@ -438,11 +422,12 @@ class EditRecurringExpenseViewModel(
             notifyForExpense = notifyForExpense,
             reminders =
                 reminders
-                    .mapNotNull { reminder ->
-                        reminder.daysBeforePayment?.let { days ->
-                            Reminder(reminder.id.coerceAtLeast(0), days, reminder.lastNotificationDate)
-                        }
-                    }.sortedBy { it.daysBeforePayment },
+                    .map { it.copy(id = it.id.coerceAtLeast(0)) }
+                    // Older versions could save the same day twice. The latest notification is kept, as an
+                    // older one would remind again of the same payment.
+                    .sortedByDescending { it.lastNotificationDate }
+                    .distinctBy { it.daysBeforePayment }
+                    .sortedBy { it.daysBeforePayment },
             requireManualConfirmation = requireManualConfirmation,
             endDate = endDate,
             archivedDate = archivedDate,
@@ -450,37 +435,11 @@ class EditRecurringExpenseViewModel(
     }
 
     private fun verifyUserInput(): Boolean {
-        nameInputError.value = false
-        priceInputError.value = false
-        everyXRecurrenceInputError.value = false
-        currencyError = false
-        emptyReminderError = false
-
-        var everythingCorrect = true
-        if (!isNameValid(nameState)) {
-            nameInputError.value = true
-            everythingCorrect = false
-        }
-        if (!isPriceValid(priceState)) {
-            priceInputError.value = true
-            everythingCorrect = false
-        }
-        if (interval == null) {
-            everyXRecurrenceInputError.value = true
-            everythingCorrect = false
-        }
-        if (!currencyIsValid(selectedCurrencyOption.currencyName)) {
-            currencyError = true
-            everythingCorrect = false
-        }
-        if (reminders.any { it.daysBeforePayment == null }) {
-            emptyReminderError = true
-            everythingCorrect = false
-        }
-        if (reminders.any { isReminderInvalid(it.id) }) {
-            everythingCorrect = false
-        }
-        return everythingCorrect
+        showInputErrors = true
+        return !nameInputError.value &&
+            !priceInputError.value &&
+            !everyXRecurrenceInputError.value &&
+            !currencyError
     }
 
     private fun isNameValid(name: String): Boolean {
@@ -560,3 +519,15 @@ class EditRecurringExpenseViewModel(
         }
     }
 }
+
+/** Allows to use the text of the field like a String property. */
+private operator fun TextFieldState.getValue(
+    thisRef: Any?,
+    property: KProperty<*>,
+): String = text.toString()
+
+private operator fun TextFieldState.setValue(
+    thisRef: Any?,
+    property: KProperty<*>,
+    value: String,
+) = setTextAndPlaceCursorAtEnd(value)

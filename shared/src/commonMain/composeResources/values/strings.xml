@@ -47,7 +47,6 @@
     <string name="edit_expense_recurrence_year_short">Y</string>
     <string name="edit_expense_first_payment">First Payment (optional)</string>
     <string name="edit_expense_first_payment_placeholder">Pick a Date</string>
-    <string name="edit_expense_tags">Add Tags</string>
     <string name="edit_expense_notification_get_notified">Start getting notified about upcoming payments. Just go to the settings and enable notifications.</string>
     <string name="edit_expense_notification_add_reminder">Add</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Add reminder</string>
@@ -56,7 +55,6 @@
     <string name="edit_expense_delete_dialog_text">Do you really want to delete this expense?</string>
     <string name="edit_expense_unsaved_changes_dialog_title">Unsaved Changes</string>
     <string name="edit_expense_unsaved_changes_dialog_text">You have unsaved changes. Do you want to discard them?</string>
-    <string name="edit_expense_require_manual_confirmation">Require manual payment confirmation</string>
     <string name="edit_expense_require_manual_confirmation_description">When enabled, this expense will stay visible as overdue until you manually mark it as paid.</string>
 
     <string name="tags_screen_title">Tags</string>
@@ -200,7 +198,6 @@
     <string name="archive">Archive</string>
     <string name="unarchive">Unarchive</string>
     <string name="edit_expense_end_date">End Date (optional)</string>
-    <string name="edit_expense_end_date_placeholder">Pick a Date</string>
     <string name="web_already_open_title">Already open in another tab</string>
     <string name="web_already_open_message">The app is already open in another browser tab. Close the other tab, then reload this page.</string>
     <string name="sync_header">Sync</string>
@@ -311,4 +308,10 @@
     <string name="edit_expense_earlier_payments_title">Earlier payments</string>
     <string name="edit_expense_earlier_payments_text">Did you already pay the payments before today? Payments without a confirmation: %1$d</string>
     <string name="edit_expense_earlier_payments_leave_open">Leave open</string>
+    <string name="edit_expense_recurrence_quarterly">Quarterly</string>
+    <string name="edit_expense_recurrence_custom">Custom</string>
+    <string name="edit_expense_recurrence_every">Every</string>
+    <string name="edit_expense_clear_date">Clear date</string>
+    <string name="edit_expense_reminder_days">Days before payment</string>
+    <string name="edit_expense_reminder_duplicate">This reminder already exists</string>
 </resources>

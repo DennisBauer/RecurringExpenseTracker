@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -585,7 +586,7 @@ fun MainContent(
                             mainNavigationViewModel.topAppBar = it
                             topAppBar = it
                         },
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues),
                     )
                     mainNavigationViewModel.topAppBar = topAppBar
                 }

@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,7 +50,9 @@ import de.dbauer.expensetracker.shared.viewmodel.TagsScreenViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.edit_expense_tags
+import recurringexpensetracker.shared.generated.resources.tags_add_new
+import recurringexpensetracker.shared.generated.resources.tags_edit
+import recurringexpensetracker.shared.generated.resources.tags_screen_title
 import recurringexpensetracker.shared.generated.resources.tags_show_more
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -62,35 +65,30 @@ fun TagsOption(
     modifier: Modifier = Modifier,
     viewModel: TagsScreenViewModel = koinViewModel<TagsScreenViewModel>(),
 ) {
-    Column(
-        modifier =
-            modifier
-                .padding(vertical = 8.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+    EditCard(modifier = modifier) {
+        EditRow(
+            icon = Icons.Outlined.LocalOffer,
+            trailing = {
+                Row(modifier = Modifier.offset(x = iconButtonOffset)) {
+                    IconButton(onClick = onEditTagsClick) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(Res.string.tags_edit),
+                        )
+                    }
+                    IconButton(onClick = viewModel::onAddNewTag) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(Res.string.tags_add_new),
+                        )
+                    }
+                }
+            },
         ) {
             Text(
-                text = stringResource(Res.string.edit_expense_tags),
+                text = stringResource(Res.string.tags_screen_title),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(
-                onClick = onEditTagsClick,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(Res.string.edit_expense_tags),
-                )
-            }
-            IconButton(
-                onClick = viewModel::onAddNewTag,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                )
-            }
         }
         TagsList(
             tags = tags,
