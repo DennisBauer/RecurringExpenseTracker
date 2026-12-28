@@ -39,14 +39,23 @@ class FakePreviewExpenseRepository : IExpenseRepository {
     override val allArchivedRecurringExpenses: Flow<List<RecurringExpenseData>> = flowOf(emptyList())
     override val allArchivedRecurringExpensesByPrice: Flow<List<RecurringExpenseData>> = flowOf(emptyList())
     override val allTags: Flow<List<Tag>> = flowOf(fakeTags)
+    override val paymentRecords: Flow<Map<Int, Set<Long>>> = flowOf(emptyMap())
+
+    override fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?> = flowOf(fakeExpense)
 
     override suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData? {
         return fakeExpense
     }
 
-    override suspend fun insert(recurringExpense: RecurringExpenseData) {}
+    override suspend fun insert(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {}
 
-    override suspend fun update(recurringExpense: RecurringExpenseData) {}
+    override suspend fun update(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {}
 
     override suspend fun updateNotificationState(
         expenseId: Int,

@@ -14,7 +14,9 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 import kotlin.time.Instant
 
-expect fun Float.toCurrencyString(currencyCode: String): String
+expect fun Double.toCurrencyString(currencyCode: String): String
+
+fun Float.toCurrencyString(currencyCode: String): String = toDouble().toCurrencyString(currencyCode)
 
 expect fun Float.toLocalString(): String
 

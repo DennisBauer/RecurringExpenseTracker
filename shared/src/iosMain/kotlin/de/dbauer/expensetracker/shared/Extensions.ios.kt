@@ -16,7 +16,7 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeZoneWithAbbreviation
 import kotlin.time.Instant
 
-actual fun Float.toCurrencyString(currencyCode: String): String {
+actual fun Double.toCurrencyString(currencyCode: String): String {
     val numberFormatter = NSNumberFormatter()
     // TODO: Use currencyCode to adjust formatting according to selected currency
     numberFormatter.numberStyle = NSNumberFormatterCurrencyStyle

@@ -25,8 +25,9 @@ class SystemNotificationBuilder(
                 data.id,
                 MainActivity.newInstance(
                     context = context,
-                    expenseId = data.expenseId ?: -1,
                     startRoute = data.startRoute,
+                    notificationExpenseId = data.expenseId,
+                    openExpenseId = data.expenseId,
                 ),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
             )

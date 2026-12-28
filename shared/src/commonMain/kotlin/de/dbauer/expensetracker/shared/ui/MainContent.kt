@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -57,7 +57,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -74,19 +73,23 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import de.dbauer.expensetracker.shared.conditional
 import de.dbauer.expensetracker.shared.data.EditExpensePane
+import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.HomePane
 import de.dbauer.expensetracker.shared.data.MainNavRoute
+import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.SettingsPane
 import de.dbauer.expensetracker.shared.data.TagsPane
 import de.dbauer.expensetracker.shared.data.UpcomingPane
 import de.dbauer.expensetracker.shared.data.WhatsNew
 import de.dbauer.expensetracker.shared.data.isInRoute
+import de.dbauer.expensetracker.shared.model.ExpenseActions
 import de.dbauer.expensetracker.shared.model.ExpenseAutoArchiver
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.sync.ISyncService
 import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.ui.editexpense.EditRecurringExpenseScreen
+import de.dbauer.expensetracker.shared.ui.expensedetails.ExpenseDetailsScreen
 import de.dbauer.expensetracker.shared.ui.settings.SettingsScreen
 import de.dbauer.expensetracker.shared.ui.settings.SyncBanner
 import de.dbauer.expensetracker.shared.ui.settings.isTemporaryProblem
@@ -103,6 +106,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_button_add
+import recurringexpensetracker.shared.generated.resources.edit_expense_title
 import recurringexpensetracker.shared.generated.resources.home_filter_chip_archived
 import recurringexpensetracker.shared.generated.resources.home_filter_content_desc
 import recurringexpensetracker.shared.generated.resources.home_search_clear_content_desc
@@ -115,7 +119,6 @@ import recurringexpensetracker.shared.generated.resources.snackbar_expense_unarc
 import recurringexpensetracker.shared.generated.resources.tags_delete_undo
 import recurringexpensetracker.shared.generated.resources.upcoming_title
 import recurringexpensetracker.shared.generated.resources.whats_new_title
-import kotlin.time.Clock
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +135,7 @@ fun MainContent(
     updateWidget: () -> Unit,
     modifier: Modifier = Modifier,
     startRoute: MainNavRoute = HomePane(),
+    openExpenseId: Int? = null,
     mainNavigationViewModel: MainNavigationViewModel = koinViewModel<MainNavigationViewModel>(),
     whatsNew: IWhatsNew = koinInject<IWhatsNew>(),
 ) {
@@ -147,6 +151,38 @@ fun MainContent(
     val expenseAutoArchiver = koinInject<ExpenseAutoArchiver>()
     val lifecycleOwner = LocalLifecycleOwner.current
     val autoArchivedMessage by rememberUpdatedState(stringResource(Res.string.snackbar_expense_archived))
+
+    val expenseRepository = koinInject<IExpenseRepository>()
+    val expenseActions = koinInject<ExpenseActions>()
+    val expenseActionScope = rememberCoroutineScope()
+    var expenseWithOptions by remember { mutableStateOf<RecurringExpenseData?>(null) }
+    var expenseToDelete by remember { mutableStateOf<RecurringExpenseData?>(null) }
+    val archivedMessage = stringResource(Res.string.snackbar_expense_archived)
+    val unarchivedMessage = stringResource(Res.string.snackbar_expense_unarchived)
+    val undoLabel = stringResource(Res.string.tags_delete_undo)
+    val openOptions: (Int) -> Unit = { expenseId ->
+        expenseActionScope.launch {
+            expenseWithOptions = expenseRepository.getRecurringExpenseById(expenseId)
+        }
+    }
+    val changeArchived: (RecurringExpenseData) -> Unit = { expense ->
+        expenseActionScope.launch {
+            val isArchived = expense.archivedDate != null
+            val undo = if (isArchived) expenseActions.unarchive(expense) else expenseActions.archive(expense)
+            currentUpdateWidget()
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = if (isArchived) unarchivedMessage else archivedMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                undo()
+                currentUpdateWidget()
+            }
+        }
+    }
 
     // Not part of the settings, because a restore continues after leaving them.
     LaunchedEffect(backupService) {
@@ -170,6 +206,29 @@ fun MainContent(
     LaunchedEffect(syncState) {
         // The same problem has to be shown again if it comes back after it was solved.
         if (syncState is SyncState.Active || syncState == SyncState.Off) dismissedSyncState = null
+    }
+
+    expenseWithOptions?.let { expense ->
+        ExpenseOptionsDialog(
+            expense = expense,
+            onDismiss = { expenseWithOptions = null },
+            onEdit = { navController.navigate(EditExpensePane(expense.id)) },
+            onDuplicate = { navController.navigate(EditExpensePane(duplicateFromId = expense.id)) },
+            onArchiveChange = { changeArchived(expense) },
+            onDelete = { expenseToDelete = expense },
+        )
+    }
+    expenseToDelete?.let { expense ->
+        DeleteExpenseDialog(
+            onDismiss = { expenseToDelete = null },
+            onConfirm = {
+                // An open details screen closes itself.
+                expenseActionScope.launch {
+                    expenseActions.delete(expense)
+                    currentUpdateWidget()
+                }
+            },
+        )
     }
 
     Scaffold(
@@ -222,6 +281,19 @@ fun MainContent(
                         imageVector = Icons.Rounded.Add,
                         contentDescription =
                             stringResource(Res.string.edit_expense_button_add),
+                    )
+                }
+            } else if (backStackEntry?.destination?.hasRoute<ExpenseDetailsPane>() == true) {
+                FloatingActionButton(
+                    onClick = {
+                        backStackEntry?.toRoute<ExpenseDetailsPane>()?.let {
+                            navController.navigate(EditExpensePane(it.expenseId))
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(Res.string.edit_expense_title),
                     )
                 }
             }
@@ -397,6 +469,7 @@ fun MainContent(
                         RecurringExpenseOverview(
                             isGridMode = isGridMode,
                             navController = navController,
+                            onExpenseLongClick = openOptions,
                             recurringExpenseViewModel = recurringExpenseViewModel,
                             contentPadding =
                                 PaddingValues(
@@ -437,6 +510,8 @@ fun MainContent(
                     UpcomingPaymentsScreen(
                         isGridMode = isGridMode,
                         navController = navController,
+                        onExpenseLongClick = openOptions,
+                        updateWidget = updateWidget,
                         contentPadding =
                             PaddingValues(
                                 top = 8.dp,
@@ -468,57 +543,40 @@ fun MainContent(
                     )
                     mainNavigationViewModel.topAppBar = topAppBar
                 }
+                composable<ExpenseDetailsPane> { backStackEntry ->
+                    var topAppBar by remember { mutableStateOf<@Composable () -> Unit>({}) }
+                    val expenseId = backStackEntry.toRoute<ExpenseDetailsPane>().expenseId
+                    ExpenseDetailsScreen(
+                        expenseId = expenseId,
+                        canUseNotifications = canUseNotifications,
+                        onClose = {
+                            // Not while it is already closing, because that would leave the list as well.
+                            if (navController.currentBackStackEntry == backStackEntry) navController.navigateUp()
+                        },
+                        onEdit = { navController.navigate(EditExpensePane(expenseId)) },
+                        onDuplicate = { navController.navigate(EditExpensePane(duplicateFromId = expenseId)) },
+                        onArchiveChange = changeArchived,
+                        onDelete = { expenseToDelete = it },
+                        onPaymentChanged = updateWidget,
+                        setTopAppBar = {
+                            mainNavigationViewModel.topAppBar = it
+                            topAppBar = it
+                        },
+                        modifier = Modifier.padding(paddingValues),
+                    )
+                    mainNavigationViewModel.topAppBar = topAppBar
+                }
                 composable<EditExpensePane> { backStackEntry ->
                     var topAppBar by remember { mutableStateOf<@Composable () -> Unit>({}) }
                     val editExpensePane = backStackEntry.toRoute<EditExpensePane>()
-                    val expenseRepository = koinInject<IExpenseRepository>()
-                    val snackbarScope = rememberCoroutineScope()
-                    val archivedMessage = stringResource(Res.string.snackbar_expense_archived)
-                    val unarchivedMessage = stringResource(Res.string.snackbar_expense_unarchived)
-                    val undoLabel = stringResource(Res.string.tags_delete_undo)
                     EditRecurringExpenseScreen(
                         expenseId = editExpensePane.expenseId,
+                        duplicateFromId = editExpensePane.duplicateFromId,
                         canUseNotifications = canUseNotifications,
                         onDismiss = {
-                            navController.navigateUp()
+                            // Saving takes a moment, so the tags may already be open on top of this screen.
+                            navController.popBackStack<EditExpensePane>(inclusive = true)
                             updateWidget()
-                        },
-                        onArchived = { archivedExpenseId ->
-                            navController.navigateUp()
-                            updateWidget()
-                            snackbarScope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                val result =
-                                    snackbarHostState.showSnackbar(
-                                        message = archivedMessage,
-                                        actionLabel = undoLabel,
-                                        duration = SnackbarDuration.Short,
-                                    )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    expenseRepository.unarchive(archivedExpenseId)
-                                    updateWidget()
-                                }
-                            }
-                        },
-                        onUnarchived = { unarchivedExpenseId, previousArchivedDateMillis ->
-                            navController.navigateUp()
-                            updateWidget()
-                            snackbarScope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                val result =
-                                    snackbarHostState.showSnackbar(
-                                        message = unarchivedMessage,
-                                        actionLabel = undoLabel,
-                                        duration = SnackbarDuration.Short,
-                                    )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    val restoreMillis =
-                                        previousArchivedDateMillis
-                                            ?: Clock.System.now().toEpochMilliseconds()
-                                    expenseRepository.archive(unarchivedExpenseId, restoreMillis)
-                                    updateWidget()
-                                }
-                            }
                         },
                         onEditTagsClick = {
                             navController.navigate(TagsPane)
@@ -563,6 +621,15 @@ fun MainContent(
                         },
                         modifier = Modifier.padding(paddingValues),
                     )
+                }
+            }
+            // After the NavHost, because navigating needs its graph. Saved, so that it isn't opened again
+            // when the device is rotated.
+            var isExpenseOpened by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(openExpenseId) {
+                if (openExpenseId != null && !isExpenseOpened) {
+                    isExpenseOpened = true
+                    navController.navigate(ExpenseDetailsPane(openExpenseId))
                 }
             }
         },

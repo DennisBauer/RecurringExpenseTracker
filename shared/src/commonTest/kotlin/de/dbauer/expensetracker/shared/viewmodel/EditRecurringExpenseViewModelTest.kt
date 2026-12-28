@@ -11,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -29,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditRecurringExpenseViewModelTest {
@@ -619,123 +619,6 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
-    fun `onDeleteClick shows delete confirmation dialog`() =
-        runTest {
-            val existingExpense =
-                RecurringExpenseData(
-                    id = 1,
-                    name = "Netflix",
-                    description = "Streaming",
-                    price = CurrencyValue(9.99f, "USD"),
-                    monthlyPrice = CurrencyValue(9.99f, "USD"),
-                    everyXRecurrence = 1,
-                    recurrence = Recurrence.Monthly,
-                    tags = emptyList(),
-                    firstPayment = null,
-                    notifyForExpense = true,
-                    reminders = emptyList(),
-                )
-
-            expenseRepository.insert(existingExpense)
-
-            val viewModel =
-                EditRecurringExpenseViewModel(
-                    expenseId = 1,
-                    expenseRepository = expenseRepository,
-                    currencyProvider = currencyProvider,
-                    userPreferencesRepository = userPreferencesRepository,
-                )
-
-            advanceUntilIdle()
-
-            assertFalse(viewModel.showDeleteConfirmDialog)
-
-            viewModel.onDeleteClick()
-
-            assertTrue(viewModel.showDeleteConfirmDialog)
-        }
-
-    @Test
-    fun `onDismissDeleteDialog hides delete confirmation dialog`() =
-        runTest {
-            val existingExpense =
-                RecurringExpenseData(
-                    id = 1,
-                    name = "Netflix",
-                    description = "Streaming",
-                    price = CurrencyValue(9.99f, "USD"),
-                    monthlyPrice = CurrencyValue(9.99f, "USD"),
-                    everyXRecurrence = 1,
-                    recurrence = Recurrence.Monthly,
-                    tags = emptyList(),
-                    firstPayment = null,
-                    notifyForExpense = true,
-                    reminders = emptyList(),
-                )
-
-            expenseRepository.insert(existingExpense)
-
-            val viewModel =
-                EditRecurringExpenseViewModel(
-                    expenseId = 1,
-                    expenseRepository = expenseRepository,
-                    currencyProvider = currencyProvider,
-                    userPreferencesRepository = userPreferencesRepository,
-                )
-
-            advanceUntilIdle()
-
-            viewModel.onDeleteClick()
-            assertTrue(viewModel.showDeleteConfirmDialog)
-
-            viewModel.onDismissDeleteDialog()
-            assertFalse(viewModel.showDeleteConfirmDialog)
-        }
-
-    @Test
-    fun `deleteExpense deletes the expense`() =
-        runTest {
-            val existingExpense =
-                RecurringExpenseData(
-                    id = 1,
-                    name = "Netflix",
-                    description = "Streaming",
-                    price = CurrencyValue(9.99f, "USD"),
-                    monthlyPrice = CurrencyValue(9.99f, "USD"),
-                    everyXRecurrence = 1,
-                    recurrence = Recurrence.Monthly,
-                    tags = emptyList(),
-                    firstPayment = null,
-                    notifyForExpense = true,
-                    reminders = emptyList(),
-                )
-
-            expenseRepository.insert(existingExpense)
-
-            val viewModel =
-                EditRecurringExpenseViewModel(
-                    expenseId = 1,
-                    expenseRepository = expenseRepository,
-                    currencyProvider = currencyProvider,
-                    userPreferencesRepository = userPreferencesRepository,
-                )
-
-            advanceUntilIdle()
-
-            // Verify expense exists
-            var expenses = expenseRepository.allRecurringExpenses.first()
-            assertEquals(1, expenses.size)
-
-            viewModel.deleteExpense()
-            advanceUntilIdle()
-
-            // Verify expense was deleted
-            expenses = expenseRepository.allRecurringExpenses.first()
-            assertEquals(0, expenses.size)
-            assertFalse(viewModel.showDeleteConfirmDialog)
-        }
-
-    @Test
     fun `isNewReminderDuplicate returns true for existing days`() =
         runTest {
             val viewModel =
@@ -910,58 +793,216 @@ class EditRecurringExpenseViewModelTest {
         )
 
     @Test
-    fun `unarchiving only removes an end date that is over`() =
+    fun `duplicating copies everything into a new expense`() =
         runTest {
-            unarchive(savedEndDate = today.minus(1, DateTimeUnit.DAY))
-            assertEquals(null, savedExpense().archivedDate)
-            assertEquals(null, savedExpense().endDate)
+            val original =
+                expenseToDuplicate.copy(
+                    endDate = today.atStartOfDayIn(TimeZone.UTC),
+                    archivedDate = today.atStartOfDayIn(TimeZone.UTC),
+                )
+            expenseRepository.insert(original)
+            val viewModel = createDuplicateViewModel()
+            advanceUntilIdle()
 
-            unarchive(savedEndDate = today)
-            assertEquals(null, savedExpense().archivedDate)
-            assertEquals(today.atStartOfDayIn(TimeZone.UTC), savedExpense().endDate)
+            assertTrue(viewModel.isNewExpense)
+            assertTrue(viewModel.hasUnsavedChanges)
+            viewModel.updateExpense { assertTrue(it) }
+            advanceUntilIdle()
+
+            // New expenses are saved with the id 0, so that the database creates one.
+            val duplicate = expenseRepository.getRecurringExpenseById(0)!!
+            assertEquals(listOf(Reminder(id = 0, daysBeforePayment = 2)), duplicate.reminders)
+            assertEquals(
+                original.copy(id = 0, archivedDate = null, reminders = duplicate.reminders),
+                duplicate,
+            )
+            assertEquals(original, expenseRepository.getRecurringExpenseById(1))
         }
 
     @Test
-    fun `unarchiving removes a saved end date that is over although another one is selected`() =
+    fun `duplicating drops an end date that is over`() =
         runTest {
-            unarchive(savedEndDate = today.minus(1, DateTimeUnit.DAY), selectedEndDate = today)
-            assertEquals(null, savedExpense().archivedDate)
-            assertEquals(null, savedExpense().endDate)
+            expenseRepository.insert(
+                expenseToDuplicate.copy(endDate = today.minus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC)),
+            )
+            val viewModel = createDuplicateViewModel()
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.endDate)
+        }
+
+    @Test
+    fun `turning on the confirmation asks about payments before today`() =
+        runTest {
+            // Paid on January 10 and February 10, and due today, which is not asked about.
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 10)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            viewModel.requireManualConfirmation = true
+
+            viewModel.updateExpense { fail("Has to ask first") }
+            advanceUntilIdle()
+            assertEquals(2, viewModel.openEarlierPayments.size)
+            assertFalse(savedExpense().requireManualConfirmation)
+
+            var isSaved = false
+            viewModel.saveWithEarlierPayments(arePaid = true) { isSaved = true }
+            advanceUntilIdle()
+            assertTrue(isSaved)
+            assertTrue(savedExpense().requireManualConfirmation)
+            assertEquals(
+                setOf(LocalDate(2026, 1, 10), LocalDate(2026, 2, 10)).map { it.epoch() }.toSet(),
+                expenseRepository.getPaymentRecordsForExpense(1).toSet(),
+            )
+        }
+
+    @Test
+    fun `saves the expense that the question was asked for`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 10)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            viewModel.requireManualConfirmation = true
+            viewModel.updateExpense {}
+            advanceUntilIdle()
+            // The payments of the question don't fit to this interval.
+            viewModel.everyXRecurrenceState = "2"
+
+            viewModel.saveWithEarlierPayments(arePaid = true) {}
+            advanceUntilIdle()
+            assertEquals(1, savedExpense().everyXRecurrence)
+            assertEquals(2, expenseRepository.getPaymentRecordsForExpense(1).size)
+        }
+
+    @Test
+    fun `does not ask about payments after an archive date that was restored while editing`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 10)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            expenseRepository.archive(1, LocalDate(2026, 1, 20).epoch())
+            viewModel.requireManualConfirmation = true
+
+            viewModel.updateExpense { fail("Has to ask first") }
+            advanceUntilIdle()
+            assertEquals(listOf(LocalDate(2026, 1, 10).epoch()), viewModel.openEarlierPayments)
+        }
+
+    @Test
+    fun `earlier payments can be left open`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 10)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            viewModel.requireManualConfirmation = true
+            viewModel.updateExpense {}
+            advanceUntilIdle()
+
+            viewModel.saveWithEarlierPayments(arePaid = false) {}
+            advanceUntilIdle()
+            assertTrue(savedExpense().requireManualConfirmation)
+            assertTrue(expenseRepository.getPaymentRecordsForExpense(1).isEmpty())
+        }
+
+    @Test
+    fun `dismissing the question saves nothing and it uses the date selected last`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 10)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            viewModel.requireManualConfirmation = true
+            viewModel.updateExpense {}
+            advanceUntilIdle()
+            viewModel.onDismissEarlierPaymentsDialog()
+            advanceUntilIdle()
+            assertTrue(viewModel.openEarlierPayments.isEmpty())
+            assertFalse(savedExpense().requireManualConfirmation)
+
+            viewModel.firstPaymentDate = today.atStartOfDayIn(TimeZone.UTC)
+            var isSaved = false
+            viewModel.updateExpense { isSaved = it }
+            advanceUntilIdle()
+            assertTrue(isSaved)
+            assertTrue(savedExpense().requireManualConfirmation)
+        }
+
+    @Test
+    fun `does not ask again if the confirmation was already required`() =
+        runTest {
+            expenseRepository.insert(
+                monthlySince(LocalDate(2026, 1, 10)).copy(requireManualConfirmation = true),
+            )
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            viewModel.nameState = "Changed"
+            var isSaved = false
+            viewModel.updateExpense { isSaved = it }
+            advanceUntilIdle()
+
+            assertTrue(isSaved)
+            assertEquals("Changed", savedExpense().name)
+        }
+
+    @Test
+    fun `new expenses with earlier payments ask as well and are saved only once`() =
+        runTest {
+            expenseRepository.insert(
+                monthlySince(LocalDate(2026, 2, 10)).copy(requireManualConfirmation = true),
+            )
+            val viewModel = createDuplicateViewModel()
+            advanceUntilIdle()
+            viewModel.updateExpense { fail("Has to ask first") }
+            advanceUntilIdle()
+            assertEquals(1, viewModel.openEarlierPayments.size)
+
+            var savedCount = 0
+            repeat(2) { viewModel.saveWithEarlierPayments(arePaid = true) { savedCount++ } }
+            advanceUntilIdle()
+            assertEquals(1, savedCount)
+            assertEquals(
+                listOf(LocalDate(2026, 2, 10).epoch()),
+                expenseRepository.getPaymentRecordsForExpense(0),
+            )
         }
 
     private suspend fun savedExpense() = expenseRepository.getRecurringExpenseById(1)!!
 
-    private suspend fun TestScope.unarchive(
-        savedEndDate: LocalDate,
-        selectedEndDate: LocalDate = savedEndDate,
-    ) {
-        expenseRepository.insert(
-            RecurringExpenseData(
-                id = 1,
-                name = "Gym",
-                description = "",
-                price = CurrencyValue(10f, "USD"),
-                monthlyPrice = CurrencyValue(10f, "USD"),
-                everyXRecurrence = 1,
-                recurrence = Recurrence.Monthly,
-                tags = emptyList(),
-                firstPayment = null,
-                notifyForExpense = false,
-                endDate = savedEndDate.atStartOfDayIn(TimeZone.UTC),
-                archivedDate = savedEndDate.atStartOfDayIn(TimeZone.UTC),
-            ),
+    private fun LocalDate.epoch() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+
+    private fun monthlySince(firstPayment: LocalDate) =
+        expenseToDuplicate.copy(firstPayment = firstPayment.atStartOfDayIn(TimeZone.UTC))
+
+    private fun createEditViewModel() =
+        EditRecurringExpenseViewModel(
+            expenseId = 1,
+            expenseRepository = expenseRepository,
+            currencyProvider = currencyProvider,
+            userPreferencesRepository = userPreferencesRepository,
+            now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
         )
-        val viewModel =
-            EditRecurringExpenseViewModel(
-                expenseId = 1,
-                expenseRepository = expenseRepository,
-                currencyProvider = currencyProvider,
-                userPreferencesRepository = userPreferencesRepository,
-                now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
-            )
-        advanceUntilIdle()
-        viewModel.endDate = selectedEndDate.atStartOfDayIn(TimeZone.UTC)
-        viewModel.onUnarchiveClick { _, _ -> }
-        advanceUntilIdle()
-    }
+
+    private val expenseToDuplicate =
+        RecurringExpenseData(
+            id = 1,
+            name = "Gym",
+            description = "Gold",
+            price = CurrencyValue(10f, "USD"),
+            monthlyPrice = CurrencyValue(10f, "USD"),
+            everyXRecurrence = 1,
+            recurrence = Recurrence.Monthly,
+            tags = emptyList(),
+            firstPayment = LocalDate(2026, 1, 1).atStartOfDayIn(TimeZone.UTC),
+            notifyForExpense = true,
+            reminders = listOf(Reminder(5, 2, today.atStartOfDayIn(TimeZone.UTC))),
+        )
+
+    private fun createDuplicateViewModel() =
+        EditRecurringExpenseViewModel(
+            expenseId = null,
+            expenseRepository = expenseRepository,
+            currencyProvider = currencyProvider,
+            userPreferencesRepository = userPreferencesRepository,
+            duplicateFromId = 1,
+            now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
+        )
 }

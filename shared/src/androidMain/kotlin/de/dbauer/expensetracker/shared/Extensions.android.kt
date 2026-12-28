@@ -15,7 +15,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import kotlin.time.Instant
 
-actual fun Float.toCurrencyString(currencyCode: String): String {
+actual fun Double.toCurrencyString(currencyCode: String): String {
     val currencyInstance = NumberFormat.getCurrencyInstance()
     if (currencyCode.isNotEmpty()) {
         try {

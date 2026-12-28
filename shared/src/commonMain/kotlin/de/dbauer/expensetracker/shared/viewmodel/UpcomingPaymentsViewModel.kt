@@ -89,7 +89,8 @@ class UpcomingPaymentsViewModel(
             combine(
                 expenseRepository.allRecurringExpensesByPrice,
                 horizonMonthsFlow,
-            ) { expenses, horizonMonths -> expenses to horizonMonths }
+                expenseRepository.paymentRecords,
+            ) { expenses, horizonMonths, _ -> expenses to horizonMonths }
                 .collect { (recurringExpenses, horizonMonths) ->
                     onDatabaseUpdated(recurringExpenses, horizonMonths)
                 }
@@ -110,27 +111,23 @@ class UpcomingPaymentsViewModel(
     fun markAsPaid(
         expenseId: Int,
         paymentDateEpoch: Long,
+        onSaved: () -> Unit,
     ) {
         viewModelScope.launch {
             expenseRepository.markAsPaid(expenseId, paymentDateEpoch)
-            refreshData()
+            onSaved()
         }
     }
 
     fun markAsUnpaid(
         expenseId: Int,
         paymentDateEpoch: Long,
+        onSaved: () -> Unit,
     ) {
         viewModelScope.launch {
             expenseRepository.markAsUnpaid(expenseId, paymentDateEpoch)
-            refreshData()
+            onSaved()
         }
-    }
-
-    private suspend fun refreshData() {
-        val recurringExpenses = expenseRepository.allRecurringExpensesByPrice.first()
-        val horizonMonths = horizonMonthsFlow.first()
-        onDatabaseUpdated(recurringExpenses, horizonMonths)
     }
 
     private suspend fun onDatabaseUpdated(

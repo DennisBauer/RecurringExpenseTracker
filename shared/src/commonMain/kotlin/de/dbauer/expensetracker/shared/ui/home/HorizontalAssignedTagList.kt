@@ -27,12 +27,22 @@ fun HorizontalAssignedTagList(
         modifier = modifier,
     ) {
         items(tags, key = { it.id }) { tag ->
-            FilterChip(
-                selected = true,
-                onClick = { onTagClick(tag) },
-                label = { Text(text = tag.title) },
-                colors = tagChipColorDefaults(Color(tag.color)),
-            )
+            AssignedTag(tag = tag, onClick = { onTagClick(tag) })
         }
     }
+}
+
+@Composable
+fun AssignedTag(
+    tag: Tag,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = true,
+        onClick = onClick,
+        label = { Text(text = tag.title) },
+        colors = tagChipColorDefaults(Color(tag.color)),
+        modifier = modifier,
+    )
 }

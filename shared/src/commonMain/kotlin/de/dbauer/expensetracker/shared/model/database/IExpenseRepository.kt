@@ -14,11 +14,30 @@ interface IExpenseRepository {
     val allArchivedRecurringExpensesByPrice: Flow<List<RecurringExpenseData>>
     val allTags: Flow<List<Tag>>
 
+    /** Days marked as paid (epoch milliseconds), by the id of the expense. */
+    val paymentRecords: Flow<Map<Int, Set<Long>>>
+
+    /** Emits null if the expense doesn't exist (anymore). */
+    fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?>
+
     suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData?
 
-    suspend fun insert(recurringExpense: RecurringExpenseData)
+    /** Also marks the payments of [paidPaymentDates] as paid. Either everything is saved or nothing. */
+    suspend fun insert(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long> = emptyList(),
+    )
 
-    suspend fun update(recurringExpense: RecurringExpenseData)
+    /**
+     * Also marks the payments of [paidPaymentDates] as paid. Either everything is saved or nothing.
+     *
+     * Keeps the saved archive date, because it can change while the expense is edited. Use [archive] and
+     * [unarchive] to change it.
+     */
+    suspend fun update(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long> = emptyList(),
+    )
 
     /**
      * Stores when reminders were last shown. Unlike [update] this does not count as a change made

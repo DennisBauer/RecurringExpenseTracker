@@ -26,7 +26,8 @@ class UpcomingPaymentsWidgetModel(
         combine(
             expenseRepository.allRecurringExpensesByPrice,
             userPreferencesRepository.upcomingPaymentHorizonMonths.get(),
-        ) { expenses, horizonMonths -> expenses to horizonMonths }
+            expenseRepository.paymentRecords,
+        ) { expenses, horizonMonths, _ -> expenses to horizonMonths }
             .collect { (recurringExpenses, horizonMonths) ->
                 val from =
                     Clock.System

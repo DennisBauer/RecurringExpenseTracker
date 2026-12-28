@@ -18,6 +18,7 @@ import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
+import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
@@ -33,6 +34,7 @@ class EditRecurringExpenseViewModel(
     private val expenseRepository: IExpenseRepository,
     private val currencyProvider: CurrencyProvider,
     userPreferencesRepository: IUserPreferencesRepository,
+    private val duplicateFromId: Int? = null,
     private val now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
     var nameState by mutableStateOf("")
@@ -49,8 +51,7 @@ class EditRecurringExpenseViewModel(
     var selectedRecurrence by mutableStateOf(Recurrence.Monthly)
     var firstPaymentDate: Instant? by mutableStateOf(null)
     var endDate: Instant? by mutableStateOf(null)
-    var archivedDate: Instant? by mutableStateOf(null)
-        private set
+    private var archivedDate: Instant? = null
     private var _tags = mutableStateMapOf<Tag, Boolean>()
     val tags: List<Pair<Tag, Boolean>>
         get() =
@@ -72,16 +73,22 @@ class EditRecurringExpenseViewModel(
     // Store the last reminder configuration before disabling
     private var lastRemindersBeforeDisabling = mutableListOf<ReminderInput>()
 
-    var showDeleteConfirmDialog by mutableStateOf(false)
+    /** Asks whether these payments were already paid if it isn't empty. */
+    var openEarlierPayments by mutableStateOf<List<Long>>(emptyList())
+        private set
+
+    /** The expense that [openEarlierPayments] were calculated for. */
+    private var expenseWithOpenPayments: RecurringExpenseData? = null
+
+    /** Stays true after saving, so that nothing is saved twice while the screen closes. */
+    private var isSaving = false
+
     var showDismissUnsavedChangesDialog by mutableStateOf(false)
 
     var hasUnsavedChanges by mutableStateOf(false)
         private set
 
     val isNewExpense = expenseId == null
-    val showDeleteButton = !isNewExpense
-    val showArchiveButton: Boolean get() = !isNewExpense && archivedDate == null
-    val showUnarchiveButton: Boolean get() = !isNewExpense && archivedDate != null
 
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
     private var defaultReminderDays by mutableIntStateOf(0)
@@ -96,9 +103,11 @@ class EditRecurringExpenseViewModel(
 
             defaultReminderDays = userPreferencesRepository.upcomingPaymentNotificationDaysAdvance.get().first()
 
-            if (expenseId != null) {
+            val expenseToLoad = expenseId ?: duplicateFromId
+            if (expenseToLoad != null) {
                 expenseRepository
-                    .getRecurringExpenseById(expenseId)
+                    .getRecurringExpenseById(expenseToLoad)
+                    ?.let { if (isNewExpense) it.toDuplicate() else it }
                     ?.let { expense ->
                         nameState = expense.name
                         descriptionState = expense.description
@@ -122,7 +131,15 @@ class EditRecurringExpenseViewModel(
                             // Sort reminders initially when loading from database
                             reminders.addAll(
                                 expense.reminders.sortedBy { it.daysBeforePayment }.map {
-                                    ReminderInput(it.id, it.daysBeforePayment.toString(), it.lastNotificationDate)
+                                    if (isNewExpense) {
+                                        createNewReminder(it.daysBeforePayment)
+                                    } else {
+                                        ReminderInput(
+                                            it.id,
+                                            it.daysBeforePayment.toString(),
+                                            it.lastNotificationDate,
+                                        )
+                                    }
                                 },
                             )
                         }
@@ -238,37 +255,78 @@ class EditRecurringExpenseViewModel(
         return reminders.any { it.daysBeforePayment == daysBeforePayment }
     }
 
+    /**
+     * Calls [response] when the expense is saved or the input is invalid. If [openEarlierPayments] has
+     * to be answered first, it isn't called and [saveWithEarlierPayments] continues.
+     */
     fun updateExpense(response: (successful: Boolean) -> Unit) {
+        if (isSaving) return
+        isSaving = true
         viewModelScope.launch {
-            val validInput = verifyUserInput()
-            response(validInput)
-            if (validInput) {
-                if (expenseId == null) {
-                    addExpense()
-                } else {
-                    val recurringExpense = createRecurringExpenseData()
-                    expenseRepository.update(recurringExpense)
-                }
+            if (!verifyUserInput()) {
+                isSaving = false
+                response(false)
+                return@launch
+            }
+            val recurringExpense = createRecurringExpenseData()
+            val openPayments = findOpenEarlierPayments(recurringExpense)
+            if (openPayments.isEmpty()) {
+                save(recurringExpense, emptyList())
+                response(true)
+            } else {
+                expenseWithOpenPayments = recurringExpense
+                openEarlierPayments = openPayments
+                isSaving = false
             }
         }
     }
 
-    fun onDeleteClick() {
-        showDeleteConfirmDialog = true
-    }
-
-    fun onDismissDeleteDialog() {
-        showDeleteConfirmDialog = false
-    }
-
-    fun deleteExpense() {
-        if (expenseId == null) {
-            throw IllegalStateException("Deleting an new expense not created yet is not allowed")
-        }
-        showDeleteConfirmDialog = false
+    fun saveWithEarlierPayments(
+        arePaid: Boolean,
+        onSaved: () -> Unit,
+    ) {
+        val recurringExpense = expenseWithOpenPayments
+        if (isSaving || recurringExpense == null) return
+        isSaving = true
+        val paidPaymentDates = if (arePaid) openEarlierPayments else emptyList()
+        openEarlierPayments = emptyList()
         viewModelScope.launch {
-            val recurringExpense = createRecurringExpenseData()
-            expenseRepository.delete(recurringExpense)
+            save(recurringExpense, paidPaymentDates)
+            onSaved()
+        }
+    }
+
+    fun onDismissEarlierPaymentsDialog() {
+        expenseWithOpenPayments = null
+        openEarlierPayments = emptyList()
+    }
+
+    /** The payments before today that nobody could confirm yet, because the confirmation was just turned on. */
+    private suspend fun findOpenEarlierPayments(expense: RecurringExpenseData): List<Long> {
+        if (!expense.requireManualConfirmation) return emptyList()
+        val savedExpense = expenseId?.let { expenseRepository.getRecurringExpenseById(it) }
+        if (savedExpense?.requireManualConfirmation == true) return emptyList()
+
+        val paidDates =
+            expenseId?.let { expenseRepository.getPaymentRecordsForExpense(it) }.orEmpty().toSet()
+        val today = DateTimeCalculator.getCurrentLocalDate(now())
+        return ExpensePaymentCalculator
+            // The archive date can change while editing, for example with "Undo", and saving keeps it.
+            .calculate(expense.copy(archivedDate = (savedExpense ?: expense).archivedDate), paidDates, today)
+            ?.payments
+            .orEmpty()
+            .filter { !it.isPaid && it.date < today }
+            .map { it.dateEpoch }
+    }
+
+    private suspend fun save(
+        recurringExpense: RecurringExpenseData,
+        paidPaymentDates: List<Long>,
+    ) {
+        if (expenseId == null) {
+            expenseRepository.insert(recurringExpense, paidPaymentDates)
+        } else {
+            expenseRepository.update(recurringExpense, paidPaymentDates)
         }
     }
 
@@ -285,10 +343,12 @@ class EditRecurringExpenseViewModel(
         onDismiss()
     }
 
-    private suspend fun addExpense() {
-        val recurringExpense = createRecurringExpenseData()
-        expenseRepository.insert(recurringExpense)
-    }
+    private fun RecurringExpenseData.toDuplicate(): RecurringExpenseData =
+        copy(
+            archivedDate = null,
+            // With an end date that is over, the new expense would be archived right away.
+            endDate = endDate?.takeIf { it >= DateTimeCalculator.getEndDateCutoff(now()) },
+        )
 
     /** Unsaved reminders get a unique negative ID, which is replaced by 0 (auto-generate) when saving. */
     private fun createNewReminder(daysBeforePayment: Int): ReminderInput {
@@ -326,31 +386,6 @@ class EditRecurringExpenseViewModel(
             endDate = endDate,
             archivedDate = archivedDate,
         )
-    }
-
-    fun onArchiveClick(onArchived: (expenseId: Int) -> Unit) {
-        if (expenseId == null) return
-        viewModelScope.launch {
-            val archivedAt = now()
-            expenseRepository.archive(expenseId, archivedAt.toEpochMilliseconds())
-            archivedDate = archivedAt
-            onArchived(expenseId)
-        }
-    }
-
-    fun onUnarchiveClick(onUnarchived: (expenseId: Int, previousArchivedDateMillis: Long?) -> Unit) {
-        if (expenseId == null) return
-        viewModelScope.launch {
-            val previousArchivedDateMillis = archivedDate?.toEpochMilliseconds()
-            val unarchivedAt = now()
-            // Always called, because the saved end date can differ from the one selected here.
-            expenseRepository.clearEndDateIfOverdue(expenseId, unarchivedAt)
-            val endDateIsOverdue = endDate?.let { it < DateTimeCalculator.getEndDateCutoff(unarchivedAt) } == true
-            if (endDateIsOverdue) endDate = null
-            expenseRepository.unarchive(expenseId)
-            archivedDate = null
-            onUnarchived(expenseId, previousArchivedDateMillis)
-        }
     }
 
     private fun verifyUserInput(): Boolean {
