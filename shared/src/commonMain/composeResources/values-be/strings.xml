@@ -28,7 +28,6 @@
     <string name="edit_expense_recurrence_year_short">Г</string>
     <string name="edit_expense_first_payment">Першы плацеж (апцыянальна)</string>
     <string name="edit_expense_first_payment_placeholder">Выберыце дату</string>
-    <string name="edit_expense_tags">Дадайце тэгі</string>
     <string name="edit_expense_notification_get_notified">Пачніце атрымліваць паведамленні пра надыходзячыя плацяжы. Зайдзіце ў налады і ўключыце паведамленні.</string>
     <string name="edit_expense_notification_add_reminder">Дадаць</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Дадаць напамін</string>
@@ -118,7 +117,6 @@
     <string name="home_search_content_desc">Пошук</string>
     <string name="home_search_clear_content_desc">Ачысціць пошук</string>
     <string name="home_search_close_content_desc">Закрыць пошук</string>
-    <string name="edit_expense_require_manual_confirmation">Патрабуецца ручное пацвярджэнне аплаты</string>
     <string name="edit_expense_require_manual_confirmation_description">Калі ўключана, гэты расход будзе адлюстроўвацца як пратэрмінаваная да ручнога пацвярджэння.</string>
     <string name="upcoming_time_overdue_days">Пратэрміноўка %1$d дзён</string>
     <string name="upcoming_time_overdue_today">аплата сёння</string>
@@ -146,5 +144,4 @@
     <string name="archive">Архівізаваць</string>
     <string name="unarchive">Разархівізаваць</string>
     <string name="edit_expense_end_date">Канчатковая дата (па жаданню)</string>
-    <string name="edit_expense_end_date_placeholder">Выберыце дату</string>
 </resources>

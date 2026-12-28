@@ -28,7 +28,6 @@
     <string name="edit_expense_recurrence_year_short">G</string>
     <string name="edit_expense_first_payment">Prva naplata (opcionalno)</string>
     <string name="edit_expense_first_payment_placeholder">Odaberi datum</string>
-    <string name="edit_expense_tags">Dodaj oznake</string>
     <string name="edit_expense_notification_get_notified">Počni primati obavijesti o nadolazećim naplatama. Idi u postavke i uključi obavijesti.</string>
     <string name="edit_expense_notification_add_reminder">Dodaj</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Dodaj podsjetnik</string>

@@ -56,7 +56,6 @@
     <string name="settings_security_biometric_lock">生物辨識鎖定</string>
     <string name="biometric_prompt_manager_title">解鎖 Recurring Expense Tracker</string>
     <string name="top_app_bar_navigate_up_content_desc">返回</string>
-    <string name="edit_expense_tags">新增標籤</string>
     <string name="edit_expense_notification_add_reminder">新增</string>
     <string name="edit_expense_notification_days_before_payment">%1$s 天後付款</string>
     <string name="edit_expense_unsaved_changes_dialog_title">未儲存的更動</string>
@@ -79,7 +78,6 @@
     <string name="edit_expense_notification_add_reminder_content_desc">新增提醒</string>
     <string name="edit_expense_notification_remove_reminder_content_desc">刪除提醒</string>
     <string name="edit_expense_unsaved_changes_dialog_text">您有未儲存的變更。是否放棄這些更改？</string>
-    <string name="edit_expense_require_manual_confirmation">需要手動確認付款</string>
     <string name="tags_screen_title">標籤</string>
     <string name="tags_add_new">新增新標籤</string>
     <string name="tags_edit">編輯標籤</string>
@@ -134,7 +132,6 @@
     <string name="whats_new_title">什麼是新的？</string>
     <string name="whats_new_continue">繼續</string>
     <string name="edit_expense_end_date">結束日期（選填）</string>
-    <string name="edit_expense_end_date_placeholder">選擇日期</string>
     <string name="home_filter_content_desc">篩選</string>
     <string name="home_filter_chip_archived">已封存</string>
     <string name="snackbar_expense_archived">支出已封存</string>

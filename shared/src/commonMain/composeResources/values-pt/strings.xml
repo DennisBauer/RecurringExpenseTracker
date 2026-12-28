@@ -68,7 +68,6 @@
     <string name="home_search_content_desc">Procurar</string>
     <string name="home_search_clear_content_desc">Limpar pesquisa</string>
     <string name="home_search_close_content_desc">Fechar pesquisa</string>
-    <string name="edit_expense_tags">Adicionar Tags</string>
     <string name="edit_expense_notification_get_notified">Receba notificações sobre gastos futuros. Basta ir nas configurações e ativar as notificações.</string>
     <string name="edit_expense_notification_add_reminder">Adicionar</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Adicionar lembrete</string>
@@ -76,7 +75,6 @@
     <string name="edit_expense_notification_days_before_payment">%1$s dias antes do pagamento</string>
     <string name="edit_expense_unsaved_changes_dialog_title">Mudanças que não foram gravadas</string>
     <string name="edit_expense_unsaved_changes_dialog_text">Tem mudanças que não foram gravadas. Gostaria de descartá-las?</string>
-    <string name="edit_expense_require_manual_confirmation">Requer confirmação de pagamento manual</string>
     <string name="edit_expense_require_manual_confirmation_description">Quando ativado, esta despesa ficará visível como atrasada até que marque manualmente como pago.</string>
     <string name="tags_screen_title">Etiquetas</string>
     <string name="tags_add_new">Adicionar nova etiqueta</string>
@@ -139,7 +137,6 @@
     <string name="widget_transparent_background">Fundo transparente</string>
     <string name="whats_new_title">O que há de novo?</string>
     <string name="whats_new_continue">Continuar</string>
-    <string name="edit_expense_end_date_placeholder">Escolha uma data</string>
     <string name="snackbar_expense_archived">Despesa arquivada</string>
     <string name="notification_auto_archived_title">Despesa auto-arquivada</string>
     <string name="archive">Arquivo</string>

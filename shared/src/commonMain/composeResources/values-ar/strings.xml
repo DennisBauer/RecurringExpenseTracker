@@ -88,7 +88,6 @@
     <string name="biometric_prompt_manager_title">فتح أداة تتبع المصروفات</string>
     <string name="biometric_prompt_manager_unlock">فتح</string>
     <string name="notification_expense_reminder">تذكير المصروفات</string>
-    <string name="edit_expense_tags">أضف وسوم</string>
     <string name="tags_screen_title">وسوم</string>
     <string name="tags_add_new">أضف وسم جديد</string>
     <string name="tags_edit">عدِّل الوسم</string>
@@ -118,7 +117,6 @@
     <string name="home_search_content_desc">البحث</string>
     <string name="home_search_clear_content_desc">مسح البحث</string>
     <string name="home_search_close_content_desc">إغلاق البحث</string>
-    <string name="edit_expense_require_manual_confirmation">يتطلب تأكيد الدفع يدوياً</string>
     <string name="edit_expense_require_manual_confirmation_description">عند تفعيل هذه الخاصية، ستظل هذه المصروفات ظاهرة على أنها متأخرة حتى تقوم بتحديدها يدويًا على أنها مدفوعة.</string>
     <string name="upcoming_time_overdue_days">%1$d أيام متأخرة</string>
     <string name="upcoming_time_overdue_today">حق اليوم</string>
@@ -146,5 +144,4 @@
     <string name="archive">الأرشيف</string>
     <string name="unarchive">إلغاء الأرشفة</string>
     <string name="edit_expense_end_date">تاريخ الانتهاء (اختياري)</string>
-    <string name="edit_expense_end_date_placeholder">اختر تاريخًا</string>
 </resources>

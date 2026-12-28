@@ -31,7 +31,6 @@
     <string name="edit_expense_recurrence_year_short">m.</string>
     <string name="edit_expense_first_payment">Pirmasis mokėjimas (nebūtinas)</string>
     <string name="edit_expense_first_payment_placeholder">Pasirinkti datą</string>
-    <string name="edit_expense_tags">Pridėti žymę</string>
     <string name="edit_expense_notification_get_notified">Pradėkite gauti pranešimus apie būsimus mokėjimus. Tiesiog eikite į nustatymus ir įjunkite pranešimus.</string>
     <string name="edit_expense_notification_add_reminder">Pridėti</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Pridėti priminimą</string>
@@ -119,7 +118,6 @@
     <string name="home_search_content_desc">Paieška</string>
     <string name="home_search_clear_content_desc">Valyti paiešką</string>
     <string name="home_search_close_content_desc">Užverti paiešką</string>
-    <string name="edit_expense_require_manual_confirmation">Reikalauti rankinio mokėjimo patvirtinimo</string>
     <string name="edit_expense_require_manual_confirmation_description">Kai įjungta, ši išlaida bus rodoma kaip vėluojanti, kol ją rankiniu būdu pažymėsite kaip sumokėtą.</string>
     <string name="upcoming_time_overdue_days">%1$d diena (-os, -ų) vėluojama</string>
     <string name="upcoming_time_overdue_today">mokėtina šiandien</string>
@@ -146,7 +144,6 @@
     <string name="archive">Archyvuoti</string>
     <string name="unarchive">Išarchyvuoti</string>
     <string name="edit_expense_end_date">Pabaigos data (nebūtina)</string>
-    <string name="edit_expense_end_date_placeholder">Pasirinkti datą</string>
     <string name="web_already_open_title">Jau atverta kitoje kortelėje.</string>
     <string name="web_already_open_message">Programa jau atverta kitoje naršyklės kortelėje. Užverkite kitą kortelę, tada iš naujo įkelkite šį puslapį.</string>
 </resources>

@@ -37,7 +37,6 @@
     <string name="edit_expense_recurrence_year_short">Έ</string>
     <string name="edit_expense_first_payment">Πρώτη πληρωμή (προαιρετικό)</string>
     <string name="edit_expense_first_payment_placeholder">Επιλέξτε μια ημερομηνία</string>
-    <string name="edit_expense_tags">Προσθήκη ετικετών</string>
     <string name="edit_expense_notification_get_notified">Ξεκινήστε να ειδοποιήστε για επερχόμενες πληρωμές. Απλά πηγαίνετε στις ρυθμίσεις και ενεργοποιήστε τις ειδοποιήσεις.</string>
     <string name="edit_expense_notification_add_reminder">Προσθήκη</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Προσθήκη υπενθύμισης</string>
@@ -46,7 +45,6 @@
     <string name="edit_expense_delete_dialog_text">Θέλετε πραγματικά να διαγράψετε αυτή τη δαπάνη;</string>
     <string name="edit_expense_unsaved_changes_dialog_title">Μη αποθηκευμένες αλλαγές</string>
     <string name="edit_expense_unsaved_changes_dialog_text">Έχετε μη αποθηκευμένες αλλαγές. Θέλετε να τις απορρίψετε;</string>
-    <string name="edit_expense_require_manual_confirmation">Απαιτείται χειροκίνητη επιβεβαίωση πληρωμής</string>
     <string name="edit_expense_require_manual_confirmation_description">Όταν είναι ενεργό, αυτή η δαπάνη θα παραμείνει ορατή ως εκπρόθεσμη μέχρι να την επισημάνετε ως πληρωμένη.</string>
     <string name="tags_screen_title">Ετικέτες</string>
     <string name="tags_add_new">Προσθήκη νέας ετικέτας</string>
@@ -145,7 +143,6 @@
     <string name="archive">Αρχειοθέτηση</string>
     <string name="unarchive">Μη αρχειοθέτηση</string>
     <string name="edit_expense_end_date">Τελική ημερομηνία (προαιρετικό)</string>
-    <string name="edit_expense_end_date_placeholder">Επιλέξτε μια ημερομηνία</string>
     <string name="web_already_open_title">Ήδη ανοιχτό σε άλλη καρτέλα</string>
     <string name="web_already_open_message">Η εφαρμογή είναι ήδη ανοικτή σε άλλη καρτέλα περιήγησης. Κλείστε την άλλη καρτέλα, στη συνέχεια επαναφορτώστε αυτή τη σελίδα.</string>
     <string name="settings_notifications_missing_permission_subtitle">Απαιτείται άδεια ειδοποιήσεων. Χωρίς αυτή, η εφαρμογή δε μπορεί να σας ειδοποιεί για επερχόμενες πληρωμές. Παρακαλούμε κάντε κλικ εδώ και επιτρέψτε την στις ρυθμίσεις.</string>

@@ -91,7 +91,6 @@
     <string name="edit_expense_notification_add_reminder">Añadir</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Añadir recordatorio</string>
     <string name="edit_expense_notification_remove_reminder_content_desc">Eliminar recordatorio</string>
-    <string name="edit_expense_tags">Añadir Etiquetas</string>
     <string name="edit_expense_unsaved_changes_dialog_text">Tienes cambios sin guardar. ¿Quieres descartarlos?</string>
     <string name="tags_color_custom">Personalizado</string>
     <string name="tags_title">Título</string>
@@ -128,7 +127,6 @@
     <string name="edit_expense_unsaved_changes_dialog_title">Cambios sin Guardar</string>
     <string name="edit_expense_require_manual_confirmation_description">Cuando está activado, este gasto quedará como pendiente hasta que usted lo marque como pagado manualmente.</string>
     <string name="discard">Descartar</string>
-    <string name="edit_expense_end_date_placeholder">Elegir una Fecha</string>
     <string name="edit_expense_end_date">Fecha límite (opcional)</string>
     <string name="archive">Archivar</string>
     <string name="unarchive">Desarchivar</string>
@@ -140,7 +138,6 @@
     <string name="home_filter_content_desc">Filtrar</string>
     <string name="top_app_bar_navigate_up_content_desc">Retroceder</string>
     <string name="home_filter_chip_archived">Archivado</string>
-    <string name="edit_expense_require_manual_confirmation">Requerir confirmación manual de pago</string>
     <string name="upcoming_section_upcoming">Próximo</string>
     <string name="settings_about_suggest_or_report">Contribuye con una idea o reportando un problema</string>
     <string name="notification_expense_reminder_message_overdue_today">El pago es para hoy</string>
