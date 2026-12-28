@@ -1,7 +1,9 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import androidx.compose.runtime.snapshots.Snapshot
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
+import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.model.FakeCurrencyProvider
@@ -10,9 +12,12 @@ import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesReposi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DateTimeUnit
@@ -29,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditRecurringExpenseViewModelTest {
@@ -965,6 +971,161 @@ class EditRecurringExpenseViewModelTest {
             )
         }
 
+    @Test
+    fun `presets match the interval of the expense`() =
+        runTest {
+            listOf(
+                Triple(1, Recurrence.Weekly, RecurrencePreset.Weekly),
+                Triple(1, Recurrence.Monthly, RecurrencePreset.Monthly),
+                Triple(3, Recurrence.Monthly, RecurrencePreset.Quarterly),
+                Triple(1, Recurrence.Yearly, RecurrencePreset.Yearly),
+                Triple(1, Recurrence.Daily, RecurrencePreset.Custom),
+                Triple(3, Recurrence.Weekly, RecurrencePreset.Custom),
+            ).forEach { (every, recurrence, preset) ->
+                expenseRepository = FakeExpenseRepository()
+                expenseRepository.insert(
+                    expenseToDuplicate.copy(everyXRecurrence = every, recurrence = recurrence),
+                )
+                val viewModel = createEditViewModel()
+                advanceUntilIdle()
+
+                assertEquals(preset, viewModel.recurrencePreset)
+                assertFalse(viewModel.hasUnsavedChanges)
+            }
+        }
+
+    @Test
+    fun `selecting a preset sets the interval and going back is no change`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            assertEquals(RecurrencePreset.Monthly, viewModel.recurrencePreset)
+
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Quarterly)
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            assertEquals(RecurrencePreset.Quarterly, viewModel.recurrencePreset)
+            assertEquals("3", viewModel.everyXRecurrenceState)
+            assertEquals(Recurrence.Monthly, viewModel.selectedRecurrence)
+            assertTrue(viewModel.hasUnsavedChanges)
+
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Monthly)
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            assertFalse(viewModel.hasUnsavedChanges)
+        }
+
+    @Test
+    fun `custom stays selected while its values match a preset`() =
+        runTest {
+            expenseRepository.insert(expenseToDuplicate.copy(everyXRecurrence = 6))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+
+            // Typing 12 passes 1, which is the monthly preset.
+            viewModel.everyXRecurrenceState = "1"
+            assertEquals(RecurrencePreset.Custom, viewModel.recurrencePreset)
+
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Monthly)
+            assertEquals(RecurrencePreset.Monthly, viewModel.recurrencePreset)
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Custom)
+            assertEquals(RecurrencePreset.Custom, viewModel.recurrencePreset)
+        }
+
+    @Test
+    fun `preview follows the input`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 15)))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            assertEquals(LocalDate(2026, 3, 15), viewModel.preview?.nextPayment)
+            assertEquals(CurrencyValue(10f, "USD"), viewModel.preview?.monthlyPrice)
+            assertEquals(CurrencyValue(120f, "USD"), viewModel.preview?.yearlyPrice)
+
+            viewModel.priceState = "30"
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Quarterly)
+            assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
+            assertEquals(10f, viewModel.preview!!.monthlyPrice.value, absoluteTolerance = 0.001f)
+
+            viewModel.firstPaymentDate = null
+            assertEquals(null, viewModel.preview?.nextPayment)
+            assertEquals(120f, viewModel.preview!!.yearlyPrice.value, absoluteTolerance = 0.001f)
+        }
+
+    @Test
+    fun `there is no preview for invalid input`() =
+        runTest {
+            expenseRepository.insert(expenseToDuplicate)
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+
+            viewModel.everyXRecurrenceState = "0"
+            assertEquals(null, viewModel.preview)
+            viewModel.everyXRecurrenceState = ""
+            assertEquals(10f, viewModel.preview?.monthlyPrice?.value)
+            viewModel.priceState = ""
+            assertEquals(null, viewModel.preview)
+        }
+
+    @Test
+    fun `next payment of the preview skips paid payments`() =
+        runTest {
+            expenseRepository.insert(
+                monthlySince(LocalDate(2026, 1, 15)).copy(requireManualConfirmation = true),
+                listOf(LocalDate(2026, 3, 15).epoch()),
+            )
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+
+            assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
+        }
+
+    @Test
+    fun `preview follows payments and archiving from a sync`() =
+        runTest {
+            expenseRepository.insert(monthlySince(LocalDate(2026, 3, 15)).copy(requireManualConfirmation = true))
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+            assertEquals(LocalDate(2026, 3, 15), viewModel.preview?.nextPayment)
+
+            expenseRepository.markAsPaid(1, LocalDate(2026, 3, 15).epoch())
+            advanceUntilIdle()
+            assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
+
+            expenseRepository.archive(1, today.epoch())
+            advanceUntilIdle()
+            assertEquals(null, viewModel.preview?.nextPayment)
+        }
+
+    @Test
+    fun `preview is updated when a new day starts`() =
+        runTest {
+            var currentDate = LocalDate(2026, 3, 14)
+            expenseRepository.insert(monthlySince(LocalDate(2026, 1, 15)))
+            val viewModel = createEditViewModel(getToday = { currentDate })
+            advanceUntilIdle()
+            backgroundScope.launch { viewModel.keepPreviewUpToDate() }
+            runCurrent()
+            assertEquals(LocalDate(2026, 3, 15), viewModel.preview?.nextPayment)
+
+            currentDate = LocalDate(2026, 3, 15)
+            advanceTimeBy(2.minutes)
+            assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
+        }
+
+    @Test
+    fun `preview of an archived expense has no next payment`() =
+        runTest {
+            expenseRepository.insert(
+                monthlySince(LocalDate(2026, 1, 15)).copy(archivedDate = today.atStartOfDayIn(TimeZone.UTC)),
+            )
+            val viewModel = createEditViewModel()
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.preview?.nextPayment)
+            assertEquals(10f, viewModel.preview?.monthlyPrice?.value)
+        }
+
     private suspend fun savedExpense() = expenseRepository.getRecurringExpenseById(1)!!
 
     private fun LocalDate.epoch() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
@@ -972,13 +1133,13 @@ class EditRecurringExpenseViewModelTest {
     private fun monthlySince(firstPayment: LocalDate) =
         expenseToDuplicate.copy(firstPayment = firstPayment.atStartOfDayIn(TimeZone.UTC))
 
-    private fun createEditViewModel() =
+    private fun createEditViewModel(getToday: () -> LocalDate = { today }) =
         EditRecurringExpenseViewModel(
             expenseId = 1,
             expenseRepository = expenseRepository,
             currencyProvider = currencyProvider,
             userPreferencesRepository = userPreferencesRepository,
-            now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
+            now = { getToday().atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
         )
 
     private val expenseToDuplicate =

@@ -27,6 +27,19 @@ enum class Recurrence(
     Yearly(Res.string.edit_expense_recurrence_year, Res.string.edit_expense_recurrence_year_short),
 }
 
+/** What a [price] that is paid every [everyXRecurrence] days, weeks, months or years costs per month. */
+fun Recurrence.getMonthlyPrice(
+    price: Float,
+    everyXRecurrence: Int,
+): Float {
+    return when (this) {
+        Recurrence.Daily -> (365 / 12f) / everyXRecurrence * price
+        Recurrence.Weekly -> (52 / 12f) / everyXRecurrence * price
+        Recurrence.Monthly -> 1f / everyXRecurrence * price
+        Recurrence.Yearly -> price / (everyXRecurrence * 12f)
+    }
+}
+
 data class RecurringExpenseData(
     val id: Int,
     val name: String,
