@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker.shared.ui.expensedetails
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,17 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -33,7 +29,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,19 +38,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePayments
 import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.toLocaleString
+import de.dbauer.expensetracker.shared.ui.elements.IconCard
+import de.dbauer.expensetracker.shared.ui.elements.SecondaryText
+import de.dbauer.expensetracker.shared.ui.elements.ShrinkingText
+import de.dbauer.expensetracker.shared.ui.elements.TimelineMarker
 import de.dbauer.expensetracker.shared.ui.elements.asText
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.viewmodel.DetailsPrice
@@ -507,57 +501,6 @@ internal fun PaymentRow(
 }
 
 @Composable
-private fun TimelineMarker(
-    color: Color,
-    isFilled: Boolean,
-    isFirst: Boolean,
-    isLast: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val lineColor = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier = modifier.width(24.dp).fillMaxHeight()) {
-        val radius = 8.dp.toPx()
-        val stroke = 3.dp.toPx()
-        val lineWidth = 2.dp.toPx()
-        if (!isFirst) {
-            drawLine(lineColor, Offset(center.x, 0f), Offset(center.x, center.y - radius), lineWidth)
-        }
-        if (!isLast) {
-            drawLine(lineColor, Offset(center.x, center.y + radius), Offset(center.x, size.height), lineWidth)
-        }
-        if (isFilled) {
-            drawCircle(color = color, radius = radius)
-        } else {
-            drawCircle(color = color, radius = radius - stroke / 2, style = Stroke(width = stroke))
-        }
-    }
-}
-
-@Composable
-private fun IconCard(
-    icon: ImageVector,
-    colors: CardColors,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Card(colors = colors, modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier =
-                Modifier
-                    .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Icon(imageVector = icon, contentDescription = null)
-            content()
-        }
-    }
-}
-
-@Composable
 private fun Tile(
     icon: ImageVector,
     label: String,
@@ -590,33 +533,4 @@ private fun Tile(
             content()
         }
     }
-}
-
-/** Shrinks long amounts instead of breaking them into two lines. */
-@Composable
-internal fun ShrinkingText(
-    text: String,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = style,
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun SecondaryText(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
 }
