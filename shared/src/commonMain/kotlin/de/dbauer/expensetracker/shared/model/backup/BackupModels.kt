@@ -77,7 +77,9 @@ data class BackupExpense(
     val modifiedAt: Instant? = null,
     val name: String,
     val description: String = "",
+    /** The first price. It applies until the first of the [priceChanges]. */
     val price: Float,
+    val priceChanges: List<BackupPriceChange> = emptyList(),
     /** Always the actual currency, also for expenses using the default currency of the device. */
     val currency: String,
     val every: Int = 1,
@@ -93,6 +95,13 @@ data class BackupExpense(
     val payments: List<Instant> = emptyList(),
     /** When each of the [payments] was marked as paid. Only in the file used for syncing. */
     val paymentMarks: List<BackupPaymentMark> = emptyList(),
+)
+
+@Serializable
+data class BackupPriceChange(
+    /** The first day with this price, as the start of that day in UTC. */
+    val startDate: Instant,
+    val price: Float,
 )
 
 @Serializable

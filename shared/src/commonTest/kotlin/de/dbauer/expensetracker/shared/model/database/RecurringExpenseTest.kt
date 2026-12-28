@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.model.database
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -171,7 +172,7 @@ class RecurringExpenseTest {
 
             val expense =
                 RecurringExpenseWithTagsEntry(entry, tags = emptyList(), reminders = emptyList())
-                    .toRecurringExpenseData("USD")
+                    .toRecurringExpenseData("USD", LocalDate(2026, 1, 1))
             assertEquals(1, expense.everyXRecurrence)
         }
     }

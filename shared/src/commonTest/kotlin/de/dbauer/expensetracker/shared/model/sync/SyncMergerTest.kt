@@ -4,6 +4,7 @@ import de.dbauer.expensetracker.shared.model.backup.BackupContent
 import de.dbauer.expensetracker.shared.model.backup.BackupDeletion
 import de.dbauer.expensetracker.shared.model.backup.BackupExpense
 import de.dbauer.expensetracker.shared.model.backup.BackupPaymentMark
+import de.dbauer.expensetracker.shared.model.backup.BackupPriceChange
 import de.dbauer.expensetracker.shared.model.backup.BackupReminder
 import de.dbauer.expensetracker.shared.model.backup.BackupSettings
 import de.dbauer.expensetracker.shared.model.backup.BackupSyncInfo
@@ -82,6 +83,25 @@ class SyncMergerTest {
             "merging again changes nothing",
         )
         return merged
+    }
+
+    @Test
+    fun `the prices belong to the expense and the newest edit wins`() {
+        val older = expense("a", 10).copy(priceChanges = listOf(BackupPriceChange(at(100), 5f)))
+        val newer = expense("a", 20).copy(priceChanges = listOf(BackupPriceChange(at(200), 7f)))
+        val merged = assertMergesIdentically(content(listOf(older)), content(listOf(newer)))
+        assertEquals(newer.priceChanges, merged.expenses.single().priceChanges)
+    }
+
+    @Test
+    fun `the order of price changes does not matter`() {
+        val changes = listOf(BackupPriceChange(at(100), 5f), BackupPriceChange(at(200), 7f))
+        val merged =
+            assertMergesIdentically(
+                content(listOf(expense("a", 10).copy(priceChanges = changes))),
+                content(listOf(expense("a", 10).copy(priceChanges = changes.reversed()))),
+            )
+        assertEquals(changes, merged.expenses.single().priceChanges)
     }
 
     @Test

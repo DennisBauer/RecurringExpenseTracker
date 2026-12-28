@@ -24,6 +24,7 @@ expect object RecurringExpenseDatabaseConstructor : RoomDatabaseConstructor<Recu
         PaymentRecordEntry::class,
         DeletionEntry::class,
         SafetyCopyEntry::class,
+        PriceChangeEntry::class,
     ],
     version = RecurringExpenseDatabase.VERSION,
 )
@@ -32,7 +33,7 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
     abstract fun recurringExpenseDao(): RecurringExpenseDao
 
     companion object {
-        const val VERSION = 13
+        const val VERSION = 14
 
         fun getRecurringExpenseDatabase(builder: Builder<RecurringExpenseDatabase>): RecurringExpenseDatabase {
             return builder
@@ -48,6 +49,7 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                 .addMigrations(migration_10_11)
                 .addMigrations(migration_11_12)
                 .addMigrations(migration_12_13)
+                .addMigrations(migration_13_14)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .setQueryCoroutineContext(ioDispatcher)
                 .build()
@@ -383,6 +385,21 @@ abstract class RecurringExpenseDatabase : RoomDatabase() {
                         "CREATE TABLE IF NOT EXISTS `sync_safety_copies` (`id` INTEGER PRIMARY KEY " +
                             "AUTOINCREMENT NOT NULL, `createdAt` INTEGER NOT NULL, `content` TEXT NOT NULL, " +
                             "`reason` TEXT NOT NULL, `expenseCount` INTEGER NOT NULL)",
+                    )
+                }
+            }
+        val migration_13_14 =
+            object : Migration(13, 14) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    connection.executeSQL(
+                        "CREATE TABLE IF NOT EXISTS `price_changes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT " +
+                            "NOT NULL, `expenseId` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, " +
+                            "`price` REAL NOT NULL, FOREIGN KEY(`expenseId`) REFERENCES " +
+                            "`recurring_expenses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                    )
+                    connection.executeSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS `index_price_changes_expenseId_startDate` " +
+                            "ON `price_changes` (`expenseId`, `startDate`)",
                     )
                 }
             }

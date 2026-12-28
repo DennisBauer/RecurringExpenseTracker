@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.model.database
 
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
@@ -8,10 +9,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-class FakeExpenseRepository : IExpenseRepository {
+class FakeExpenseRepository(
+    private val today: LocalDate = DateTimeCalculator.getCurrentLocalDate(),
+) : IExpenseRepository {
     private val expenses = mutableMapOf<Int, RecurringExpenseData>()
     private val expensesFlow = MutableStateFlow<List<RecurringExpenseData>>(emptyList())
 
@@ -63,11 +67,27 @@ class FakeExpenseRepository : IExpenseRepository {
     override suspend fun update(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
+        updatePrices: ((PriceHistory) -> PriceHistory)?,
     ) {
-        expenses[recurringExpense.id] = recurringExpense
+        val current = expenses[recurringExpense.id]
+        expenses[recurringExpense.id] =
+            if (current == null || updatePrices == null) {
+                recurringExpense
+            } else {
+                recurringExpense.withPriceHistory(updatePrices(current.priceHistory), today)
+            }
         paidPaymentDates.forEach { markAsPaid(recurringExpense.id, it) }
         refreshActiveFlow()
         refreshArchivedFlow()
+    }
+
+    override suspend fun updatePriceHistory(
+        expenseId: Int,
+        transform: (PriceHistory) -> PriceHistory,
+    ) {
+        expenses[expenseId]?.let {
+            update(it.withPriceHistory(transform(it.priceHistory), today))
+        }
     }
 
     override suspend fun updateNotificationState(

@@ -14,4 +14,5 @@ data class ExpenseToRestore(
     val tagUuids: List<String>,
     val reminders: List<ReminderEntry>,
     val payments: List<PaymentRecordEntry>,
+    val priceChanges: List<PriceChangeEntry> = emptyList(),
 )

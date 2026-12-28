@@ -3,6 +3,8 @@ package de.dbauer.expensetracker.shared.viewmodel
 import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
@@ -47,6 +49,24 @@ class ExpenseDetailsViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `a price change updates the cost and the paid sum`() =
+        runDetailsTest {
+            repository.insert(expense())
+            open()
+            repository.update(
+                expense().withPriceHistory(
+                    PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 3, 1), 20f))),
+                    LocalDate(2026, 3, 10),
+                ),
+            )
+
+            val details = assertNotNull(viewModel?.details)
+            assertEquals(20f, details.price.original.value)
+            assertEquals(240f, details.yearlyPrice.original.value)
+            assertEquals(40.0, details.paidSum?.original?.value)
+        }
 
     @Test
     fun `foreign currencies are shown with the converted value`() =

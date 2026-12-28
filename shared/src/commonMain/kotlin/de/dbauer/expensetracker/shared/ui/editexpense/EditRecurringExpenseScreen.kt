@@ -3,6 +3,7 @@ package de.dbauer.expensetracker.shared.ui.editexpense
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
 import kotlinx.coroutines.launch
@@ -111,6 +113,20 @@ fun EditRecurringExpenseScreen(
                 onNext = { nameFocusRequester.requestFocus() },
                 currencyInputError = viewModel.currencyError,
             )
+            viewModel.priceChangeInput?.let { input ->
+                PriceChangeOption(
+                    input = input,
+                    onSelectCorrection = viewModel::onSelectPriceCorrection,
+                    onSelectStartDate = viewModel::onSelectPriceStartDate,
+                )
+            }
+            viewModel.nextPriceChange?.let {
+                PriceChangeHint(
+                    change = it,
+                    currencyCode = viewModel.selectedCurrencyOption.currencyCode,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             viewModel.preview?.let { PreviewCard(preview = it) }
             EditCard {
                 NameOption(

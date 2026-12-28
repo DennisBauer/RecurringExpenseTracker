@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.ioDispatcher
@@ -288,10 +289,7 @@ class UpcomingPaymentsViewModel(
 
             // Phase 2: Assemble the final list
             val sumCalculator =
-                MonthSumCalculator(
-                    expensesById = recurringExpenses.associateBy { it.id },
-                    defaultCurrencyCode = getDefaultCurrencyCode(),
-                )
+                MonthSumCalculator(defaultCurrencyCode = getDefaultCurrencyCode())
             val localUpcomingPaymentsData = mutableListOf<UpcomingPayment>()
 
             // Above section (past/done items)
@@ -386,16 +384,15 @@ class UpcomingPaymentsViewModel(
 
     /**
      * Computes the month sums of one list build. Reads the currency settings only once and
-     * exchanges the price of every expense only once, instead of once per payment.
+     * exchanges every distinct price only once, instead of once per payment.
      *
      * @param defaultCurrencyCode the currency to exchange into
      */
     private inner class MonthSumCalculator(
-        private val expensesById: Map<Int, RecurringExpenseData>,
         private val defaultCurrencyCode: String,
     ) {
-        /** Holds `null` for expenses without an exchange rate. */
-        private val exchangedPriceByExpenseId = mutableMapOf<Int, Float?>()
+        /** Holds `null` for prices without an exchange rate. */
+        private val exchangedPrices = mutableMapOf<CurrencyValue, Float?>()
 
         suspend fun computeSum(unpaidItems: List<UpcomingPaymentData>): PaymentsSum {
             var sum = 0f
@@ -403,19 +400,18 @@ class UpcomingPaymentsViewModel(
             var unconvertedCount = 0
             var atLeastOneWasExchanged = false
             unpaidItems.forEach { payment ->
-                val expense = expensesById[payment.id] ?: return@forEach
                 // Not getOrPut, because it would look up a missing exchange rate again for every payment.
-                if (expense.id !in exchangedPriceByExpenseId) {
-                    exchangedPriceByExpenseId[expense.id] =
-                        exchangeRateProvider.exchangeCurrencyValue(expense.price, defaultCurrencyCode)?.value
+                if (payment.price !in exchangedPrices) {
+                    exchangedPrices[payment.price] =
+                        exchangeRateProvider.exchangeCurrencyValue(payment.price, defaultCurrencyCode)?.value
                 }
-                val exchangedPrice = exchangedPriceByExpenseId[expense.id]
+                val exchangedPrice = exchangedPrices[payment.price]
                 if (exchangedPrice == null) {
                     unconvertedCount++
                 } else {
                     sum += exchangedPrice
                     convertedCount++
-                    if (expense.price.currencyCode != defaultCurrencyCode) {
+                    if (payment.price.currencyCode != defaultCurrencyCode) {
                         atLeastOneWasExchanged = true
                     }
                 }

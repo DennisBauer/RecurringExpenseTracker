@@ -14,6 +14,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.data.CurrencyOption
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
@@ -41,6 +43,26 @@ data class ExpensePreview(
     val nextPayment: LocalDate?,
     val monthlyPrice: CurrencyValue,
     val yearlyPrice: CurrencyValue,
+)
+
+/**
+ * Which payments a changed price is for: those from [startDate] on, or if [isCorrection] is set, all
+ * payments the previous price was for.
+ *
+ * @property correctedSince when the shown price started, or null if it is the first one
+ * @property correctedUntil when the price after the shown one starts, or null if there is none
+ */
+data class PriceChangeInput(
+    val startDate: LocalDate,
+    val isCorrection: Boolean,
+    val correctedSince: LocalDate?,
+    val correctedUntil: LocalDate?,
+)
+
+/** @property updatePrices applies the entered price to the latest saved prices, which a sync can change */
+private class EditedExpense(
+    val expense: RecurringExpenseData,
+    val updatePrices: (PriceHistory) -> PriceHistory,
 )
 
 class EditRecurringExpenseViewModel(
@@ -92,6 +114,22 @@ class EditRecurringExpenseViewModel(
     /** What the current input means. Null as long as the price or the recurrence is invalid. */
     val preview: ExpensePreview? by derivedStateOf { createPreview() }
 
+    /** Null for a new expense and until it is loaded. */
+    private var savedExpense by mutableStateOf<RecurringExpenseData?>(null)
+
+    /** When the price of [savedExpense] was the one of today. Another one can apply after midnight. */
+    private var savedPriceDay by mutableStateOf(today)
+
+    /** Null as long as the user hasn't chosen. */
+    private var selectedPriceCorrection by mutableStateOf<Boolean?>(null)
+    private var selectedPriceStartDate by mutableStateOf<LocalDate?>(null)
+
+    /** Null if the price of a saved expense wasn't changed or is invalid. */
+    val priceChangeInput: PriceChangeInput? by derivedStateOf { createPriceChangeInput() }
+
+    /** The next price of a saved expense after the entered one, which stays when saving. */
+    val nextPriceChange: PriceChange? by derivedStateOf { findNextPriceChange() }
+
     private var _tags = mutableStateMapOf<Tag, Boolean>()
     val tags: List<Pair<Tag, Boolean>>
         get() =
@@ -117,7 +155,7 @@ class EditRecurringExpenseViewModel(
         private set
 
     /** The expense that [openEarlierPayments] were calculated for. */
-    private var expenseWithOpenPayments: RecurringExpenseData? = null
+    private var expenseWithOpenPayments: EditedExpense? = null
 
     /** Stays true after saving, so that nothing is saved twice while the screen closes. */
     private var isSaving = false
@@ -148,6 +186,10 @@ class EditRecurringExpenseViewModel(
                     .getRecurringExpenseById(expenseToLoad)
                     ?.let { if (isNewExpense) it.toDuplicate() else it }
                     ?.let { expense ->
+                        if (!isNewExpense) {
+                            savedPriceDay = DateTimeCalculator.getCurrentLocalDate(now())
+                            savedExpense = expense
+                        }
                         nameState = expense.name
                         descriptionState = expense.description
                         priceState = expense.price.value.toLocalString()
@@ -206,6 +248,7 @@ class EditRecurringExpenseViewModel(
                     requireManualConfirmation,
                     _tags.toMap(),
                     reminders.toList(),
+                    priceChangeInput,
                 )
             }.collect {
                 hasUnsavedChanges = checkHasUnsavedChanges()
@@ -235,7 +278,10 @@ class EditRecurringExpenseViewModel(
         }
     }
 
-    /** Updates [preview] when a new day starts. Never returns, so the screen calls it while it is visible. */
+    /**
+     * Updates [preview] and [priceChangeInput] when a new day starts. Never returns, so the screen
+     * calls it while it is visible.
+     */
     suspend fun keepPreviewUpToDate() {
         currentDateFlow(now).collect { today = it }
     }
@@ -244,6 +290,15 @@ class EditRecurringExpenseViewModel(
         isCustomRecurrence = preset == RecurrencePreset.Custom
         preset.everyXRecurrence?.let { everyXRecurrenceState = it.toString() }
         preset.recurrence?.let { selectedRecurrence = it }
+    }
+
+    fun onSelectPriceCorrection(isCorrection: Boolean) {
+        selectedPriceCorrection = isCorrection
+    }
+
+    fun onSelectPriceStartDate(startDate: LocalDate) {
+        selectedPriceCorrection = false
+        selectedPriceStartDate = startDate
     }
 
     fun onTagClick(tag: Tag) {
@@ -303,13 +358,13 @@ class EditRecurringExpenseViewModel(
                 response(false)
                 return@launch
             }
-            val recurringExpense = createRecurringExpenseData()
-            val openPayments = findOpenEarlierPayments(recurringExpense)
+            val editedExpense = createEditedExpense()
+            val openPayments = findOpenEarlierPayments(editedExpense.expense)
             if (openPayments.isEmpty()) {
-                save(recurringExpense, emptyList())
+                save(editedExpense, emptyList())
                 response(true)
             } else {
-                expenseWithOpenPayments = recurringExpense
+                expenseWithOpenPayments = editedExpense
                 openEarlierPayments = openPayments
                 isSaving = false
             }
@@ -320,13 +375,13 @@ class EditRecurringExpenseViewModel(
         arePaid: Boolean,
         onSaved: () -> Unit,
     ) {
-        val recurringExpense = expenseWithOpenPayments
-        if (isSaving || recurringExpense == null) return
+        val editedExpense = expenseWithOpenPayments
+        if (isSaving || editedExpense == null) return
         isSaving = true
         val paidPaymentDates = if (arePaid) openEarlierPayments else emptyList()
         openEarlierPayments = emptyList()
         viewModelScope.launch {
-            save(recurringExpense, paidPaymentDates)
+            save(editedExpense, paidPaymentDates)
             onSaved()
         }
     }
@@ -355,13 +410,13 @@ class EditRecurringExpenseViewModel(
     }
 
     private suspend fun save(
-        recurringExpense: RecurringExpenseData,
+        editedExpense: EditedExpense,
         paidPaymentDates: List<Long>,
     ) {
         if (expenseId == null) {
-            expenseRepository.insert(recurringExpense, paidPaymentDates)
+            expenseRepository.insert(editedExpense.expense, paidPaymentDates)
         } else {
-            expenseRepository.update(recurringExpense, paidPaymentDates)
+            expenseRepository.update(editedExpense.expense, paidPaymentDates, editedExpense.updatePrices)
         }
     }
 
@@ -399,6 +454,58 @@ class EditRecurringExpenseViewModel(
             nextPayment = ExpensePaymentCalculator.calculate(expense, paidDates, today)?.nextPayment?.date,
             monthlyPrice = expense.monthlyPrice,
             yearlyPrice = expense.monthlyPrice.copy(value = expense.monthlyPrice.value * 12),
+        )
+    }
+
+    private fun createPriceChangeInput(): PriceChangeInput? {
+        val expense = savedExpense ?: return null
+        val price = priceState.toFloatLocaleAware() ?: return null
+        // On a chosen date, another price than the one of today can apply already.
+        val selectedDay = selectedPriceStartDate?.takeIf { selectedPriceCorrection == false }
+        val savedPrices = listOfNotNull(expense.price.value, selectedDay?.let(expense.priceHistory::priceAt))
+        // The text field can round the saved price, which is not a change.
+        if (savedPrices.all { price == it.toLocalString().toFloatLocaleAware() }) return null
+        val payments = ExpensePaymentCalculator.calculate(createRecurringExpenseData(), paidDates, today)
+        val defaultStartDate = payments?.nextPayment?.date ?: today
+        return PriceChangeInput(
+            startDate = selectedPriceStartDate ?: defaultStartDate,
+            // Without an earlier payment there is nothing that could keep the previous price.
+            isCorrection =
+                selectedPriceCorrection ?: payments?.payments.orEmpty().none { it.date < defaultStartDate },
+            correctedSince = expense.priceHistory.changeAt(savedPriceDay)?.startDate,
+            correctedUntil = expense.priceHistory.nextChangeAfter(savedPriceDay)?.startDate,
+        )
+    }
+
+    private fun findNextPriceChange(): PriceChange? {
+        val history = savedExpense?.priceHistory ?: return null
+        val startDate = priceChangeInput?.takeIf { !it.isCorrection }?.startDate
+        return if (startDate == null) {
+            history.nextChangeAfter(savedPriceDay)
+        } else {
+            history.withoutChange(startDate).nextChangeAfter(startDate)
+        }
+    }
+
+    /** Everything that is saved, so that later input doesn't change it anymore. */
+    private fun createEditedExpense(): EditedExpense {
+        val expense = createRecurringExpenseData()
+        val price = expense.price.value
+        val input = priceChangeInput
+        val updatePrices: (PriceHistory) -> PriceHistory = { history ->
+            when {
+                input == null -> history
+
+                // The price the user saw, also if another one applies today since a sync.
+                input.isCorrection -> history.withPrice(input.correctedSince, price)
+
+                else -> history.withPrice(input.startDate, price)
+            }
+        }
+        return EditedExpense(
+            expense =
+                savedExpense?.let { expense.withPriceHistory(updatePrices(it.priceHistory), today) } ?: expense,
+            updatePrices = updatePrices,
         )
     }
 
@@ -484,7 +591,12 @@ class EditRecurringExpenseViewModel(
             // Compare each field
             if (nameState != expense.name) return true
             if (descriptionState != expense.description) return true
-            if (priceState != expense.price.value.toLocalString()) return true
+            // The loaded price, because another one can apply since then.
+            if (priceState != (savedExpense ?: expense).price.value.toLocalString() ||
+                priceChangeInput != null
+            ) {
+                return true
+            }
             if (selectedCurrencyOption.currencyCode != expense.price.currencyCode) return true
             if (interval != expense.everyXRecurrence) return true
             if (selectedRecurrence != expense.recurrence) return true

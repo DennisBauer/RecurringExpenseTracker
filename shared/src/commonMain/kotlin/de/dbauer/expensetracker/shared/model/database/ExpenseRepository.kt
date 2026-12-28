@@ -1,13 +1,16 @@
 package de.dbauer.expensetracker.shared.model.database
 
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ioDispatcher
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
+import de.dbauer.expensetracker.shared.model.currentDateFlow
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -18,23 +21,18 @@ import kotlin.time.Instant
 class ExpenseRepository(
     private val recurringExpenseDao: RecurringExpenseDao,
     userPreferencesRepository: IUserPreferencesRepository,
+    private val currentTime: () -> Instant = { Clock.System.now() },
 ) : IExpenseRepository {
     override val allRecurringExpenses: Flow<List<RecurringExpenseData>> =
-        recurringExpenseDao.getAllExpenses().map { expenses ->
-            expenses.map { it.toRecurringExpenseData(getDefaultCurrencyCode()) }
-        }
+        recurringExpenseDao.getAllExpenses().toExpenses()
+
+    // Sorted here, because the database doesn't know which price applies today.
     override val allRecurringExpensesByPrice: Flow<List<RecurringExpenseData>> =
-        recurringExpenseDao.getAllExpensesByPrice().map { expenses ->
-            expenses.map { it.toRecurringExpenseData(getDefaultCurrencyCode()) }
-        }
+        allRecurringExpenses.map { expenses -> expenses.sortedByDescending { it.price.value } }
     override val allArchivedRecurringExpenses: Flow<List<RecurringExpenseData>> =
-        recurringExpenseDao.getAllArchivedExpenses().map { expenses ->
-            expenses.map { it.toRecurringExpenseData(getDefaultCurrencyCode()) }
-        }
+        recurringExpenseDao.getAllArchivedExpenses().toExpenses()
     override val allArchivedRecurringExpensesByPrice: Flow<List<RecurringExpenseData>> =
-        recurringExpenseDao.getAllArchivedExpensesByPrice().map { expenses ->
-            expenses.map { it.toRecurringExpenseData(getDefaultCurrencyCode()) }
-        }
+        allArchivedRecurringExpenses.map { expenses -> expenses.sortedByDescending { it.price.value } }
     override val allTags: Flow<List<Tag>> =
         recurringExpenseDao.getAllTags().map { tags -> tags.toTags() }
     override val paymentRecords: Flow<Map<Int, Set<Long>>> =
@@ -45,13 +43,24 @@ class ExpenseRepository(
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
 
     override fun observeRecurringExpense(id: Int): Flow<RecurringExpenseData?> =
-        recurringExpenseDao.observeExpenseById(id).map { it?.toRecurringExpenseData(getDefaultCurrencyCode()) }
+        combine(recurringExpenseDao.observeExpenseById(id), currentDateFlow(currentTime)) { expense, today ->
+            expense?.toRecurringExpenseData(getDefaultCurrencyCode(), today)
+        }
+
+    /** Also emits when a new day starts, because another price may apply then. */
+    private fun Flow<List<RecurringExpenseWithTagsEntry>>.toExpenses(): Flow<List<RecurringExpenseData>> =
+        combine(this, currentDateFlow(currentTime)) { expenses, today ->
+            expenses.map { it.toRecurringExpenseData(getDefaultCurrencyCode(), today) }
+        }
 
     override suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData? =
         withContext(ioDispatcher) {
             return@withContext recurringExpenseDao
                 .getExpenseById(id)
-                ?.toRecurringExpenseData(getDefaultCurrencyCode())
+                ?.toRecurringExpenseData(
+                    getDefaultCurrencyCode(),
+                    DateTimeCalculator.getCurrentLocalDate(currentTime()),
+                )
         }
 
     override suspend fun insert(
@@ -79,12 +88,16 @@ class ExpenseRepository(
         recurringExpense.reminders.forEach { reminder ->
             recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId.toInt()))
         }
+        recurringExpense.priceHistory.toPriceChangeEntries(expenseId.toInt()).forEach {
+            recurringExpenseDao.insertPriceChange(it)
+        }
         markAsPaidInTransaction(expenseId.toInt(), paidPaymentDates)
     }
 
     override suspend fun update(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
+        updatePrices: ((PriceHistory) -> PriceHistory)?,
     ) = withContext(ioDispatcher) {
         recurringExpenseDao.runInTransaction {
             val current = recurringExpenseDao.getExpenseById(recurringExpense.id)
@@ -96,8 +109,10 @@ class ExpenseRepository(
                 )
                 return@runInTransaction
             }
+            val priceHistory = updatePrices?.invoke(current.toPriceHistory()) ?: recurringExpense.priceHistory
             recurringExpenseDao.update(
                 recurringExpense
+                    .copy(priceHistory = priceHistory)
                     .toEntryRecurringExpense(
                         defaultCurrencyCode = getDefaultCurrencyCode(),
                         uuid = current.expense.uuid,
@@ -118,8 +133,36 @@ class ExpenseRepository(
             }
 
             replaceReminders(recurringExpense.id, recurringExpense.reminders)
+            replacePriceChanges(recurringExpense.id, priceHistory)
             markAsPaidInTransaction(recurringExpense.id, paidPaymentDates)
         }
+    }
+
+    override suspend fun updatePriceHistory(
+        expenseId: Int,
+        transform: (PriceHistory) -> PriceHistory,
+    ) = withContext(ioDispatcher) {
+        recurringExpenseDao.runInTransaction {
+            // A sync may have removed the expense.
+            val current = recurringExpenseDao.getExpenseById(expenseId) ?: return@runInTransaction
+            val currentHistory = current.toPriceHistory()
+            val newHistory = transform(currentHistory)
+            if (newHistory == currentHistory) return@runInTransaction
+            recurringExpenseDao.setInitialPrice(
+                id = expenseId,
+                price = newHistory.initialPrice,
+                modifiedAt = nowOrAfter(current.expense.modifiedAt),
+            )
+            replacePriceChanges(expenseId, newHistory)
+        }
+    }
+
+    private suspend fun replacePriceChanges(
+        expenseId: Int,
+        history: PriceHistory,
+    ) {
+        recurringExpenseDao.deleteAllPriceChangesForExpenseId(expenseId)
+        history.toPriceChangeEntries(expenseId).forEach { recurringExpenseDao.insertPriceChange(it) }
     }
 
     override suspend fun updateNotificationState(
@@ -193,6 +236,7 @@ class ExpenseRepository(
                 recurringExpenseDao.deleteAllCrossRefForExpenseId(recurringExpense.id)
                 recurringExpenseDao.deleteAllRemindersForExpenseId(recurringExpense.id)
                 recurringExpenseDao.deleteAllPaymentRecordsForExpenseId(recurringExpense.id)
+                recurringExpenseDao.deleteAllPriceChangesForExpenseId(recurringExpense.id)
             }
         }
 
@@ -347,7 +391,7 @@ class ExpenseRepository(
      */
     private fun nowOrAfter(previousChange: Long): Long = maxOf(now(), previousChange + 1)
 
-    private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+    private fun now(): Long = currentTime().toEpochMilliseconds()
 
     private suspend fun getDefaultCurrencyCode(): String {
         return defaultCurrency.first().ifBlank { getSystemCurrencyCode() }

@@ -1,5 +1,9 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
+import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
@@ -66,7 +70,13 @@ class UpcomingPaymentsViewModelTest {
             override suspend fun update(
                 recurringExpense: RecurringExpenseData,
                 paidPaymentDates: List<Long>,
+                updatePrices: ((PriceHistory) -> PriceHistory)?,
             ) {}
+
+            override suspend fun updatePriceHistory(
+                expenseId: Int,
+                transform: (PriceHistory) -> PriceHistory,
+            ) = Unit
 
             override suspend fun updateNotificationState(
                 expenseId: Int,
@@ -130,6 +140,44 @@ class UpcomingPaymentsViewModelTest {
                 FakeUserPreferencesRepository(),
             )
     }
+
+    @Test
+    fun `payments and month sums use the price of the payment date`() =
+        runTest {
+            val today = LocalDate(2025, 3, 10)
+            val price = CurrencyValue(10f, defaultCurrencyCode)
+            val expense =
+                RecurringExpenseData(
+                    id = 1,
+                    name = "Gym",
+                    description = "",
+                    price = price,
+                    monthlyPrice = price,
+                    everyXRecurrence = 1,
+                    recurrence = Recurrence.Monthly,
+                    tags = emptyList(),
+                    firstPayment = LocalDate(2025, 1, 1).atStartOfDayIn(TimeZone.UTC),
+                    notifyForExpense = false,
+                ).withPriceHistory(
+                    PriceHistory(
+                        10f,
+                        listOf(PriceChange(LocalDate(2025, 3, 1), 12f), PriceChange(LocalDate(2025, 5, 1), 15f)),
+                    ),
+                    today,
+                )
+
+            val preferences = FakeUserPreferencesRepository().apply { defaultCurrency.save(defaultCurrencyCode) }
+            val payments =
+                UpcomingPaymentsViewModel(expenseRepository, FakeExchangeRateProvider(), preferences)
+                    .createUpcomingPaymentData(listOf(expense), today, LocalDate(2025, 6, 1), pastMonths = 2)
+                    .filterIsInstance<UpcomingPayment.PaymentItem>()
+
+            assertEquals(listOf(10f, 10f, 12f, 12f, 15f), payments.map { it.payment.price.value })
+            assertEquals(
+                listOf(10f, 10f, 12f, 12f, 15f).map { it.toCurrencyString(defaultCurrencyCode) },
+                payments.map { it.paymentsSum },
+            )
+        }
 
     @Test
     fun `empty recurringExpenses returns empty upcoming payments`() =
@@ -1145,6 +1193,6 @@ class UpcomingPaymentsViewModelTest {
                 ),
             tags = emptyList(),
             reminders = emptyList(),
-        ).toRecurringExpenseData(defaultCurrencyCode)
+        ).toRecurringExpenseData(defaultCurrencyCode, LocalDate(2025, 6, 1))
     }
 }

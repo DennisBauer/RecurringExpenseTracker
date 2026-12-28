@@ -40,6 +40,11 @@ fun Recurrence.getMonthlyPrice(
     }
 }
 
+/**
+ * @property price the price that applies today
+ * @property monthlyPrice what [price] costs per month
+ * @property priceHistory all prices. Use [withPriceHistory] to change it together with [price].
+ */
 data class RecurringExpenseData(
     val id: Int,
     val name: String,
@@ -55,7 +60,23 @@ data class RecurringExpenseData(
     val requireManualConfirmation: Boolean = false,
     val endDate: Instant? = null,
     val archivedDate: Instant? = null,
+    val priceHistory: PriceHistory = PriceHistory(price.value),
 ) {
+    fun withPriceHistory(
+        history: PriceHistory,
+        today: LocalDate,
+    ): RecurringExpenseData {
+        val currentPrice = history.priceAt(today)
+        return copy(
+            price = price.copy(value = currentPrice),
+            monthlyPrice = monthlyPrice.copy(value = recurrence.getMonthlyPrice(currentPrice, everyXRecurrence)),
+            priceHistory = history,
+        )
+    }
+
+    /** What a payment that is due on [day] costs. */
+    fun priceOn(day: LocalDate): CurrencyValue = price.copy(value = priceHistory.priceAt(day))
+
     fun getNextPaymentDay(): LocalDate? {
         if (firstPayment == null) return null
 

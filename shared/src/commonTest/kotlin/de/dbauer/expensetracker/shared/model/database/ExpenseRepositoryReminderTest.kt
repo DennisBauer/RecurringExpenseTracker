@@ -33,21 +33,8 @@ class ExpenseRepositoryReminderTest {
             return flowOf(expenses.values.toList())
         }
 
-        override fun getAllExpensesByPrice(): Flow<List<RecurringExpenseWithTagsEntry>> {
-            return flowOf(expenses.values.sortedByDescending { it.expense.price }.toList())
-        }
-
         override fun getAllArchivedExpenses(): Flow<List<RecurringExpenseWithTagsEntry>> {
             return flowOf(expenses.values.filter { it.expense.archivedDate != null }.toList())
-        }
-
-        override fun getAllArchivedExpensesByPrice(): Flow<List<RecurringExpenseWithTagsEntry>> {
-            return flowOf(
-                expenses.values
-                    .filter { it.expense.archivedDate != null }
-                    .sortedByDescending { it.expense.price }
-                    .toList(),
-            )
         }
 
         override fun observeExpenseById(id: Int): Flow<RecurringExpenseWithTagsEntry?> = flowOf(expenses[id])
@@ -281,6 +268,25 @@ class ExpenseRepositoryReminderTest {
             keepChanges: Int,
             keepOthers: Int,
         ) = error("Not needed")
+
+        private val priceChanges = mutableListOf<PriceChangeEntry>()
+
+        override suspend fun insertPriceChange(priceChange: PriceChangeEntry): Long {
+            priceChanges += priceChange
+            return priceChanges.size.toLong()
+        }
+
+        override suspend fun deleteAllPriceChanges() = Unit
+
+        override suspend fun deleteAllPriceChangesForExpenseId(expenseId: Int) {
+            priceChanges.removeAll { it.expenseId == expenseId }
+        }
+
+        override suspend fun setInitialPrice(
+            id: Int,
+            price: Float,
+            modifiedAt: Long,
+        ) = Unit
 
         override suspend fun deleteAllTags() = tags.clear()
 

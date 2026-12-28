@@ -308,4 +308,18 @@
     <string name="edit_expense_clear_date">Datum entfernen</string>
     <string name="edit_expense_reminder_days">Tage vor der Zahlung</string>
     <string name="edit_expense_reminder_duplicate">Diese Erinnerung gibt es bereits</string>
+    <string name="details_price_history">Preisverlauf</string>
+    <string name="details_first_price">Erster Preis</string>
+    <string name="details_price_scheduled">Geplant</string>
+    <string name="price_change_add">Preisänderung hinzufügen</string>
+    <string name="price_change_edit">Preis bearbeiten</string>
+    <string name="price_change_date_taken">An diesem Datum beginnt schon ein anderer Preis</string>
+    <string name="price_change_start_date">Startdatum</string>
+    <string name="price_change_from">Ab %1$s</string>
+    <string name="price_change_hint">Ab %1$s: %2$s</string>
+    <string name="snackbar_price_deleted">Preis gelöscht</string>
+    <string name="edit_expense_price_applies">Neuer Preis gilt</string>
+    <string name="edit_expense_price_all_payments">Alle Zahlungen</string>
+    <string name="edit_expense_price_since">Seit %1$s</string>
+    <string name="edit_expense_price_until">Bis %1$s</string>
 </resources>

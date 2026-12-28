@@ -12,7 +12,7 @@ internal fun RecurringExpenseData.toEntryRecurringExpense(
         id = this.id,
         name = this.name,
         description = this.description,
-        price = this.price.value,
+        price = this.priceHistory.initialPrice,
         everyXRecurrence = this.everyXRecurrence,
         recurrence = getRecurrenceIntFromUIRecurrence(this.recurrence),
         firstPayment = this.firstPayment?.toEpochMilliseconds(),

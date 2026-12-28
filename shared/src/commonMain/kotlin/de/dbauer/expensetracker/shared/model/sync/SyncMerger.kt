@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** The version of the rules in [SyncMerger]. A file with a higher one is left alone. */
-internal const val SYNC_VERSION = 1
+internal const val SYNC_VERSION = 2
 
 private val never = Instant.fromEpochMilliseconds(0)
 
@@ -261,6 +261,7 @@ internal object SyncMerger {
         copy(
             tagUuids = tagUuids.sorted(),
             reminders = reminders.sortedBy { it.daysBefore },
+            priceChanges = priceChanges.sortedBy { it.startDate },
             payments = emptyList(),
             paymentMarks = emptyList(),
         ).toString()
@@ -275,6 +276,7 @@ internal fun BackupContent.normalized(): BackupContent =
                     it.copy(
                         tagUuids = it.tagUuids.distinct().sorted(),
                         reminders = it.reminders.sortedBy { reminder -> reminder.daysBefore },
+                        priceChanges = it.priceChanges.sortedBy { change -> change.startDate },
                         payments = it.payments.distinct().sorted(),
                         paymentMarks = it.paymentMarks.sortedBy { mark -> mark.date },
                     )

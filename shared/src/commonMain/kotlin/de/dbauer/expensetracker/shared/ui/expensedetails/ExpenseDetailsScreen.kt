@@ -54,12 +54,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
+import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.home.AssignedTag
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -79,20 +81,23 @@ import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.archive
 import recurringexpensetracker.shared.generated.resources.delete
 import recurringexpensetracker.shared.generated.resources.details_days_left
+import recurringexpensetracker.shared.generated.resources.details_first_price
 import recurringexpensetracker.shared.generated.resources.details_payments
 import recurringexpensetracker.shared.generated.resources.expense_duplicate
 import recurringexpensetracker.shared.generated.resources.expense_more_options
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.price_change_add
+import recurringexpensetracker.shared.generated.resources.price_change_edit
 import recurringexpensetracker.shared.generated.resources.tags_show_more
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 import recurringexpensetracker.shared.generated.resources.unarchive
 
 private const val COLLAPSED_PAYMENT_COUNT = 5
 
-/** After the header, next payment, open payments, paid tiles, cost and settings. */
-private const val PAYMENTS_INDEX_WITH_OPEN_PAYMENTS = 6
+/** After the header, next payment, open payments, paid tiles, cost, price history and settings. */
+private const val PAYMENTS_INDEX_WITH_OPEN_PAYMENTS = 7
 private const val MAX_OPEN_SWEEP_ANGLE = 346f
 private val ringSize = 232.dp
 private val ringWidth = 14.dp
@@ -108,6 +113,8 @@ fun ExpenseDetailsScreen(
     onArchiveChange: (RecurringExpenseData) -> Unit,
     onDelete: (RecurringExpenseData) -> Unit,
     onPaymentChanged: () -> Unit,
+    onSavePrice: (expenseId: Int, price: Float, startDate: LocalDate?, previousStartDate: LocalDate?) -> Unit,
+    onDeletePriceChange: (expenseId: Int, change: PriceChange) -> Unit,
     setTopAppBar: (@Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ExpenseDetailsViewModel = koinViewModel { parametersOf(expenseId) },
@@ -127,6 +134,10 @@ fun ExpenseDetailsScreen(
             canUseNotifications = canUseNotifications,
             onEdit = onEdit,
             onPaidChange = { dateEpoch, isPaid -> viewModel.setPaid(dateEpoch, isPaid, onPaymentChanged) },
+            onSavePrice = { price, startDate, previousStartDate ->
+                onSavePrice(expenseId, price, startDate, previousStartDate)
+            },
+            onDeletePriceChange = { onDeletePriceChange(expenseId, it) },
             modifier = modifier,
         )
     }
@@ -213,9 +224,14 @@ private fun ExpenseDetailsContent(
     canUseNotifications: Boolean,
     onEdit: () -> Unit,
     onPaidChange: (dateEpoch: Long, isPaid: Boolean) -> Unit,
+    onSavePrice: (price: Float, startDate: LocalDate?, previousStartDate: LocalDate?) -> Unit,
+    onDeletePriceChange: (PriceChange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAllPayments by rememberSaveable { mutableStateOf(false) }
+    var openPriceSheet by rememberSaveable { mutableStateOf<PriceSheet?>(null) }
+    // The change that is edited, as the start of its day in UTC. It can't be a LocalDate to be saveable.
+    var editedChangeEpoch by rememberSaveable { mutableStateOf<Long?>(null) }
     val payments = details.payments
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -248,6 +264,17 @@ private fun ExpenseDetailsContent(
             item(key = "paid") { PaidTiles(details = details, payments = payments, modifier = cardModifier) }
         }
         item(key = "cost") { CostCard(details = details, modifier = cardModifier) }
+        item(key = "price_history") {
+            PriceHistoryCard(
+                details = details,
+                onAdd = { openPriceSheet = PriceSheet.Add },
+                onEdit = { startDate ->
+                    editedChangeEpoch = startDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+                    openPriceSheet = if (startDate == null) PriceSheet.EditFirst else PriceSheet.EditChange
+                },
+                modifier = cardModifier,
+            )
+        }
         item(key = "settings") {
             SettingsCard(details = details, canUseNotifications = canUseNotifications, modifier = cardModifier)
         }
@@ -269,7 +296,6 @@ private fun ExpenseDetailsContent(
             ) { index, payment ->
                 PaymentRow(
                     payment = payment,
-                    price = details.expense.price,
                     today = details.today,
                     requiresConfirmation = details.expense.requireManualConfirmation,
                     isFirst = index == 0,
@@ -286,6 +312,83 @@ private fun ExpenseDetailsContent(
                         Text(text = stringResource(Res.string.tags_show_more))
                     }
                 }
+            }
+        }
+    }
+    openPriceSheet?.let { sheet ->
+        PriceSheetFor(
+            sheet = sheet,
+            details = details,
+            editedChange =
+                details.expense.priceHistory.changes.firstOrNull {
+                    it.startDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() == editedChangeEpoch
+                },
+            onSavePrice = onSavePrice,
+            onDeletePriceChange = onDeletePriceChange,
+            onDismiss = { openPriceSheet = null },
+        )
+    }
+}
+
+/** What the sheet for a price is open for. */
+private enum class PriceSheet { Add, EditFirst, EditChange }
+
+@Composable
+private fun PriceSheetFor(
+    sheet: PriceSheet,
+    details: ExpenseDetails,
+    editedChange: PriceChange?,
+    onSavePrice: (price: Float, startDate: LocalDate?, previousStartDate: LocalDate?) -> Unit,
+    onDeletePriceChange: (PriceChange) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val history = details.expense.priceHistory
+    val currencyCode = details.expense.price.currencyCode
+    when (sheet) {
+        PriceSheet.Add -> {
+            PriceChangeSheet(
+                title = stringResource(Res.string.price_change_add),
+                price = null,
+                currencyCode = currencyCode,
+                startDate = details.payments?.nextPayment?.date ?: details.today,
+                onSave = { price, startDate -> onSavePrice(price, startDate, null) },
+                onDelete = null,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PriceSheet.EditFirst -> {
+            PriceChangeSheet(
+                title = stringResource(Res.string.details_first_price),
+                price = history.initialPrice,
+                currencyCode = currencyCode,
+                startDate = null,
+                onSave = { price, _ -> onSavePrice(price, null, null) },
+                onDelete = null,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PriceSheet.EditChange -> {
+            // Remembered, because the change is gone from the details while the sheet still closes.
+            val change = remember { editedChange }
+            // Not remembered, because a sync can add a price while the sheet is open.
+            val takenDates = history.changes.map { it.startDate }.toSet() - setOfNotNull(change?.startDate)
+            if (change == null) {
+                // A sync removed it.
+                val currentOnDismiss by rememberUpdatedState(onDismiss)
+                LaunchedEffect(Unit) { currentOnDismiss() }
+            } else {
+                PriceChangeSheet(
+                    title = stringResource(Res.string.price_change_edit),
+                    price = change.price,
+                    currencyCode = currencyCode,
+                    startDate = change.startDate,
+                    onSave = { price, startDate -> onSavePrice(price, startDate, change.startDate) },
+                    onDelete = { onDeletePriceChange(change) },
+                    onDismiss = onDismiss,
+                    takenDates = takenDates,
+                )
             }
         }
     }
@@ -315,6 +418,9 @@ private fun DetailsHeader(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+        }
+        expense.priceHistory.nextChangeAfter(details.today)?.let {
+            PriceChangeHint(change = it, currencyCode = expense.price.currencyCode)
         }
         if (expense.description.isNotBlank()) {
             Text(
@@ -471,6 +577,8 @@ private fun ExpenseDetailsPreview() {
                 canUseNotifications = true,
                 onEdit = {},
                 onPaidChange = { _, _ -> },
+                onSavePrice = { _, _, _ -> },
+                onDeletePriceChange = {},
             )
         }
     }

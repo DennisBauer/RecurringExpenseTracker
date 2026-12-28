@@ -2,6 +2,8 @@ package de.dbauer.expensetracker.shared.model
 
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import kotlinx.datetime.LocalDate
@@ -16,6 +18,26 @@ import kotlin.time.Duration.Companion.hours
 
 class ExpensePaymentCalculatorTest {
     private val today = LocalDate(2025, 4, 15)
+
+    @Test
+    fun `every payment has the price of its due date`() {
+        val changed =
+            expense(LocalDate(2025, 1, 15))
+                .copy(endDate = LocalDate(2025, 6, 15).utc())
+                .withPriceHistory(
+                    PriceHistory(
+                        10f,
+                        listOf(PriceChange(LocalDate(2025, 3, 15), 12f), PriceChange(LocalDate(2025, 6, 1), 20f)),
+                    ),
+                    today,
+                )
+        val payments = assertNotNull(calculate(changed))
+
+        assertEquals(listOf(12f, 12f, 10f, 10f), payments.payments.map { it.price.value })
+        assertEquals(12f, payments.nextPayment?.price?.value)
+        assertEquals(PaymentsTotal(4, CurrencyTotal(44.0, "EUR")), payments.paid)
+        assertEquals(PaymentsTotal(2, CurrencyTotal(32.0, "EUR")), payments.remaining)
+    }
 
     @Test
     fun `without a first payment nothing can be calculated`() {
@@ -86,12 +108,12 @@ class ExpensePaymentCalculatorTest {
 
         assertEquals(1, payments.paid.count)
         assertEquals(2, payments.openCount)
-        assertEquals(ExpensePayment(today, isPaid = false), payments.nextPayment)
+        assertEquals(ExpensePayment(today, isPaid = false, price), payments.nextPayment)
         assertEquals(
             listOf(
-                ExpensePayment(LocalDate(2025, 3, 15), isPaid = false),
-                ExpensePayment(LocalDate(2025, 2, 15), isPaid = true),
-                ExpensePayment(LocalDate(2025, 1, 15), isPaid = false),
+                ExpensePayment(LocalDate(2025, 3, 15), isPaid = false, price),
+                ExpensePayment(LocalDate(2025, 2, 15), isPaid = true, price),
+                ExpensePayment(LocalDate(2025, 1, 15), isPaid = false, price),
             ),
             payments.payments,
         )
@@ -148,7 +170,7 @@ class ExpensePaymentCalculatorTest {
         val daily =
             expense(LocalDate(2015, 4, 16)).copy(
                 recurrence = Recurrence.Daily,
-                price = CurrencyValue(1.1f, "EUR"),
+                priceHistory = PriceHistory(1.1f),
             )
         val paid = assertNotNull(calculate(daily)).paid
 
@@ -177,12 +199,14 @@ class ExpensePaymentCalculatorTest {
     @Test
     fun `large totals are correct to the cent`() {
         // 360 payments. As Float the sum would be 359996.41.
-        val monthly = expense(LocalDate(1995, 5, 15)).copy(price = CurrencyValue(999.99f, "EUR"))
+        val monthly = expense(LocalDate(1995, 5, 15)).copy(priceHistory = PriceHistory(999.99f))
         val paid = assertNotNull(calculate(monthly)).paid
 
         assertEquals(360, paid.count)
         assertEquals(359996.40, paid.sum.value, 0.005)
     }
+
+    private val price = CurrencyValue(10f, "EUR")
 
     private fun calculate(
         expense: RecurringExpenseData,

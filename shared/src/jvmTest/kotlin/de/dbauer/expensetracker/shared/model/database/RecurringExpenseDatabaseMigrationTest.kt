@@ -118,6 +118,7 @@ class RecurringExpenseDatabaseMigrationTest {
                 assertEquals(listOf(0L), payments.map { it.markedAt })
                 assertTrue(dao.getDeletions().isEmpty())
                 assertTrue(dao.getSafetyCopies().isEmpty())
+                assertTrue(expenses.all { it.expense.price == 9.99f && it.priceChanges.isEmpty() })
             } finally {
                 database.close()
                 dbFile.delete()

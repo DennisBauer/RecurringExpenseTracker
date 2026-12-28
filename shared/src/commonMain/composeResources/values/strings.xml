@@ -314,4 +314,18 @@
     <string name="edit_expense_clear_date">Clear date</string>
     <string name="edit_expense_reminder_days">Days before payment</string>
     <string name="edit_expense_reminder_duplicate">This reminder already exists</string>
+    <string name="details_price_history">Price history</string>
+    <string name="details_first_price">First price</string>
+    <string name="details_price_scheduled">Scheduled</string>
+    <string name="price_change_add">Add price change</string>
+    <string name="price_change_edit">Edit price</string>
+    <string name="price_change_date_taken">Another price already starts on this date</string>
+    <string name="price_change_start_date">Start date</string>
+    <string name="price_change_from">From %1$s</string>
+    <string name="price_change_hint">From %1$s: %2$s</string>
+    <string name="snackbar_price_deleted">Price deleted</string>
+    <string name="edit_expense_price_applies">New price applies</string>
+    <string name="edit_expense_price_all_payments">All payments</string>
+    <string name="edit_expense_price_since">Since %1$s</string>
+    <string name="edit_expense_price_until">Until %1$s</string>
 </resources>
