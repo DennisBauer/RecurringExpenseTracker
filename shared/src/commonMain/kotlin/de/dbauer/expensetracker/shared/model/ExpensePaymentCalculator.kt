@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.model
 
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
+import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -14,6 +15,7 @@ import kotlin.time.Instant
 data class ExpensePayment(
     val date: LocalDate,
     val isPaid: Boolean,
+    val price: CurrencyValue,
 ) {
     /** Identifies the payment in the paid marks. */
     val dateEpoch: Long
@@ -83,12 +85,21 @@ object ExpensePaymentCalculator {
                 .distinct()
                 .filter { it != nextPayment }
                 .sortedDescending()
-                .map { ExpensePayment(date = it, isPaid = !isManual || it in markedDays) }
+                .map {
+                    ExpensePayment(
+                        date = it,
+                        isPaid = !isManual || it in markedDays,
+                        price = expense.priceOn(it),
+                    )
+                }
 
         return ExpensePayments(
             firstPayment = firstPayment,
             payments = payments,
-            nextPayment = nextPayment?.let { ExpensePayment(date = it, isPaid = false) },
+            nextPayment =
+                nextPayment?.let {
+                    ExpensePayment(date = it, isPaid = false, price = expense.priceOn(it))
+                },
             nextPaymentProgress =
                 nextPayment?.let {
                     expense.progressUntil(nextPayment = it, firstPayment = firstPayment, today = today)
@@ -124,12 +135,8 @@ object ExpensePaymentCalculator {
     private fun RecurringExpenseData.totalOf(days: List<LocalDate>): PaymentsTotal =
         PaymentsTotal(
             count = days.size,
-            sum = CurrencyTotal(days.sumOf { priceAt(it).toDouble() }, price.currencyCode),
+            sum = CurrencyTotal(days.sumOf { priceHistory.priceAt(it).toDouble() }, price.currencyCode),
         )
-
-    /** Only the current price is known, so it is used for all payments. */
-    @Suppress("UnusedParameter")
-    private fun RecurringExpenseData.priceAt(day: LocalDate): Float = price.value
 
     private fun Instant.toUtcDate(): LocalDate = toLocalDateTime(TimeZone.UTC).date
 

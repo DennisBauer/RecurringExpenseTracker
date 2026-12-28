@@ -25,10 +25,15 @@ internal sealed interface DecodedBackup {
 /** Converts between [BackupContent] and the backup file. See BackupModels.kt for the rules. */
 internal object BackupCodec {
     const val FORMAT = "recurring-expense-tracker-backup"
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     /** Converts the content of the format version used as key to the following version. */
-    private val migrations: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
+    private val migrations: Map<Int, (JsonObject) -> JsonObject> =
+        mapOf(
+            // Version 2 added price changes. Files without them stay as they are, but older apps would
+            // silently show the first price, so they must not read newer files.
+            1 to { content -> content },
+        )
 
     private val json =
         Json {

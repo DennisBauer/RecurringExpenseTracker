@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.model.database
 
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
@@ -55,6 +56,12 @@ class FakePreviewExpenseRepository : IExpenseRepository {
     override suspend fun update(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
+        updatePrices: ((PriceHistory) -> PriceHistory)?,
+    ) {}
+
+    override suspend fun updatePriceHistory(
+        expenseId: Int,
+        transform: (PriceHistory) -> PriceHistory,
     ) {}
 
     override suspend fun updateNotificationState(

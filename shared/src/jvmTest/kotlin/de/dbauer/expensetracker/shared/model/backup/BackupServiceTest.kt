@@ -74,6 +74,21 @@ class BackupServiceTest {
             }
 
     @Test
+    fun priceChangesAreRestored() =
+        runTest {
+            val changes =
+                listOf(
+                    BackupPriceChange(Instant.parse("2026-02-01T00:00:00Z"), 12f),
+                    BackupPriceChange(Instant.parse("2027-02-01T00:00:00Z"), 13f),
+                )
+            val expenses = sampleContent.expenses.map { it.copy(priceChanges = changes) }
+            val device = device()
+            // Twice, because the second time has to replace the changes of the first one.
+            repeat(2) { device.restore(BackupCodec.encode(sampleContent.copy(expenses = expenses), null)) }
+            assertEquals(expenses, device.backupContent().expenses)
+        }
+
+    @Test
     fun restoredDataIsPartOfTheNextBackupUnchanged() =
         runTest {
             val device = device()

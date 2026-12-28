@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
@@ -39,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,18 +51,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePayments
+import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.toLocaleString
+import de.dbauer.expensetracker.shared.ui.elements.asText
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.viewmodel.DetailsPrice
 import de.dbauer.expensetracker.shared.viewmodel.ExpenseDetails
 import de.dbauer.expensetracker.shared.viewmodel.ExpenseShare
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
@@ -70,6 +70,7 @@ import recurringexpensetracker.shared.generated.resources.details_archived_on
 import recurringexpensetracker.shared.generated.resources.details_current_price_hint
 import recurringexpensetracker.shared.generated.resources.details_end_date
 import recurringexpensetracker.shared.generated.resources.details_first_payment_on
+import recurringexpensetracker.shared.generated.resources.details_first_price
 import recurringexpensetracker.shared.generated.resources.details_manual_confirmation
 import recurringexpensetracker.shared.generated.resources.details_next_payment
 import recurringexpensetracker.shared.generated.resources.details_no_first_payment
@@ -78,6 +79,8 @@ import recurringexpensetracker.shared.generated.resources.details_open_payments
 import recurringexpensetracker.shared.generated.resources.details_paid_so_far
 import recurringexpensetracker.shared.generated.resources.details_paying_since
 import recurringexpensetracker.shared.generated.resources.details_payment_count
+import recurringexpensetracker.shared.generated.resources.details_price_history
+import recurringexpensetracker.shared.generated.resources.details_price_scheduled
 import recurringexpensetracker.shared.generated.resources.details_remaining
 import recurringexpensetracker.shared.generated.resources.details_reminders
 import recurringexpensetracker.shared.generated.resources.details_share
@@ -85,16 +88,14 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_notificat
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.price_change_add
+import recurringexpensetracker.shared.generated.resources.price_change_from
 import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 import recurringexpensetracker.shared.generated.resources.sync_off
 import recurringexpensetracker.shared.generated.resources.sync_password_on
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_unpaid
 import kotlin.math.roundToInt
-
-/** The date strings of the app expect the start of the day in UTC. */
-@Composable
-private fun LocalDate.asText(): String = remember(this) { atStartOfDayIn(TimeZone.UTC).toLocaleString() }
 
 @Composable
 internal fun NoFirstPaymentCard(
@@ -192,7 +193,10 @@ internal fun PaidTiles(
                 modifier = tileModifier,
             ) {
                 paidSum.converted?.let { SecondaryText(text = it.toCurrencyString()) }
-                if (payments.paid.count > 0) {
+                if (payments.paid.count > 0 &&
+                    details.expense.priceHistory.changes
+                        .isEmpty()
+                ) {
                     SecondaryText(text = stringResource(Res.string.details_current_price_hint))
                 }
             }
@@ -286,6 +290,82 @@ private fun ExpenseShare.percentText(): String {
     return if (rounded == 0 && percent > 0) "<1%" else "$rounded%"
 }
 
+/** @param onEdit gets the start date of the tapped price, which is null for the first price */
+@Composable
+internal fun PriceHistoryCard(
+    details: ExpenseDetails,
+    onAdd: () -> Unit,
+    onEdit: (startDate: LocalDate?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val history = details.expense.priceHistory
+    val currencyCode = details.expense.price.currencyCode
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.details_price_history),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onAdd) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(Res.string.price_change_add),
+                    )
+                }
+            }
+            history.changes.asReversed().forEach { change ->
+                PriceRow(
+                    label = stringResource(Res.string.price_change_from, change.startDate.asText()),
+                    price = change.price.toCurrencyString(currencyCode),
+                    onClick = { onEdit(change.startDate) },
+                    hint =
+                        if (change.startDate > details.today) {
+                            stringResource(Res.string.details_price_scheduled)
+                        } else {
+                            null
+                        },
+                )
+            }
+            PriceRow(
+                label = stringResource(Res.string.details_first_price),
+                price = history.initialPrice.toCurrencyString(currencyCode),
+                onClick = { onEdit(null) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PriceRow(
+    label: String,
+    price: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            hint?.let { SecondaryText(text = it) }
+        }
+        Text(text = price, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
 @Composable
 internal fun SettingsCard(
     details: ExpenseDetails,
@@ -374,7 +454,6 @@ private fun SettingsRow(
 @Composable
 internal fun PaymentRow(
     payment: ExpensePayment,
-    price: CurrencyValue,
     today: LocalDate,
     requiresConfirmation: Boolean,
     isFirst: Boolean,
@@ -402,7 +481,7 @@ internal fun PaymentRow(
                 color = if (isOverdue) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(text = price.toCurrencyString(), style = MaterialTheme.typography.titleMedium)
+        Text(text = payment.price.toCurrencyString(), style = MaterialTheme.typography.titleMedium)
         if (requiresConfirmation) {
             IconButton(onClick = { onPaidChange(!payment.isPaid) }) {
                 Icon(

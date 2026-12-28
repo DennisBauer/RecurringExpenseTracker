@@ -74,7 +74,7 @@ object UpcomingPaymentsExpander {
                 UpcomingPaymentData(
                     id = expense.id,
                     name = expense.name,
-                    price = expense.price,
+                    price = expense.priceOn(nextPaymentDay),
                     nextPaymentRemainingDays = nextPaymentRemainingDays,
                     nextPaymentDate = nextPaymentDate,
                     tags = expense.tags,
@@ -106,7 +106,7 @@ object UpcomingPaymentsExpander {
                 UpcomingPaymentData(
                     id = expense.id,
                     name = expense.name,
-                    price = expense.price,
+                    price = expense.priceOn(nextPaymentDay),
                     nextPaymentRemainingDays = nextPaymentRemainingDays,
                     nextPaymentDate = nextPaymentDate,
                     tags = expense.tags,
@@ -150,7 +150,7 @@ object UpcomingPaymentsExpander {
                 UpcomingPaymentData(
                     id = expense.id,
                     name = expense.name,
-                    price = expense.price,
+                    price = expense.priceOn(nextPaymentDay),
                     nextPaymentRemainingDays = nextPaymentRemainingDays,
                     nextPaymentDate = nextPaymentDate,
                     tags = expense.tags,

@@ -14,6 +14,7 @@ data class RecurringExpenseEntry(
     @PrimaryKey(autoGenerate = true) val id: Int,
     @ColumnInfo(name = "name") val name: String?,
     @ColumnInfo(name = "description") val description: String?,
+    /** The first price. Later ones are stored as [PriceChangeEntry]. */
     @ColumnInfo(name = "price") val price: Float?,
     @ColumnInfo(name = "everyXRecurrence") val everyXRecurrence: Int?,
     @ColumnInfo(name = "recurrence") val recurrence: Int?,
@@ -31,8 +32,8 @@ data class RecurringExpenseEntry(
     /** The interval is at least 1. Older app versions allowed to enter 0. */
     fun getInterval(): Int = (everyXRecurrence ?: 1).coerceAtLeast(1)
 
-    fun getMonthlyPrice(): Float =
-        recurrence?.let { getRecurrenceFromDatabaseInt(it) }?.getMonthlyPrice(price!!, getInterval()) ?: 0f
+    fun getMonthlyPrice(price: Float = this.price!!): Float =
+        recurrence?.let { getRecurrenceFromDatabaseInt(it) }?.getMonthlyPrice(price, getInterval()) ?: 0f
 }
 
 internal enum class RecurrenceDatabase(

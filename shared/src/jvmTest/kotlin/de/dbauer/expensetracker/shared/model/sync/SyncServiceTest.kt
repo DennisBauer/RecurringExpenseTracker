@@ -3,10 +3,15 @@ package de.dbauer.expensetracker.shared.model.sync
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.model.DateTimeCalculator
+import de.dbauer.expensetracker.shared.model.backup.BackupCodec
+import de.dbauer.expensetracker.shared.model.backup.DecodedBackup
 import de.dbauer.expensetracker.shared.model.database.BackupSnapshot
 import de.dbauer.expensetracker.shared.model.database.ExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.ExpenseToRestore
@@ -22,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -220,6 +226,70 @@ class SyncServiceTest {
     private fun assertActive(device: Device) = assertIs<SyncState.Active>(device.service.state.value)
 
     @Test
+    fun priceChangesTravelInBothDirections() =
+        runTest {
+            val first = PriceChange(LocalDate(2026, 2, 1), 6f)
+            val second = PriceChange(LocalDate(2030, 2, 1), 7f)
+            val phone = device()
+            val id = phone.add("Netflix", price = 5f)
+            phone.repository.updatePriceHistory(id) { it.withChange(first) }
+            phone.enable()
+            val desktop = device()
+            desktop.enableAndJoin(JoinChoice.Merge)
+            assertEquals(PriceHistory(5f, listOf(first)), desktop.shown("Netflix").priceHistory)
+
+            pause()
+            desktop.repository.updatePriceHistory(desktop.expense("Netflix").expense.id) {
+                it.withoutChange(first.startDate).withChange(second)
+            }
+            desktop.service.sync()
+            phone.service.sync()
+            assertEquals(PriceHistory(5f, listOf(second)), phone.shown("Netflix").priceHistory)
+
+            val writes = file.writes
+            phone.service.sync()
+            desktop.service.sync()
+            assertEquals(writes, file.writes)
+        }
+
+    @Test
+    fun priceChangesInAnotherOrderAreTheSame() =
+        runTest {
+            val changes =
+                PriceHistory(
+                    1f,
+                    listOf(PriceChange(LocalDate(2026, 2, 1), 6f), PriceChange(LocalDate(2027, 2, 1), 7f)),
+                )
+            val phone = device()
+            phone.repository.updatePriceHistory(phone.add("Netflix")) { changes }
+            phone.enable()
+            val content =
+                assertIs<DecodedBackup.Content>(BackupCodec.decode(file.bytes.decodeToString(), null)).content
+            val reversed =
+                content
+                    .copy(expenses = content.expenses.map { it.copy(priceChanges = it.priceChanges.reversed()) })
+            file.bytes = BackupCodec.encode(reversed, null).encodeToByteArray()
+
+            val desktop = device()
+            desktop.repository.updatePriceHistory(desktop.add("Netflix")) { changes }
+            desktop.enableAndJoin(JoinChoice.Merge)
+            assertEquals(listOf("Netflix"), desktop.names())
+        }
+
+    @Test
+    fun expensesWithDifferentPriceChangesAreNotTakenForTheSame() =
+        runTest {
+            val phone = device()
+            phone.add("Netflix")
+            phone.enable()
+            val desktop = device()
+            val id = desktop.add("Netflix")
+            desktop.repository.updatePriceHistory(id) { it.withChange(PriceChange(LocalDate(2026, 2, 1), 6f)) }
+            desktop.enableAndJoin(JoinChoice.Merge)
+            assertEquals(listOf("Netflix", "Netflix"), desktop.names())
+        }
+
+    @Test
     fun anEmptyFileStartsWithTheDataOfThisDevice() =
         runTest {
             val phone = device()
@@ -309,7 +379,7 @@ class SyncServiceTest {
 
             pause()
             val edited = phone.repository.getRecurringExpenseById(id)!!
-            phone.repository.update(edited.copy(price = CurrencyValue(9f, "EUR")))
+            phone.repository.update(edited.withPrice(9f))
             pause()
             val desktopId = desktop.expense("Netflix").expense.id
             desktop.repository.markAsPaid(desktopId, 1_000)
@@ -593,7 +663,7 @@ class SyncServiceTest {
             phone.service.sync()
             desktop.service.sync()
             pause()
-            desktop.repository.update(shown.copy(price = CurrencyValue(9f, "EUR")))
+            desktop.repository.update(shown.withPrice(9f))
             val saved = desktop.shown("Netflix")
             assertEquals("From phone", phone.shown("Netflix").description)
             assertEquals(setOf(3, 7), saved.reminders.map { it.daysBeforePayment }.toSet())
@@ -616,7 +686,7 @@ class SyncServiceTest {
             desktop.service.sync()
             assertEquals(emptyList(), desktop.names())
 
-            desktop.repository.update(shown.copy(price = CurrencyValue(9f, "EUR")))
+            desktop.repository.update(shown.withPrice(9f))
             desktop.service.sync()
             phone.service.sync()
             assertEquals(listOf("Netflix"), phone.names())
@@ -1294,7 +1364,7 @@ class SyncServiceTest {
             file.bytes =
                 file.bytes
                     .decodeToString()
-                    .replace("\"syncVersion\": 1", "\"syncVersion\": 99")
+                    .replace("\"syncVersion\": 2", "\"syncVersion\": 99")
                     .encodeToByteArray()
             val writes = file.writes
             phone.service.sync()
@@ -1400,7 +1470,7 @@ class SyncServiceTest {
 
             val netflix = desktop.expense("Netflix").expense.id
             val shown = desktop.repository.getRecurringExpenseById(netflix)!!
-            desktop.repository.update(shown.copy(price = CurrencyValue(9f, "EUR")))
+            desktop.repository.update(shown.withPrice(9f))
             desktop.repository.archive(netflix, 5_000)
             desktop.repository.markAsUnpaid(netflix, 1_000)
             desktop.repository.delete(
@@ -1453,7 +1523,7 @@ class SyncServiceTest {
             desktop.enableAndJoin(JoinChoice.Merge)
             pause()
             phone.repository.update(
-                phone.repository.getRecurringExpenseById(id)!!.copy(price = CurrencyValue(9f, "EUR")),
+                phone.repository.getRecurringExpenseById(id)!!.withPrice(9f),
             )
             phone.service.sync()
             pause()
@@ -1462,7 +1532,7 @@ class SyncServiceTest {
             desktop.syncDao.afterSnapshot = {
                 hookRan = true
                 val expense = desktop.repository.getRecurringExpenseById(desktop.expense("Netflix").expense.id)!!
-                desktop.repository.update(expense.copy(price = CurrencyValue(20f, "EUR")))
+                desktop.repository.update(expense.withPrice(20f))
             }
             desktop.service.sync()
             phone.service.sync()
@@ -1547,7 +1617,7 @@ class SyncServiceTest {
             val phone = device()
             phone.add("Netflix")
             phone.enable()
-            val text = file.bytes.decodeToString().replace("\"formatVersion\": 1", "\"formatVersion\": 2")
+            val text = file.bytes.decodeToString().replace("\"formatVersion\": 2", "\"formatVersion\": 3")
             file.bytes = text.take(text.length / 2).encodeToByteArray()
             val writes = file.writes
             phone.service.sync()
@@ -1615,3 +1685,6 @@ class SyncServiceTest {
 }
 
 private fun pause() = Thread.sleep(3)
+
+private fun RecurringExpenseData.withPrice(price: Float) =
+    withPriceHistory(PriceHistory(price), DateTimeCalculator.getCurrentLocalDate())

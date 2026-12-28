@@ -16,16 +16,8 @@ interface RecurringExpenseDao {
     fun getAllExpenses(): Flow<List<RecurringExpenseWithTagsEntry>>
 
     @Transaction
-    @Query("SELECT * FROM recurring_expenses WHERE archivedDate IS NULL ORDER BY price DESC")
-    fun getAllExpensesByPrice(): Flow<List<RecurringExpenseWithTagsEntry>>
-
-    @Transaction
     @Query("SELECT * FROM recurring_expenses WHERE archivedDate IS NOT NULL ORDER BY archivedDate DESC")
     fun getAllArchivedExpenses(): Flow<List<RecurringExpenseWithTagsEntry>>
-
-    @Transaction
-    @Query("SELECT * FROM recurring_expenses WHERE archivedDate IS NOT NULL ORDER BY price DESC")
-    fun getAllArchivedExpensesByPrice(): Flow<List<RecurringExpenseWithTagsEntry>>
 
     @Transaction
     @Query("SELECT * FROM recurring_expenses WHERE id = :id")
@@ -135,6 +127,22 @@ interface RecurringExpenseDao {
 
     @Query("SELECT * FROM reminders WHERE expenseId = :expenseId")
     suspend fun getRemindersForExpense(expenseId: Int): List<ReminderEntry>
+
+    @Insert
+    suspend fun insertPriceChange(priceChange: PriceChangeEntry): Long
+
+    @Query("DELETE FROM price_changes")
+    suspend fun deleteAllPriceChanges()
+
+    @Query("DELETE FROM price_changes WHERE expenseId = :expenseId")
+    suspend fun deleteAllPriceChangesForExpenseId(expenseId: Int)
+
+    @Query("UPDATE recurring_expenses SET price = :price, modifiedAt = :modifiedAt WHERE id = :id")
+    suspend fun setInitialPrice(
+        id: Int,
+        price: Float,
+        modifiedAt: Long,
+    )
 
     @Insert
     suspend fun insertPaymentRecord(paymentRecord: PaymentRecordEntry): Long
@@ -300,6 +308,7 @@ interface RecurringExpenseDao {
             val id = it.expense.id
             deleteAllPaymentRecordsForExpenseId(id)
             deleteAllRemindersForExpenseId(id)
+            deleteAllPriceChangesForExpenseId(id)
             deleteAllCrossRefForExpenseId(id)
             deleteExpense(id)
         }
@@ -334,6 +343,9 @@ interface RecurringExpenseDao {
 
             deleteAllPaymentRecordsForExpenseId(id)
             item.payments.forEach { insertPaymentRecord(it.copy(id = 0, expenseId = id)) }
+
+            deleteAllPriceChangesForExpenseId(id)
+            item.priceChanges.forEach { insertPriceChange(it.copy(id = 0, expenseId = id)) }
         }
 
         deleteAllDeletions()
@@ -355,6 +367,7 @@ interface RecurringExpenseDao {
         deleteAllDeletions()
         deleteAllPaymentRecords()
         deleteAllReminders()
+        deleteAllPriceChanges()
         deleteAllCrossRefs()
         deleteAllExpenses()
         deleteAllTags()
@@ -367,6 +380,7 @@ interface RecurringExpenseDao {
             }
             item.reminders.forEach { insertReminder(it.copy(expenseId = expenseId)) }
             item.payments.forEach { insertPaymentRecord(it.copy(expenseId = expenseId)) }
+            item.priceChanges.forEach { insertPriceChange(it.copy(expenseId = expenseId)) }
         }
     }
 }

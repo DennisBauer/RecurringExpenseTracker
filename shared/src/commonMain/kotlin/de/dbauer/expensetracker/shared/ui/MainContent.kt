@@ -117,6 +117,7 @@ import recurringexpensetracker.shared.generated.resources.home_search_placeholde
 import recurringexpensetracker.shared.generated.resources.home_title
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_archived
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_unarchived
+import recurringexpensetracker.shared.generated.resources.snackbar_price_deleted
 import recurringexpensetracker.shared.generated.resources.tags_delete_undo
 import recurringexpensetracker.shared.generated.resources.upcoming_title
 import recurringexpensetracker.shared.generated.resources.whats_new_title
@@ -160,28 +161,36 @@ fun MainContent(
     var expenseToDelete by remember { mutableStateOf<RecurringExpenseData?>(null) }
     val archivedMessage = stringResource(Res.string.snackbar_expense_archived)
     val unarchivedMessage = stringResource(Res.string.snackbar_expense_unarchived)
+    val priceDeletedMessage = stringResource(Res.string.snackbar_price_deleted)
     val undoLabel = stringResource(Res.string.tags_delete_undo)
     val openOptions: (Int) -> Unit = { expenseId ->
         expenseActionScope.launch {
             expenseWithOptions = expenseRepository.getRecurringExpenseById(expenseId)
         }
     }
+
+    suspend fun offerUndo(
+        message: String,
+        undo: suspend () -> Unit,
+    ) {
+        currentUpdateWidget()
+        snackbarHostState.currentSnackbarData?.dismiss()
+        val result =
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) {
+            undo()
+            currentUpdateWidget()
+        }
+    }
     val changeArchived: (RecurringExpenseData) -> Unit = { expense ->
         expenseActionScope.launch {
             val isArchived = expense.archivedDate != null
             val undo = if (isArchived) expenseActions.unarchive(expense) else expenseActions.archive(expense)
-            currentUpdateWidget()
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result =
-                snackbarHostState.showSnackbar(
-                    message = if (isArchived) unarchivedMessage else archivedMessage,
-                    actionLabel = undoLabel,
-                    duration = SnackbarDuration.Short,
-                )
-            if (result == SnackbarResult.ActionPerformed) {
-                undo()
-                currentUpdateWidget()
-            }
+            offerUndo(if (isArchived) unarchivedMessage else archivedMessage, undo)
         }
     }
 
@@ -559,6 +568,22 @@ fun MainContent(
                         onArchiveChange = changeArchived,
                         onDelete = { expenseToDelete = it },
                         onPaymentChanged = updateWidget,
+                        onSavePrice = { id, price, startDate, previousStartDate ->
+                            expenseActionScope.launch {
+                                // An older "Undo" would bring back a price that no longer fits.
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                expenseActions.setPrice(id, price, startDate, previousStartDate)
+                                currentUpdateWidget()
+                            }
+                        },
+                        onDeletePriceChange = { id, change ->
+                            expenseActionScope.launch {
+                                offerUndo(
+                                    priceDeletedMessage,
+                                    expenseActions.deletePriceChange(id, change.startDate),
+                                )
+                            }
+                        },
                         setTopAppBar = {
                             mainNavigationViewModel.topAppBar = it
                             topAppBar = it

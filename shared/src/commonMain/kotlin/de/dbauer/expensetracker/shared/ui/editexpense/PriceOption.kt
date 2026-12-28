@@ -66,7 +66,8 @@ fun PriceOption(
         PriceTextField(
             price = price,
             isError = priceInputError,
-            onNext = onNext,
+            imeAction = ImeAction.Next,
+            onImeAction = onNext,
         )
         if (priceInputError) InvalidInputText(modifier = Modifier.padding(top = 4.dp))
         AssistChip(
@@ -108,10 +109,11 @@ fun PriceOption(
 }
 
 @Composable
-private fun PriceTextField(
+internal fun PriceTextField(
     price: TextFieldState,
     isError: Boolean,
-    onNext: () -> Unit,
+    imeAction: ImeAction,
+    onImeAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -137,9 +139,9 @@ private fun PriceTextField(
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = KeyboardType.Decimal,
-                imeAction = ImeAction.Next,
+                imeAction = imeAction,
             ),
-        onKeyboardAction = { onNext() },
+        onKeyboardAction = { onImeAction() },
         lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         decorator = { innerTextField ->

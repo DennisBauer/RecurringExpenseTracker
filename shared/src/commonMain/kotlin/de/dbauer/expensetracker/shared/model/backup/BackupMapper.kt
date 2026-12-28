@@ -3,12 +3,17 @@ package de.dbauer.expensetracker.shared.model.backup
 import de.dbauer.expensetracker.shared.model.database.BackupSnapshot
 import de.dbauer.expensetracker.shared.model.database.ExpenseToRestore
 import de.dbauer.expensetracker.shared.model.database.PaymentRecordEntry
+import de.dbauer.expensetracker.shared.model.database.PriceChangeEntry
 import de.dbauer.expensetracker.shared.model.database.RecurrenceDatabase
 import de.dbauer.expensetracker.shared.model.database.RecurringExpenseEntry
 import de.dbauer.expensetracker.shared.model.database.ReminderEntry
 import de.dbauer.expensetracker.shared.model.database.TagEntry
 import de.dbauer.expensetracker.shared.ui.DefaultTab
 import de.dbauer.expensetracker.shared.ui.ThemeMode
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 // These names are part of the file format and must never change.
@@ -38,6 +43,8 @@ private val supportedDates = Instant.parse("0001-01-01T00:00:00Z")..Instant.pars
 
 private fun Long.toSupportedDate(): Instant? = Instant.fromEpochMilliseconds(this).takeIf { it in supportedDates }
 
+private fun Instant.toUtcDate(): LocalDate = toLocalDateTime(TimeZone.UTC).date
+
 private fun Map<Int, String>.valueOf(name: String?): Int? = entries.firstOrNull { it.value == name }?.key
 
 internal fun themeModeToName(value: Int): String? = themeModeNames[value]
@@ -57,13 +64,20 @@ internal fun BackupSnapshot.toBackupExpenses(
     forSync: Boolean = false,
 ): List<BackupExpense> {
     val paymentsByExpense = payments.groupBy { it.expenseId }
-    return expenses.map { (expense, tags, reminders) ->
+    return expenses.map { (expense, tags, reminders, priceChanges) ->
         BackupExpense(
             uuid = expense.uuid,
             modifiedAt = Instant.fromEpochMilliseconds(expense.modifiedAt),
             name = expense.name.orEmpty(),
             description = expense.description.orEmpty(),
             price = expense.price?.takeIf { it.isFinite() } ?: 0f,
+            priceChanges =
+                priceChanges.sortedBy { it.startDate }.mapNotNull { change ->
+                    change.startDate
+                        .toSupportedDate()
+                        ?.takeIf { change.price.isFinite() }
+                        ?.let { BackupPriceChange(startDate = it, price = change.price) }
+                },
             currency = expense.currencyCode.ifBlank { defaultCurrencyCode },
             every = expense.getInterval(),
             recurrence =
@@ -115,6 +129,10 @@ internal fun BackupSnapshot.toBackupTags(): List<BackupTag> =
         )
     }
 
+/** The price changes as they are restored, in whichever order the file lists them. */
+internal fun BackupExpense.pricesByDay(): Map<LocalDate, Float> =
+    priceChanges.associate { it.startDate.toUtcDate() to it.price }
+
 /** Checks everything that would otherwise fail halfway through a restore or break the app later. */
 internal fun BackupContent.isValid(): Boolean {
     val expenseUuids = expenses.map { it.uuid }
@@ -125,6 +143,8 @@ internal fun BackupContent.isValid(): Boolean {
         tagUuids.toSet().size == tagUuids.size &&
         expenses.all { expense ->
             expense.price.isFinite() &&
+                expense.priceChanges.all { it.price.isFinite() && it.startDate in supportedDates } &&
+                expense.priceChanges.distinctBy { it.startDate.toUtcDate() }.size == expense.priceChanges.size &&
                 expense.every >= 1 &&
                 recurrenceNames.valueOf(expense.recurrence) != null &&
                 expense.reminders.all { it.daysBefore >= 0 } &&
@@ -156,6 +176,18 @@ internal fun BackupContent.toExpensesToRestore(now: Long): List<ExpenseToRestore
                     modifiedAt = expense.modifiedAt?.toEpochMilliseconds() ?: now,
                 ),
             tagUuids = expense.tagUuids.distinct(),
+            priceChanges =
+                expense.priceChanges.map { change ->
+                    PriceChangeEntry(
+                        expenseId = 0,
+                        startDate =
+                            change.startDate
+                                .toUtcDate()
+                                .atStartOfDayIn(TimeZone.UTC)
+                                .toEpochMilliseconds(),
+                        price = change.price,
+                    )
+                },
             reminders =
                 expense.reminders.map { reminder ->
                     ReminderEntry(

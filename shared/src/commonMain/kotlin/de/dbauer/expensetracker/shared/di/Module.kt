@@ -48,7 +48,7 @@ expect val platformModule: Module
 
 val sharedModule =
     module {
-        singleOf(::ExpenseRepository).bind<IExpenseRepository>()
+        single<IExpenseRepository> { ExpenseRepository(get(), get()) }
         single {
             RecurringExpenseDatabase.getRecurringExpenseDatabase(get()).recurringExpenseDao()
         }.bind<RecurringExpenseDao>()

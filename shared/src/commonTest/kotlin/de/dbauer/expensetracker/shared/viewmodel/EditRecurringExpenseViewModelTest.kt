@@ -2,6 +2,8 @@ package de.dbauer.expensetracker.shared.viewmodel
 
 import androidx.compose.runtime.snapshots.Snapshot
 import de.dbauer.expensetracker.shared.data.CurrencyValue
+import de.dbauer.expensetracker.shared.data.PriceChange
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
@@ -14,6 +16,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -32,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
@@ -47,7 +51,7 @@ class EditRecurringExpenseViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        expenseRepository = FakeExpenseRepository()
+        expenseRepository = FakeExpenseRepository(today)
         userPreferencesRepository = FakeUserPreferencesRepository()
         currencyProvider = FakeCurrencyProvider()
     }
@@ -55,6 +59,260 @@ class EditRecurringExpenseViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `a new price applies from the next payment and keeps the previous one`() =
+        runTest {
+            val viewModel = openWithPrice(PriceHistory(10f))
+            assertNull(viewModel.priceChangeInput)
+
+            viewModel.priceState = "12"
+            assertEquals(PriceChangeInput(LocalDate(2026, 4, 1), false, null, null), viewModel.priceChangeInput)
+            assertEquals(12f, viewModel.preview?.monthlyPrice?.value)
+            assertEquals(
+                PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 4, 1), 12f))),
+                saveHistory(viewModel),
+            )
+            assertEquals(10f, expenseRepository.getRecurringExpenseById(1)?.price?.value)
+        }
+
+    @Test
+    fun `without a first payment a chosen change starts today`() =
+        runTest {
+            val viewModel = openWithPrice(PriceHistory(10f), firstPayment = null)
+            viewModel.priceState = "12"
+            assertEquals(PriceChangeInput(today, true, null, null), viewModel.priceChangeInput)
+
+            viewModel.onSelectPriceCorrection(false)
+            assertEquals(PriceHistory(10f, listOf(PriceChange(today, 12f))), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `before the first payment the price is corrected`() =
+        runTest {
+            val viewModel = openWithPrice(PriceHistory(10f), firstPayment = LocalDate(2026, 5, 1))
+            viewModel.priceState = "12"
+            assertEquals(true, viewModel.priceChangeInput?.isCorrection)
+            assertEquals(PriceHistory(12f), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `a correction only changes the price of today`() =
+        runTest {
+            val february = PriceChange(LocalDate(2026, 2, 1), 11f)
+            val june = PriceChange(LocalDate(2026, 6, 1), 15f)
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(february, june)))
+            assertEquals("11", viewModel.priceState.take(2))
+            assertEquals(june, viewModel.nextPriceChange)
+
+            viewModel.priceState = "12"
+            viewModel.onSelectPriceCorrection(true)
+            assertEquals(
+                PriceChangeInput(LocalDate(2026, 4, 1), true, february.startDate, june.startDate),
+                viewModel.priceChangeInput,
+            )
+            assertEquals(PriceHistory(10f, listOf(february.copy(price = 12f), june)), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `a change on the date of another one replaces it`() =
+        runTest {
+            val april = PriceChange(LocalDate(2026, 4, 1), 15f)
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(april)))
+            viewModel.priceState = "12"
+            assertNull(viewModel.nextPriceChange)
+            assertEquals(PriceHistory(10f, listOf(april.copy(price = 12f))), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `the hint shows the price after the chosen date`() =
+        runTest {
+            val april = PriceChange(LocalDate(2026, 4, 1), 12f)
+            val june = PriceChange(LocalDate(2026, 6, 1), 15f)
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(april, june)))
+            viewModel.priceState = "14"
+            viewModel.onSelectPriceStartDate(LocalDate(2026, 5, 1))
+            assertEquals(june, viewModel.nextPriceChange)
+        }
+
+    @Test
+    fun `a chosen date is kept and shows the price that follows`() =
+        runTest {
+            val february = PriceChange(LocalDate(2026, 2, 1), 11f)
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(february)))
+            viewModel.priceState = "12"
+            viewModel.onSelectPriceStartDate(LocalDate(2026, 1, 15))
+            assertEquals(february, viewModel.nextPriceChange)
+            assertEquals(
+                PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 1, 15), 12f), february)),
+                saveHistory(viewModel),
+            )
+        }
+
+    @Test
+    fun `the prices stay if something else is changed`() =
+        runTest {
+            val history = PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 6, 1), 15f)))
+            val viewModel = openWithPrice(history)
+            val savedPrice = viewModel.priceState
+            viewModel.priceState = "12"
+            viewModel.priceState = savedPrice
+            assertNull(viewModel.priceChangeInput)
+
+            viewModel.selectedCurrencyOption =
+                viewModel.availableCurrencyOptions.first { it.currencyCode == "EUR" }
+            assertEquals(history, saveHistory(viewModel))
+            assertEquals(CurrencyValue(10f, "EUR"), expenseRepository.getRecurringExpenseById(1)?.price)
+        }
+
+    @Test
+    fun `the price of today can apply again from a chosen date on`() =
+        runTest {
+            val april = PriceChange(LocalDate(2026, 4, 1), 12f)
+            val may = LocalDate(2026, 5, 1)
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(april)))
+            val savedPrice = viewModel.priceState
+            viewModel.priceState = "11"
+            viewModel.onSelectPriceStartDate(may)
+            viewModel.priceState = savedPrice
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            assertTrue(viewModel.hasUnsavedChanges)
+            assertEquals(PriceHistory(10f, listOf(april, PriceChange(may, 10f))), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `the choice stays if the new price already applies on the chosen date`() =
+        runTest {
+            val viewModel = openWithPrice(PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 4, 1), 12f))))
+            viewModel.priceState = "12"
+            viewModel.onSelectPriceStartDate(LocalDate(2026, 5, 1))
+            assertEquals(LocalDate(2026, 5, 1), viewModel.priceChangeInput?.startDate)
+        }
+
+    @Test
+    fun `prices that a sync changed meanwhile are kept`() =
+        runTest {
+            val synced = PriceChange(LocalDate(2026, 6, 1), 15f)
+            val unchanged = openWithPrice(PriceHistory(10f))
+            expenseRepository.updatePriceHistory(1) { it.withChange(synced) }
+            unchanged.nameState = "Fitness"
+            assertEquals(PriceHistory(10f, listOf(synced)), saveHistory(unchanged))
+
+            val changed = openWithPrice(PriceHistory(10f))
+            expenseRepository.updatePriceHistory(1) { it.withChange(synced) }
+            changed.priceState = "12"
+            assertEquals(
+                PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 4, 1), 12f), synced)),
+                saveHistory(changed),
+            )
+        }
+
+    @Test
+    fun `prices that a sync changes during the question about earlier payments are kept`() =
+        runTest {
+            val synced = PriceChange(LocalDate(2026, 6, 1), 15f)
+            val viewModel = openWithPrice(PriceHistory(10f))
+            viewModel.requireManualConfirmation = true
+            viewModel.updateExpense {}
+            advanceUntilIdle()
+            assertTrue(viewModel.openEarlierPayments.isNotEmpty())
+
+            expenseRepository.updatePriceHistory(1) { it.withChange(synced) }
+            viewModel.saveWithEarlierPayments(arePaid = true) {}
+            advanceUntilIdle()
+            val saved = expenseRepository.getRecurringExpenseById(1)
+            assertEquals(PriceHistory(10f, listOf(synced)), saved?.priceHistory)
+            assertEquals(true, saved?.requireManualConfirmation)
+        }
+
+    @Test
+    fun `a correction changes the price that was shown`() =
+        runTest {
+            val synced = PriceChange(today, 15f)
+            val viewModel = openWithPrice(PriceHistory(10f))
+            viewModel.priceState = "9"
+            viewModel.onSelectPriceCorrection(true)
+            expenseRepository.updatePriceHistory(1) { it.withChange(synced) }
+            assertEquals(PriceHistory(9f, listOf(synced)), saveHistory(viewModel))
+        }
+
+    @Test
+    fun `a correction still changes the shown price after midnight`() =
+        runTest {
+            var currentDate = LocalDate(2026, 3, 31)
+            val april = PriceChange(LocalDate(2026, 4, 1), 12f)
+            expenseRepository.insert(
+                expenseToDuplicate.withPriceHistory(PriceHistory(10f, listOf(april)), currentDate),
+            )
+            val viewModel = createEditViewModel(getToday = { currentDate })
+            advanceUntilIdle()
+            backgroundScope.launch { viewModel.keepPreviewUpToDate() }
+            viewModel.priceState = "9"
+            viewModel.onSelectPriceCorrection(true)
+            runCurrent()
+
+            currentDate = april.startDate
+            advanceTimeBy(2.minutes)
+            assertNull(viewModel.priceChangeInput?.correctedSince)
+            assertEquals(april.startDate, viewModel.priceChangeInput?.correctedUntil)
+            viewModel.updateExpense {}
+            runCurrent()
+            val saved = expenseRepository.getRecurringExpenseById(1)
+            assertEquals(PriceHistory(9f, listOf(april)), saved?.priceHistory)
+        }
+
+    @Test
+    fun `an untouched price is no change when another one starts at midnight`() =
+        runTest {
+            var currentDate = LocalDate(2026, 3, 31)
+            val history = PriceHistory(10f, listOf(PriceChange(LocalDate(2026, 4, 1), 12f)))
+            expenseRepository.insert(expenseToDuplicate.withPriceHistory(history, currentDate))
+            val viewModel = createEditViewModel(getToday = { currentDate })
+            advanceUntilIdle()
+            backgroundScope.launch { viewModel.keepPreviewUpToDate() }
+            runCurrent()
+
+            currentDate = LocalDate(2026, 4, 1)
+            advanceTimeBy(2.minutes)
+            assertNull(viewModel.priceChangeInput)
+            viewModel.updateExpense {}
+            runCurrent()
+            assertEquals(history, expenseRepository.getRecurringExpenseById(1)?.priceHistory)
+        }
+
+    @Test
+    fun `a duplicate only gets the price of today`() =
+        runTest {
+            val history =
+                PriceHistory(8f, listOf(PriceChange(today, 10f), PriceChange(LocalDate(2026, 6, 1), 15f)))
+            expenseRepository.insert(expenseToDuplicate.withPriceHistory(history, today))
+            val viewModel = createDuplicateViewModel()
+            advanceUntilIdle()
+            viewModel.priceState = "12"
+            assertNull(viewModel.priceChangeInput)
+            viewModel.updateExpense {}
+            advanceUntilIdle()
+            assertEquals(PriceHistory(12f), expenseRepository.getRecurringExpenseById(0)?.priceHistory)
+        }
+
+    private suspend fun TestScope.openWithPrice(
+        history: PriceHistory,
+        firstPayment: LocalDate? = LocalDate(2026, 1, 1),
+    ): EditRecurringExpenseViewModel {
+        expenseRepository.insert(
+            expenseToDuplicate
+                .copy(firstPayment = firstPayment?.atStartOfDayIn(TimeZone.UTC))
+                .withPriceHistory(history, today),
+        )
+        return createEditViewModel().also { advanceUntilIdle() }
+    }
+
+    private suspend fun TestScope.saveHistory(viewModel: EditRecurringExpenseViewModel): PriceHistory? {
+        viewModel.updateExpense {}
+        advanceUntilIdle()
+        return expenseRepository.getRecurringExpenseById(1)?.priceHistory
     }
 
     @Test
@@ -1024,13 +1282,16 @@ class EditRecurringExpenseViewModelTest {
             expenseRepository.insert(monthlySince(LocalDate(2026, 1, 15)))
             val viewModel = createEditViewModel(getToday = { currentDate })
             advanceUntilIdle()
+            viewModel.priceState = "12"
             backgroundScope.launch { viewModel.keepPreviewUpToDate() }
             runCurrent()
             assertEquals(LocalDate(2026, 3, 15), viewModel.preview?.nextPayment)
+            assertEquals(LocalDate(2026, 3, 15), viewModel.priceChangeInput?.startDate)
 
             currentDate = LocalDate(2026, 3, 15)
             advanceTimeBy(2.minutes)
             assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
+            assertEquals(LocalDate(2026, 4, 15), viewModel.priceChangeInput?.startDate)
         }
 
     @Test

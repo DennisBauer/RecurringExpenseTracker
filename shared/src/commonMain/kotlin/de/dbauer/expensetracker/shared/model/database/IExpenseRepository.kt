@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.model.database
 
+import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
@@ -33,10 +34,20 @@ interface IExpenseRepository {
      *
      * Keeps the saved archive date, because it can change while the expense is edited. Use [archive] and
      * [unarchive] to change it.
+     *
+     * @param updatePrices changes the saved prices, which can also change while the expense is edited. If it
+     * is null, or the expense doesn't exist anymore, the prices of [recurringExpense] are saved.
      */
     suspend fun update(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long> = emptyList(),
+        updatePrices: ((PriceHistory) -> PriceHistory)? = null,
+    )
+
+    /** Changes only the prices. Does nothing if the expense doesn't exist (anymore). */
+    suspend fun updatePriceHistory(
+        expenseId: Int,
+        transform: (PriceHistory) -> PriceHistory,
     )
 
     /**

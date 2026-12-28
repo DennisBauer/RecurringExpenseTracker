@@ -14,6 +14,54 @@ class BackupCodecTest {
     private val content = BackupSamples.V1_CONTENT
 
     @Test
+    fun priceChangesSurviveARoundTrip() =
+        runTest {
+            val withChanges =
+                content.copy(
+                    expenses =
+                        content.expenses.map {
+                            it.copy(
+                                priceChanges =
+                                    listOf(
+                                        BackupPriceChange(Instant.parse("2026-02-01T00:00:00Z"), 12.5f),
+                                    ),
+                            )
+                        },
+                )
+            assertEquals(
+                DecodedBackup.Content(withChanges),
+                BackupCodec.decode(BackupCodec.encode(withChanges, null), null),
+            )
+        }
+
+    @Test
+    fun filesOfTheFirstVersionHaveNoPriceChanges() =
+        runTest(timeout = 2.minutes) {
+            val decoded = BackupCodec.decode(BackupSamples.V1_ENCRYPTED, BackupSamples.PASSWORD)
+            val expenses = (decoded as DecodedBackup.Content).content.expenses
+            assertTrue(expenses.isNotEmpty() && expenses.all { it.priceChanges.isEmpty() })
+        }
+
+    @Test
+    fun brokenPriceChangesAreRejected() {
+        val day = Instant.parse("2026-02-01T00:00:00Z")
+
+        fun isValid(vararg changes: BackupPriceChange) =
+            content
+                .copy(expenses = content.expenses.take(1).map { it.copy(priceChanges = changes.toList()) })
+                .isValid()
+
+        assertTrue(
+            isValid(BackupPriceChange(day, 1f), BackupPriceChange(Instant.parse("2026-02-02T00:00:00Z"), 1f)),
+        )
+        assertFalse(isValid(BackupPriceChange(day, Float.NaN)))
+        assertFalse(isValid(BackupPriceChange(Instant.DISTANT_FUTURE, 1f)))
+        assertFalse(
+            isValid(BackupPriceChange(day, 1f), BackupPriceChange(Instant.parse("2026-02-01T10:00:00Z"), 2f)),
+        )
+    }
+
+    @Test
     fun readsPlainVersion1File() =
         runTest {
             assertEquals(DecodedBackup.Content(content), BackupCodec.decode(BackupSamples.V1_PLAIN, null))
@@ -63,7 +111,7 @@ class BackupCodecTest {
     fun newerFormatIsReportedAsTooNew() =
         runTest {
             val newer =
-                """{"format":"recurring-expense-tracker-backup","formatVersion":2,"content":[],"encryption":"new"}"""
+                """{"format":"recurring-expense-tracker-backup","formatVersion":3,"content":[],"encryption":"new"}"""
             assertEquals(DecodedBackup.TooNew, BackupCodec.decode(newer, null))
             val otherCipher = BackupSamples.V1_ENCRYPTED.replace("AES-256-GCM", "FUTURE-CIPHER")
             assertEquals(DecodedBackup.TooNew, BackupCodec.decode(otherCipher, BackupSamples.PASSWORD))

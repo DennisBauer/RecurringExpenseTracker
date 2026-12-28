@@ -22,4 +22,9 @@ data class RecurringExpenseWithTagsEntry(
         entityColumns = ["expenseId"],
     )
     val reminders: List<ReminderEntry> = emptyList(),
+    @Relation(
+        parentColumns = ["id"],
+        entityColumns = ["expenseId"],
+    )
+    val priceChanges: List<PriceChangeEntry> = emptyList(),
 )

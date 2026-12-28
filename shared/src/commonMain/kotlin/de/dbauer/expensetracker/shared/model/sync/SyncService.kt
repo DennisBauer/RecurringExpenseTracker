@@ -7,6 +7,7 @@ import de.dbauer.expensetracker.shared.model.backup.BackupSettings
 import de.dbauer.expensetracker.shared.model.backup.BackupSyncInfo
 import de.dbauer.expensetracker.shared.model.backup.DecodedBackup
 import de.dbauer.expensetracker.shared.model.backup.isValid
+import de.dbauer.expensetracker.shared.model.backup.pricesByDay
 import de.dbauer.expensetracker.shared.model.backup.toBackupDeletions
 import de.dbauer.expensetracker.shared.model.backup.toBackupExpenses
 import de.dbauer.expensetracker.shared.model.backup.toBackupTags
@@ -649,7 +650,8 @@ class SyncService(
         repeat(MAX_MERGE_ATTEMPTS) {
             dao.keepCurrency(effectiveDefaultCurrency())
             if (plan == Plan.JoinMerge && remote != null) {
-                alignWithFile(buildLocal(dao.getBackupSnapshot()), remote.content)
+                // Otherwise an expense that is edited in between would get the id of a different one.
+                dao.runInTransaction { alignWithFile(buildLocal(dao.getBackupSnapshot()), remote.content) }
             }
             val snapshot = dao.getBackupSnapshot()
             val local = buildLocal(snapshot)
@@ -833,6 +835,8 @@ class SyncService(
                 unmatchedRemote.firstOrNull {
                     it.name == expense.name &&
                         it.price == expense.price &&
+                        // Otherwise the newer copy would silently replace the prices of the other one.
+                        it.pricesByDay() == expense.pricesByDay() &&
                         it.currency == expense.currency &&
                         it.every == expense.every &&
                         it.recurrence == expense.recurrence &&

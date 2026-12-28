@@ -33,7 +33,6 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_first_pay
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateRow(
     icon: ImageVector,
@@ -41,13 +40,14 @@ internal fun DateRow(
     date: Instant?,
     onSelectDate: (Instant?) -> Unit,
     modifier: Modifier = Modifier,
+    isClearable: Boolean = true,
 ) {
     var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
 
     EditRow(
         icon = icon,
         trailing = {
-            if (date != null) {
+            if (date != null && isClearable) {
                 IconButton(
                     onClick = { onSelectDate(null) },
                     modifier = Modifier.offset(x = iconButtonOffset),
@@ -73,25 +73,45 @@ internal fun DateRow(
         )
     }
     if (isDatePickerOpen) {
-        // Created when it opens, so that it starts with the current date of the expense.
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = date.orToday())
-        DatePickerDialog(
-            onDismissRequest = { isDatePickerOpen = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isDatePickerOpen = false
-                        datePickerState.selectedDateMillis?.let {
-                            onSelectDate(Instant.fromEpochMilliseconds(it))
-                        }
-                    },
-                ) {
-                    Text(text = stringResource(Res.string.dialog_ok))
-                }
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
+        DateSelectionDialog(
+            date = date,
+            onSelectDate = onSelectDate,
+            onDismiss = { isDatePickerOpen = false },
+        )
+    }
+}
+
+/**
+ * Has to be created when it opens, so that it starts with the current [date].
+ *
+ * @param date starts with today if it is null
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateSelectionDialog(
+    date: Instant?,
+    onSelectDate: (Instant) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = date.orToday())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    datePickerState.selectedDateMillis?.let {
+                        onSelectDate(Instant.fromEpochMilliseconds(it))
+                    }
+                },
+            ) {
+                Text(text = stringResource(Res.string.dialog_ok))
+            }
+        },
+        modifier = modifier,
+    ) {
+        DatePicker(state = datePickerState)
     }
 }
 
