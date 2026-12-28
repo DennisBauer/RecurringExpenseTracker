@@ -87,7 +87,6 @@
     <string name="widget_configuration_biometric">Veuillez désactiver la biométrie afin de pouvoir utiliser ce Widget</string>
     <string name="widget_configuration_biometric_deactivate">Désactiver la biométrie</string>
     <string name="widget_configuration_title">Configurer le Widget</string>
-    <string name="edit_expense_tags">Ajouter des étiquettes</string>
     <string name="tags_screen_title">Étiquettes</string>
     <string name="tags_add_new">Ajouter une étiquette</string>
     <string name="tags_edit">Modifier une étiquette</string>
@@ -123,7 +122,6 @@
     <string name="home_search_content_desc">Chercher</string>
     <string name="home_search_clear_content_desc">Effacer la recherche</string>
     <string name="home_search_close_content_desc">Fermer la recherche</string>
-    <string name="edit_expense_require_manual_confirmation">Confirmation de paiement manuelle requise</string>
     <string name="edit_expense_require_manual_confirmation_description">Une fois activée, cette dépense restera visible comme impayée jusqu'à ce que vous la marquiez manuellement comme payée.</string>
     <string name="upcoming_time_overdue_days">%1$d jours de retard</string>
     <string name="upcoming_time_overdue_today">dû aujourd'hui</string>
@@ -146,5 +144,4 @@
     <string name="archive">Archive</string>
     <string name="unarchive">Désarchiver</string>
     <string name="edit_expense_end_date">Date de fin (facultatif)</string>
-    <string name="edit_expense_end_date_placeholder">Choisissez une date</string>
 </resources>

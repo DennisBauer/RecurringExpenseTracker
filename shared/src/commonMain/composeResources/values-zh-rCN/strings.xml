@@ -76,7 +76,6 @@
     <string name="settings_about_support">支持此项目</string>
     <string name="settings_about_libraries">库版权</string>
     <string name="top_app_bar_navigate_up_content_desc">返回</string>
-    <string name="edit_expense_tags">添加标签</string>
     <string name="edit_expense_notification_add_reminder">添加</string>
     <string name="edit_expense_notification_add_reminder_content_desc">添加提醒</string>
     <string name="edit_expense_notification_remove_reminder_content_desc">删除提醒</string>
@@ -123,7 +122,6 @@
     <string name="snackbar_expense_unarchived">未存档支出</string>
     <string name="notification_auto_archived_title">自动存档支出</string>
     <string name="home_search_placeholder">搜索支出……</string>
-    <string name="edit_expense_require_manual_confirmation">需要手动确认</string>
     <string name="edit_expense_require_manual_confirmation_description">开启时，该支出会一直显示逾期，直到你手动标记已付款。</string>
     <string name="upcoming_time_overdue_days">逾期%1$d天</string>
     <string name="upcoming_time_overdue_today">今日到期</string>
@@ -145,6 +143,5 @@
     <string name="archive">存档</string>
     <string name="unarchive">未存档</string>
     <string name="edit_expense_end_date">结束日期（可选）</string>
-    <string name="edit_expense_end_date_placeholder">选择一个日期</string>
     <string name="whats_new_continue">将来会进行怎样的更改</string>
 </resources>
