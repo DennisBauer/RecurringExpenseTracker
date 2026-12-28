@@ -147,4 +147,13 @@
     <string name="unarchive">Arşivden çıkar</string>
     <string name="edit_expense_end_date">Bitiş Tarihi (isteğe bağlı)</string>
     <string name="edit_expense_end_date_placeholder">Tarih Seç</string>
+    <string name="summary_missing_exchange_rate">Döviz kuru bulunmadığından bazı giderler dahil edilmemiştir.</string>
+    <string name="settings_backup_create_text">Yedeklemeyi şifrelemek için bir parola girin. Şifrelenmemiş yedekleme oluşturmak için alanı boş bırakın. Parolanızı kaybederseniz kurtarılamaz.</string>
+    <string name="settings_backup_create_confirm">Oluştur</string>
+    <string name="settings_backup_password">Parola</string>
+    <string name="settings_backup_password_repeat">Parolayı tekrar girin</string>
+    <string name="settings_backup_password_empty">Lütfen bir parola girin</string>
+    <string name="settings_backup_password_mismatch">Girilen şifreler uyuşmuyor</string>
+    <string name="settings_backup_show_password_content_desc">Parolayi göster</string>
+    <string name="settings_backup_hide_password_content_desc">Parolayi gizle</string>
 </resources>
