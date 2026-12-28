@@ -1,15 +1,11 @@
 package de.dbauer.expensetracker.shared.ui.editexpense
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActionScope
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_name
@@ -17,29 +13,19 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_name_plac
 
 @Composable
 fun NameOption(
-    name: String,
-    onNameChange: (String) -> Unit,
+    name: TextFieldState,
     nameInputError: Boolean,
-    onNext: KeyboardActionScope.() -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(Res.string.edit_expense_name),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        ExpenseTextField(
-            value = name,
-            onValueChange = onNameChange,
-            placeholder = stringResource(Res.string.edit_expense_name_placeholder),
-            keyboardActions =
-                KeyboardActions(onNext = onNext),
-            singleLine = true,
-            isError = nameInputError,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-        )
-    }
+    TextFieldRow(
+        icon = Icons.Outlined.CreditCard,
+        label = stringResource(Res.string.edit_expense_name),
+        state = name,
+        placeholder = stringResource(Res.string.edit_expense_name_placeholder),
+        imeAction = ImeAction.Next,
+        onImeAction = onNext,
+        isError = nameInputError,
+        modifier = modifier,
+    )
 }

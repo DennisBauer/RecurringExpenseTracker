@@ -22,8 +22,6 @@ fun ExpenseTextField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    prefix: (@Composable () -> Unit)? = null,
-    suffix: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions =
         KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
@@ -33,12 +31,13 @@ fun ExpenseTextField(
     singleLine: Boolean = false,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     isError: Boolean = false,
+    errorText: String = stringResource(Res.string.edit_expense_invalid_input),
 ) {
     val supportingText: (@Composable () -> Unit)? =
         if (isError) {
             {
                 Text(
-                    text = stringResource(Res.string.edit_expense_invalid_input),
+                    text = errorText,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -62,8 +61,6 @@ fun ExpenseTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = { Text(text = placeholder) },
-        prefix = prefix,
-        suffix = suffix,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,

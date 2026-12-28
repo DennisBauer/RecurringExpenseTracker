@@ -39,6 +39,7 @@ actual fun String.toFloatLocaleAware(): Float? {
 actual fun Instant.toLocaleString(): String {
     val dateFormatter = NSDateFormatter()
     dateFormatter.dateStyle = NSDateFormatterMediumStyle
+    dateFormatter.timeZone = NSTimeZone.timeZoneWithAbbreviation("UTC")!!
     val date = NSDate.dateWithTimeIntervalSince1970(this.epochSeconds.toDouble())
     return dateFormatter.stringFromDate(date)
 }
@@ -56,5 +57,6 @@ actual fun LocalDate.toMonthYearStringUTC(): String {
 
     val dateFormatter = NSDateFormatter()
     dateFormatter.dateFormat = "MMMM"
+    dateFormatter.timeZone = NSTimeZone.timeZoneWithAbbreviation("UTC")!!
     return "${dateFormatter.stringFromDate(date)} $year"
 }

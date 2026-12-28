@@ -4,6 +4,7 @@ import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import de.dbauer.expensetracker.shared.data.getMonthlyPrice
 
 @Entity(
     tableName = "recurring_expenses",
@@ -30,29 +31,8 @@ data class RecurringExpenseEntry(
     /** The interval is at least 1. Older app versions allowed to enter 0. */
     fun getInterval(): Int = (everyXRecurrence ?: 1).coerceAtLeast(1)
 
-    fun getMonthlyPrice(): Float {
-        return when (recurrence) {
-            RecurrenceDatabase.Daily.value -> {
-                (365 / 12f) / getInterval() * price!!
-            }
-
-            RecurrenceDatabase.Weekly.value -> {
-                (52 / 12f) / getInterval() * price!!
-            }
-
-            RecurrenceDatabase.Monthly.value -> {
-                1f / getInterval() * price!!
-            }
-
-            RecurrenceDatabase.Yearly.value -> {
-                price!! / (getInterval() * 12f)
-            }
-
-            else -> {
-                0f
-            }
-        }
-    }
+    fun getMonthlyPrice(): Float =
+        recurrence?.let { getRecurrenceFromDatabaseInt(it) }?.getMonthlyPrice(price!!, getInterval()) ?: 0f
 }
 
 internal enum class RecurrenceDatabase(

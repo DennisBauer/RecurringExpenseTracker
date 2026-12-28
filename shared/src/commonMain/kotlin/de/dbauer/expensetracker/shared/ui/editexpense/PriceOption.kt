@@ -1,183 +1,169 @@
 package de.dbauer.expensetracker.shared.ui.editexpense
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActionScope
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuBoxScope
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyOption
 import de.dbauer.expensetracker.shared.toLocalString
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.edit_expense_invalid_input
 import recurringexpensetracker.shared.generated.resources.edit_expense_price
+import recurringexpensetracker.shared.generated.resources.settings_choose_currency
+import recurringexpensetracker.shared.generated.resources.settings_currency
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriceOption(
-    price: String,
-    onPriceChange: (String) -> Unit,
+    price: TextFieldState,
     priceInputError: Boolean,
     currencyInputError: Boolean,
     selectedCurrencyOption: CurrencyOption,
     availableCurrencyOptions: List<CurrencyOption>,
     onSelectCurrencyOption: (CurrencyOption) -> Unit,
-    onNext: KeyboardActionScope.() -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var currencyOptionsExpanded by rememberSaveable { mutableStateOf(false) }
+    var isCurrencySheetOpen by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
 
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(Res.string.edit_expense_price),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 8.dp),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        PriceTextField(
+            price = price,
+            isError = priceInputError,
+            onNext = onNext,
         )
-        Row {
-            ExpenseTextField(
-                value = price,
-                onValueChange = onPriceChange,
-                placeholder = 0f.toLocalString(),
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
-                keyboardActions =
-                    KeyboardActions(onNext = onNext),
-                singleLine = true,
-                isError = priceInputError,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(vertical = 8.dp),
-            )
-            Spacer(modifier = Modifier.size(8.dp))
-            var currencyInputText by rememberSaveable(selectedCurrencyOption) {
-                mutableStateOf(selectedCurrencyOption.currencyName)
-            }
-            val filteredOptions =
-                availableCurrencyOptions.filter {
-                    it.currencyName.contains(currencyInputText, ignoreCase = true)
-                }
-            ExposedDropdownMenuBox(
-                expanded = currencyOptionsExpanded,
-                onExpandedChange = { currencyOptionsExpanded = !currencyOptionsExpanded },
-                modifier =
-                    Modifier
-                        .weight(2f)
-                        .padding(vertical = 8.dp),
-            ) {
-                CurrencyTextField(
-                    currencyInputText = currencyInputText,
-                    onCurrencyInputTextChange = { currencyInputText = it },
-                    onCurrencyOptionsExpandedChange = { currencyOptionsExpanded = it },
-                    currencyInputError = currencyInputError,
-                    onSelectCurrencyOption = onSelectCurrencyOption,
-                    onNext = onNext,
+        if (priceInputError) InvalidInputText(modifier = Modifier.padding(top = 4.dp))
+        AssistChip(
+            onClick = {
+                focusManager.clearFocus()
+                isCurrencySheetOpen = true
+            },
+            label = {
+                Text(
+                    text =
+                        selectedCurrencyOption.currencyCode.ifBlank {
+                            stringResource(Res.string.settings_currency)
+                        },
                 )
-                ExposedDropdownMenu(
-                    expanded = currencyOptionsExpanded,
-                    onDismissRequest = { currencyOptionsExpanded = false },
-                ) {
-                    filteredOptions.forEach {
-                        DropdownMenuItem(
-                            text = { Text(text = it.currencyName) },
-                            onClick = {
-                                onSelectCurrencyOption(it)
-                                currencyInputText = it.currencyName
-                                currencyOptionsExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
-        }
+            },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = stringResource(Res.string.settings_choose_currency),
+                )
+            },
+            border =
+                if (currencyInputError) {
+                    BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+                } else {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                },
+        )
+        if (currencyInputError) InvalidInputText()
+    }
+    if (isCurrencySheetOpen) {
+        CurrencySheet(
+            selectedCurrencyOption = selectedCurrencyOption,
+            availableCurrencyOptions = availableCurrencyOptions,
+            onSelectCurrencyOption = onSelectCurrencyOption,
+            onDismiss = { isCurrencySheetOpen = false },
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExposedDropdownMenuBoxScope.CurrencyTextField(
-    currencyInputText: String,
-    onCurrencyInputTextChange: (String) -> Unit,
-    onCurrencyOptionsExpandedChange: (Boolean) -> Unit,
-    currencyInputError: Boolean,
-    onSelectCurrencyOption: (CurrencyOption) -> Unit,
-    onNext: KeyboardActionScope.() -> Unit,
+private fun PriceTextField(
+    price: TextFieldState,
+    isError: Boolean,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val supportingText: (@Composable () -> Unit)? =
-        if (currencyInputError) {
-            {
-                Text(
-                    text = stringResource(Res.string.edit_expense_invalid_input),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        } else {
-            null
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(Res.string.edit_expense_price)
+    val textStyle =
+        when {
+            price.text.length <= 9 -> MaterialTheme.typography.displayMedium
+            price.text.length <= 12 -> MaterialTheme.typography.displaySmall
+            else -> MaterialTheme.typography.headlineSmall
+        }.copy(color = colors.onSurface, textAlign = TextAlign.Center)
+    val lineColor =
+        when {
+            isError -> colors.error
+            isFocused -> colors.primary
+            else -> colors.outlineVariant
         }
-
-    TextField(
-        value = currencyInputText,
-        onValueChange = { newText ->
-            onCurrencyInputTextChange(newText)
-            onCurrencyOptionsExpandedChange(true)
-        },
-        trailingIcon = {
-            if (currencyInputError || currencyInputText.isEmpty()) {
-                Icon(
-                    imageVector = Icons.Rounded.Error,
-                    contentDescription = "",
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            } else if (currencyInputText.isNotEmpty()) {
-                IconButton(
-                    onClick = {
-                        onCurrencyInputTextChange("")
-                        onSelectCurrencyOption(CurrencyOption.INVALID)
-                    },
-                ) {
-                    Icon(imageVector = Icons.Default.Close, contentDescription = null)
-                }
-            }
-        },
-        isError = currencyInputError,
-        supportingText = supportingText,
-        singleLine = true,
+    BasicTextField(
+        state = price,
+        textStyle = textStyle,
+        cursorBrush = SolidColor(if (isError) colors.error else colors.primary),
         keyboardOptions =
             KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Next,
             ),
-        keyboardActions =
-            KeyboardActions(onNext = onNext),
-        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+        onKeyboardAction = { onNext() },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        interactionSource = interactionSource,
+        decorator = { innerTextField ->
+            Column {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+                    if (price.text.isEmpty()) {
+                        Text(
+                            text = 0f.toLocalString(),
+                            style = textStyle,
+                            color = colors.outline,
+                        )
+                    }
+                    innerTextField()
+                }
+                HorizontalDivider(
+                    thickness = if (isError || isFocused) 2.dp else 1.dp,
+                    color = lineColor,
+                )
+            }
+        },
+        modifier =
+            modifier
+                .widthIn(min = 220.dp)
+                .width(IntrinsicSize.Max)
+                .semantics { contentDescription = label },
     )
 }

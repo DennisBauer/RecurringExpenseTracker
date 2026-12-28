@@ -1,0 +1,105 @@
+package de.dbauer.expensetracker.shared.ui.editexpense
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import de.dbauer.expensetracker.shared.toLocaleString
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
+import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.dialog_ok
+import recurringexpensetracker.shared.generated.resources.edit_expense_clear_date
+import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment_placeholder
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateRow(
+    icon: ImageVector,
+    label: String,
+    date: Instant?,
+    onSelectDate: (Instant?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
+
+    EditRow(
+        icon = icon,
+        trailing = {
+            if (date != null) {
+                IconButton(
+                    onClick = { onSelectDate(null) },
+                    modifier = Modifier.offset(x = iconButtonOffset),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(Res.string.edit_expense_clear_date),
+                    )
+                }
+            }
+        },
+        modifier = modifier.clickable { isDatePickerOpen = true },
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = date?.toLocaleString() ?: stringResource(Res.string.edit_expense_first_payment_placeholder),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (date == null) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
+        )
+    }
+    if (isDatePickerOpen) {
+        // Created when it opens, so that it starts with the current date of the expense.
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = date.orToday())
+        DatePickerDialog(
+            onDismissRequest = { isDatePickerOpen = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isDatePickerOpen = false
+                        datePickerState.selectedDateMillis?.let {
+                            onSelectDate(Instant.fromEpochMilliseconds(it))
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(Res.string.dialog_ok))
+                }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
+
+private fun Instant?.orToday(): Long {
+    return this?.toEpochMilliseconds()
+        ?: Clock.System
+            .now()
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toInstant(TimeZone.UTC)
+            .toEpochMilliseconds()
+}

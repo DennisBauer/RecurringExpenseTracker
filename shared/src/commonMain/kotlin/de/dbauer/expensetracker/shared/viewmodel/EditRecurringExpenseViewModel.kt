@@ -1,5 +1,8 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -12,13 +15,15 @@ import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.data.CurrencyOption
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
+import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
-import de.dbauer.expensetracker.shared.data.ReminderInput
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.data.getMonthlyPrice
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
+import de.dbauer.expensetracker.shared.model.currentDateFlow
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
@@ -26,8 +31,17 @@ import de.dbauer.expensetracker.shared.toFloatLocaleAware
 import de.dbauer.expensetracker.shared.toLocalString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlin.reflect.KProperty
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** @property nextPayment null without a first payment date or if there are no more payments */
+data class ExpensePreview(
+    val nextPayment: LocalDate?,
+    val monthlyPrice: CurrencyValue,
+    val yearlyPrice: CurrencyValue,
+)
 
 class EditRecurringExpenseViewModel(
     private val expenseId: Int?,
@@ -37,21 +51,47 @@ class EditRecurringExpenseViewModel(
     private val duplicateFromId: Int? = null,
     private val now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
-    var nameState by mutableStateOf("")
-    val nameInputError = mutableStateOf(false)
-    var descriptionState by mutableStateOf("")
-    var priceState by mutableStateOf("")
+    /** Errors are only shown after trying to save, and disappear as soon as the input is valid. */
+    private var showInputErrors by mutableStateOf(false)
+
+    val nameTextField = TextFieldState()
+    var nameState by nameTextField
+    val nameInputError = derivedStateOf { showInputErrors && !isNameValid(nameState) }
+    val descriptionTextField = TextFieldState()
+    var descriptionState by descriptionTextField
+    val priceTextField = TextFieldState()
+    var priceState by priceTextField
     var selectedCurrencyOption by mutableStateOf(CurrencyOption("", ""))
     var availableCurrencyOptions = mutableStateListOf<CurrencyOption>()
-    val priceInputError = mutableStateOf(false)
+    val priceInputError = derivedStateOf { showInputErrors && !isPriceValid(priceState) }
     var everyXRecurrenceState by mutableStateOf("")
-    val everyXRecurrenceInputError = mutableStateOf(false)
-    var currencyError by mutableStateOf(false)
-        private set
+    val everyXRecurrenceInputError = derivedStateOf { showInputErrors && interval == null }
+    val currencyError by derivedStateOf {
+        showInputErrors && !currencyIsValid(selectedCurrencyOption.currencyName)
+    }
     var selectedRecurrence by mutableStateOf(Recurrence.Monthly)
+
+    /** Keeps the custom input open while its values match another preset. */
+    private var isCustomRecurrence by mutableStateOf(false)
+    val recurrencePreset: RecurrencePreset
+        get() =
+            RecurrencePreset.entries.firstOrNull {
+                !isCustomRecurrence && it.everyXRecurrence == interval && it.recurrence == selectedRecurrence
+            } ?: RecurrencePreset.Custom
+
+    /** An empty input counts as 1. Null if the input is invalid. */
+    private val interval: Int?
+        get() = if (everyXRecurrenceState.isBlank()) 1 else everyXRecurrenceState.toIntOrNull()?.takeIf { it > 0 }
+
     var firstPaymentDate: Instant? by mutableStateOf(null)
     var endDate: Instant? by mutableStateOf(null)
-    private var archivedDate: Instant? = null
+    private var archivedDate: Instant? by mutableStateOf(null)
+    private var paidDates by mutableStateOf<Set<Long>>(emptySet())
+    private var today by mutableStateOf(DateTimeCalculator.getCurrentLocalDate(now()))
+
+    /** What the current input means. Null as long as the price or the recurrence is invalid. */
+    val preview: ExpensePreview? by derivedStateOf { createPreview() }
+
     private var _tags = mutableStateMapOf<Tag, Boolean>()
     val tags: List<Pair<Tag, Boolean>>
         get() =
@@ -62,16 +102,15 @@ class EditRecurringExpenseViewModel(
     var expenseNotificationEnabledGlobally = userPreferencesRepository.upcomingPaymentNotification
     var notifyForExpense by mutableStateOf(true)
 
-    var reminders = mutableStateListOf<ReminderInput>()
+    var reminders = mutableStateListOf<Reminder>()
         private set
 
     var requireManualConfirmation by mutableStateOf(false)
 
     private var nextNewReminderId = -1
-    private var emptyReminderError by mutableStateOf(false)
 
     // Store the last reminder configuration before disabling
-    private var lastRemindersBeforeDisabling = mutableListOf<ReminderInput>()
+    private var lastRemindersBeforeDisabling = mutableListOf<Reminder>()
 
     /** Asks whether these payments were already paid if it isn't empty. */
     var openEarlierPayments by mutableStateOf<List<Long>>(emptyList())
@@ -114,9 +153,9 @@ class EditRecurringExpenseViewModel(
                         priceState = expense.price.value.toLocalString()
                         everyXRecurrenceState = expense.everyXRecurrence.toString()
                         selectedRecurrence = expense.recurrence
+                        isCustomRecurrence = recurrencePreset == RecurrencePreset.Custom
                         firstPaymentDate = expense.firstPayment
                         endDate = expense.endDate
-                        archivedDate = expense.archivedDate
                         expense.tags.forEach {
                             _tags[it] = true
                         }
@@ -134,11 +173,7 @@ class EditRecurringExpenseViewModel(
                                     if (isNewExpense) {
                                         createNewReminder(it.daysBeforePayment)
                                     } else {
-                                        ReminderInput(
-                                            it.id,
-                                            it.daysBeforePayment.toString(),
-                                            it.lastNotificationDate,
-                                        )
+                                        it
                                     }
                                 },
                             )
@@ -176,6 +211,15 @@ class EditRecurringExpenseViewModel(
                 hasUnsavedChanges = checkHasUnsavedChanges()
             }
         }
+        if (expenseId != null) {
+            // A sync can change both while the screen is open.
+            viewModelScope.launch {
+                expenseRepository.paymentRecords.collect { paidDates = it[expenseId].orEmpty() }
+            }
+            viewModelScope.launch {
+                expenseRepository.observeRecurringExpense(expenseId).collect { archivedDate = it?.archivedDate }
+            }
+        }
         viewModelScope.launch {
             expenseRepository.allTags.collect { newTags ->
                 newTags.forEach { tag ->
@@ -189,6 +233,17 @@ class EditRecurringExpenseViewModel(
                 }
             }
         }
+    }
+
+    /** Updates [preview] when a new day starts. Never returns, so the screen calls it while it is visible. */
+    suspend fun keepPreviewUpToDate() {
+        currentDateFlow(now).collect { today = it }
+    }
+
+    fun onSelectRecurrencePreset(preset: RecurrencePreset) {
+        isCustomRecurrence = preset == RecurrencePreset.Custom
+        preset.everyXRecurrence?.let { everyXRecurrenceState = it.toString() }
+        preset.recurrence?.let { selectedRecurrence = it }
     }
 
     fun onTagClick(tag: Tag) {
@@ -225,16 +280,6 @@ class EditRecurringExpenseViewModel(
         }
     }
 
-    fun updateReminder(
-        id: Int,
-        daysInput: String,
-    ) {
-        val index = reminders.indexOfFirst { it.id == id }
-        if (index != -1) {
-            reminders[index] = reminders[index].copy(daysInput = daysInput)
-        }
-    }
-
     fun removeReminder(id: Int) {
         val index = reminders.indexOfFirst { it.id == id }
         if (index == -1) return
@@ -243,16 +288,6 @@ class EditRecurringExpenseViewModel(
         if (reminders.isEmpty()) {
             notifyForExpense = false
         }
-    }
-
-    /** Duplicates are invalid right away, empty reminders only after trying to save. */
-    fun isReminderInvalid(id: Int): Boolean {
-        val days = reminders.firstOrNull { it.id == id }?.daysBeforePayment ?: return emptyReminderError
-        return reminders.any { it.id != id && it.daysBeforePayment == days }
-    }
-
-    fun isNewReminderDuplicate(daysBeforePayment: Int): Boolean {
-        return reminders.any { it.daysBeforePayment == daysBeforePayment }
     }
 
     /**
@@ -351,37 +386,48 @@ class EditRecurringExpenseViewModel(
         )
 
     /** Unsaved reminders get a unique negative ID, which is replaced by 0 (auto-generate) when saving. */
-    private fun createNewReminder(daysBeforePayment: Int): ReminderInput {
-        return ReminderInput(id = nextNewReminderId--, daysInput = daysBeforePayment.toString())
+    private fun createNewReminder(daysBeforePayment: Int): Reminder {
+        return Reminder(id = nextNewReminderId--, daysBeforePayment = daysBeforePayment)
+    }
+
+    private fun createPreview(): ExpensePreview? {
+        if (!isPriceValid(priceState) || interval == null) return null
+        // The currency isn't loaded yet.
+        if (selectedCurrencyOption.currencyCode.isBlank()) return null
+        val expense = createRecurringExpenseData()
+        return ExpensePreview(
+            nextPayment = ExpensePaymentCalculator.calculate(expense, paidDates, today)?.nextPayment?.date,
+            monthlyPrice = expense.monthlyPrice,
+            yearlyPrice = expense.monthlyPrice.copy(value = expense.monthlyPrice.value * 12),
+        )
     }
 
     private fun createRecurringExpenseData(): RecurringExpenseData {
+        val price = priceState.toFloatLocaleAware() ?: 0f
+        val everyXRecurrence = interval ?: 1
         return RecurringExpenseData(
             id = expenseId ?: 0,
             name = nameState,
             description = descriptionState,
-            price =
-                CurrencyValue(
-                    priceState.toFloatLocaleAware() ?: 0f,
-                    selectedCurrencyOption.currencyCode,
-                ),
+            price = CurrencyValue(price, selectedCurrencyOption.currencyCode),
             monthlyPrice =
                 CurrencyValue(
-                    priceState.toFloatLocaleAware() ?: 0f,
+                    selectedRecurrence.getMonthlyPrice(price, everyXRecurrence),
                     selectedCurrencyOption.currencyCode,
                 ),
-            everyXRecurrence = everyXRecurrenceState.toIntOrNull() ?: 1,
+            everyXRecurrence = everyXRecurrence,
             recurrence = selectedRecurrence,
             tags = tags.filter { it.second }.map { it.first },
             firstPayment = firstPaymentDate,
             notifyForExpense = notifyForExpense,
             reminders =
                 reminders
-                    .mapNotNull { reminder ->
-                        reminder.daysBeforePayment?.let { days ->
-                            Reminder(reminder.id.coerceAtLeast(0), days, reminder.lastNotificationDate)
-                        }
-                    }.sortedBy { it.daysBeforePayment },
+                    .map { it.copy(id = it.id.coerceAtLeast(0)) }
+                    // Older versions could save the same day twice. The latest notification is kept, as an
+                    // older one would remind again of the same payment.
+                    .sortedByDescending { it.lastNotificationDate }
+                    .distinctBy { it.daysBeforePayment }
+                    .sortedBy { it.daysBeforePayment },
             requireManualConfirmation = requireManualConfirmation,
             endDate = endDate,
             archivedDate = archivedDate,
@@ -389,37 +435,11 @@ class EditRecurringExpenseViewModel(
     }
 
     private fun verifyUserInput(): Boolean {
-        nameInputError.value = false
-        priceInputError.value = false
-        everyXRecurrenceInputError.value = false
-        currencyError = false
-        emptyReminderError = false
-
-        var everythingCorrect = true
-        if (!isNameValid(nameState)) {
-            nameInputError.value = true
-            everythingCorrect = false
-        }
-        if (!isPriceValid(priceState)) {
-            priceInputError.value = true
-            everythingCorrect = false
-        }
-        if (!isEveryXRecurrenceValid(everyXRecurrenceState)) {
-            everyXRecurrenceInputError.value = true
-            everythingCorrect = false
-        }
-        if (!currencyIsValid(selectedCurrencyOption.currencyName)) {
-            currencyError = true
-            everythingCorrect = false
-        }
-        if (reminders.any { it.daysBeforePayment == null }) {
-            emptyReminderError = true
-            everythingCorrect = false
-        }
-        if (reminders.any { isReminderInvalid(it.id) }) {
-            everythingCorrect = false
-        }
-        return everythingCorrect
+        showInputErrors = true
+        return !nameInputError.value &&
+            !priceInputError.value &&
+            !everyXRecurrenceInputError.value &&
+            !currencyError
     }
 
     private fun isNameValid(name: String): Boolean {
@@ -428,10 +448,6 @@ class EditRecurringExpenseViewModel(
 
     private fun isPriceValid(price: String): Boolean {
         return price.toFloatLocaleAware() != null
-    }
-
-    private fun isEveryXRecurrenceValid(everyXRecurrence: String): Boolean {
-        return everyXRecurrence.isBlank() || (everyXRecurrence.toIntOrNull() ?: 0) > 0
     }
 
     private fun currencyIsValid(currency: String): Boolean {
@@ -452,7 +468,7 @@ class EditRecurringExpenseViewModel(
             return nameState.isNotBlank() ||
                 descriptionState.isNotBlank() ||
                 priceState.isNotBlank() ||
-                everyXRecurrenceState.isNotBlank() ||
+                interval != 1 ||
                 selectedRecurrence != Recurrence.Monthly ||
                 firstPaymentDate != null ||
                 endDate != null ||
@@ -470,7 +486,7 @@ class EditRecurringExpenseViewModel(
             if (descriptionState != expense.description) return true
             if (priceState != expense.price.value.toLocalString()) return true
             if (selectedCurrencyOption.currencyCode != expense.price.currencyCode) return true
-            if (everyXRecurrenceState != expense.everyXRecurrence.toString()) return true
+            if (interval != expense.everyXRecurrence) return true
             if (selectedRecurrence != expense.recurrence) return true
             if (firstPaymentDate != expense.firstPayment) return true
             if (endDate != expense.endDate) return true
@@ -503,3 +519,15 @@ class EditRecurringExpenseViewModel(
         }
     }
 }
+
+/** Allows to use the text of the field like a String property. */
+private operator fun TextFieldState.getValue(
+    thisRef: Any?,
+    property: KProperty<*>,
+): String = text.toString()
+
+private operator fun TextFieldState.setValue(
+    thisRef: Any?,
+    property: KProperty<*>,
+    value: String,
+) = setTextAndPlaceCursorAtEnd(value)

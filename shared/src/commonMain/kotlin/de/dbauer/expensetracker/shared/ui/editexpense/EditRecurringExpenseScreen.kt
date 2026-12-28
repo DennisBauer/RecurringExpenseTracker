@@ -1,19 +1,20 @@
 package de.dbauer.expensetracker.shared.ui.editexpense
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,10 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,6 +40,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -44,10 +51,13 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_button_ad
 import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_leave_open
 import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_text
 import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_title
+import recurringexpensetracker.shared.generated.resources.edit_expense_end_date
+import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment
 import recurringexpensetracker.shared.generated.resources.edit_expense_title
 import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_text
 import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_title
 import recurringexpensetracker.shared.generated.resources.save
+import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
@@ -72,109 +82,100 @@ fun EditRecurringExpenseScreen(
         onBackCompleted = viewModel::onBackPressedWithUnsavedChanges,
     )
 
+    LaunchedEffect(viewModel) { viewModel.keepPreviewUpToDate() }
+
     val scrollState = rememberScrollState()
-    val localFocusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val nameRequester = remember { BringIntoViewRequester() }
+    val recurrenceRequester = remember { BringIntoViewRequester() }
+    val focusManager = LocalFocusManager.current
+    val nameFocusRequester = remember { FocusRequester() }
     Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
-                .padding(horizontal = 16.dp)
+                .fillMaxSize()
+                .imePadding()
                 .verticalScroll(scrollState),
     ) {
-        NameOption(
-            name = viewModel.nameState,
-            onNameChange = { viewModel.nameState = it },
-            nameInputError = viewModel.nameInputError.value,
-            onNext = { localFocusManager.moveFocus(FocusDirection.Next) },
-        )
-        DescriptionOption(
-            description = viewModel.descriptionState,
-            onDescriptionChange = { viewModel.descriptionState = it },
-            onNext = { localFocusManager.moveFocus(FocusDirection.Next) },
-        )
-        PriceOption(
-            price = viewModel.priceState,
-            onPriceChange = { viewModel.priceState = it },
-            priceInputError = viewModel.priceInputError.value,
-            selectedCurrencyOption = viewModel.selectedCurrencyOption,
-            availableCurrencyOptions = viewModel.availableCurrencyOptions,
-            onSelectCurrencyOption = { viewModel.selectedCurrencyOption = it },
-            onNext = { localFocusManager.moveFocus(FocusDirection.Next) },
-            currencyInputError = viewModel.currencyError,
-        )
-        RecurrenceOption(
-            everyXRecurrence = viewModel.everyXRecurrenceState,
-            onEveryXRecurrenceChange = { viewModel.everyXRecurrenceState = it },
-            everyXRecurrenceInputError = viewModel.everyXRecurrenceInputError.value,
-            selectedRecurrence = viewModel.selectedRecurrence,
-            onSelectRecurrence = { viewModel.selectedRecurrence = it },
-            onNext = { localFocusManager.clearFocus() },
-        )
-        FirstPaymentOption(
-            date = viewModel.firstPaymentDate,
-            onSelectDate = { viewModel.firstPaymentDate = it },
-        )
-        EndDateOption(
-            date = viewModel.endDate,
-            onSelectDate = { viewModel.endDate = it },
-        )
-        ManualConfirmationOption(
-            requireManualConfirmation = viewModel.requireManualConfirmation,
-            onRequireManualConfirmationChange = { viewModel.requireManualConfirmation = it },
-        )
-        TagsOption(
-            tags = viewModel.tags,
-            onTagClick = viewModel::onTagClick,
-            onEditTagsClick = onEditTagsClick,
-        )
-        if (canUseNotifications) {
-            MultipleRemindersOption(
-                expenseNotificationEnabledGlobally =
-                    viewModel.expenseNotificationEnabledGlobally
-                        .collectAsState()
-                        .value,
-                notifyForExpense = viewModel.notifyForExpense,
-                onNotifyForExpenseChange = viewModel::onNotifyForExpenseChange,
-                reminders = viewModel.reminders,
-                onAddReminder = viewModel::addReminder,
-                onUpdateReminder = viewModel::updateReminder,
-                onRemoveReminder = viewModel::removeReminder,
-                isReminderInvalid = viewModel::isReminderInvalid,
-                isNewReminderDuplicate = viewModel::isNewReminderDuplicate,
-            )
-        }
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .wrapContentWidth(align = Alignment.CenterHorizontally)
-                    .padding(top = 8.dp)
-                    .navigationBarsPadding()
-                    .imePadding(),
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.widthIn(max = 600.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Button(
-                onClick = {
-                    viewModel.updateExpense { successful ->
-                        if (successful) {
-                            onDismiss()
-                        }
-                    }
-                },
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .wrapContentWidth(),
-            ) {
-                Text(
-                    text =
-                        stringResource(
-                            if (viewModel.isNewExpense) {
-                                Res.string.edit_expense_button_add
-                            } else {
-                                Res.string.save
-                            },
-                        ),
-                    modifier = Modifier.padding(vertical = 4.dp),
+            PriceOption(
+                price = viewModel.priceTextField,
+                priceInputError = viewModel.priceInputError.value,
+                selectedCurrencyOption = viewModel.selectedCurrencyOption,
+                availableCurrencyOptions = viewModel.availableCurrencyOptions,
+                onSelectCurrencyOption = { viewModel.selectedCurrencyOption = it },
+                onNext = { nameFocusRequester.requestFocus() },
+                currencyInputError = viewModel.currencyError,
+            )
+            viewModel.preview?.let { PreviewCard(preview = it) }
+            EditCard {
+                NameOption(
+                    name = viewModel.nameTextField,
+                    nameInputError = viewModel.nameInputError.value,
+                    onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                    modifier = Modifier.bringIntoViewRequester(nameRequester).focusRequester(nameFocusRequester),
                 )
+                DescriptionOption(
+                    description = viewModel.descriptionTextField,
+                    onDone = { focusManager.clearFocus() },
+                )
+            }
+            EditCard {
+                RecurrenceOption(
+                    selectedPreset = viewModel.recurrencePreset,
+                    onSelectPreset = {
+                        // The keyboard would cover the custom input.
+                        focusManager.clearFocus()
+                        viewModel.onSelectRecurrencePreset(it)
+                    },
+                    everyXRecurrence = viewModel.everyXRecurrenceState,
+                    onEveryXRecurrenceChange = { viewModel.everyXRecurrenceState = it },
+                    everyXRecurrenceInputError = viewModel.everyXRecurrenceInputError.value,
+                    selectedRecurrence = viewModel.selectedRecurrence,
+                    onSelectRecurrence = { viewModel.selectedRecurrence = it },
+                    onDone = { focusManager.clearFocus() },
+                    modifier = Modifier.bringIntoViewRequester(recurrenceRequester),
+                )
+                DateRow(
+                    icon = Icons.Outlined.CalendarToday,
+                    label = stringResource(Res.string.edit_expense_first_payment),
+                    date = viewModel.firstPaymentDate,
+                    onSelectDate = { viewModel.firstPaymentDate = it },
+                )
+                DateRow(
+                    icon = Icons.Outlined.Flag,
+                    label = stringResource(Res.string.edit_expense_end_date),
+                    date = viewModel.endDate,
+                    onSelectDate = { viewModel.endDate = it },
+                )
+            }
+            TagsOption(
+                tags = viewModel.tags,
+                onTagClick = viewModel::onTagClick,
+                onEditTagsClick = onEditTagsClick,
+            )
+            EditCard {
+                ManualConfirmationOption(
+                    requireManualConfirmation = viewModel.requireManualConfirmation,
+                    onRequireManualConfirmationChange = { viewModel.requireManualConfirmation = it },
+                )
+                if (canUseNotifications) {
+                    MultipleRemindersOption(
+                        expenseNotificationEnabledGlobally =
+                            viewModel.expenseNotificationEnabledGlobally
+                                .collectAsState()
+                                .value,
+                        notifyForExpense = viewModel.notifyForExpense,
+                        onNotifyForExpenseChange = viewModel::onNotifyForExpenseChange,
+                        reminders = viewModel.reminders,
+                        onAddReminder = viewModel::addReminder,
+                        onRemoveReminder = viewModel::removeReminder,
+                    )
+                }
             }
         }
     }
@@ -262,13 +263,38 @@ fun EditRecurringExpenseScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
+                        contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
                     )
+                }
+            },
+            actions = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateExpense { successful ->
+                            if (successful) {
+                                onDismiss()
+                            } else {
+                                // The button is always visible, so the invalid input may be out of sight.
+                                scope.launch {
+                                    when {
+                                        viewModel.hasPriceError -> scrollState.animateScrollTo(0)
+                                        viewModel.nameInputError.value -> nameRequester.bringIntoView()
+                                        else -> recurrenceRequester.bringIntoView()
+                                    }
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(Res.string.save))
                 }
             },
         )
     }
 }
+
+private val EditRecurringExpenseViewModel.hasPriceError: Boolean
+    get() = priceInputError.value || currencyError
 
 @Preview
 @Composable

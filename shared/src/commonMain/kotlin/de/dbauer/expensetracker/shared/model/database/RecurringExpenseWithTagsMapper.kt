@@ -21,7 +21,7 @@ internal fun RecurringExpenseWithTagsEntry.toRecurringExpenseData(
                 },
             ),
         everyXRecurrence = this.expense.getInterval(),
-        recurrence = getRecurrenceFromDatabaseInt(this.expense.recurrence!!),
+        recurrence = getRecurrenceFromDatabaseInt(this.expense.recurrence!!) ?: Recurrence.Monthly,
         tags = this.tags.toTags().sortedBy { it.title },
         firstPayment = this.expense.firstPayment?.let { Instant.fromEpochMilliseconds(it) },
         notifyForExpense = this.expense.notifyForExpense,
@@ -32,12 +32,13 @@ internal fun RecurringExpenseWithTagsEntry.toRecurringExpenseData(
     )
 }
 
-private fun getRecurrenceFromDatabaseInt(recurrenceInt: Int): Recurrence {
+/** @return null for unknown values */
+internal fun getRecurrenceFromDatabaseInt(recurrenceInt: Int): Recurrence? {
     return when (recurrenceInt) {
         RecurrenceDatabase.Daily.value -> Recurrence.Daily
         RecurrenceDatabase.Weekly.value -> Recurrence.Weekly
         RecurrenceDatabase.Monthly.value -> Recurrence.Monthly
         RecurrenceDatabase.Yearly.value -> Recurrence.Yearly
-        else -> Recurrence.Monthly
+        else -> null
     }
 }

@@ -45,7 +45,6 @@
     <string name="edit_expense_recurrence_year_short">J</string>
     <string name="edit_expense_first_payment">Erste Zahlung (optional)</string>
     <string name="edit_expense_first_payment_placeholder">Datum auswählen</string>
-    <string name="edit_expense_tags">Tags hinzufügen</string>
     <string name="edit_expense_notification_get_notified">Lass dich über bevorstehende Zahlungen benachrichtigen. Gehe dazu zu den Einstellungen und aktiviere die Benachrichtigungen.</string>
     <string name="edit_expense_notification_add_reminder">Hinzufügen</string>
     <string name="edit_expense_notification_add_reminder_content_desc">Erinnerung hinzufügen</string>
@@ -54,7 +53,6 @@
     <string name="edit_expense_delete_dialog_text">Möchtest du diese Ausgabe wirklich löschen?</string>
     <string name="edit_expense_unsaved_changes_dialog_title">Ungespeicherte Änderungen</string>
     <string name="edit_expense_unsaved_changes_dialog_text">Du hast ungespeicherte Änderungen. Möchtest du sie verwerfen?</string>
-    <string name="edit_expense_require_manual_confirmation">Manuelle Zahlungsbestätigung</string>
     <string name="edit_expense_require_manual_confirmation_description">Wenn aktiviert, bleibt diese Ausgabe als überfällig sichtbar, bis du sie manuell als bezahlt markierst.</string>
 
     <string name="tags_screen_title">Tags</string>
@@ -194,7 +192,6 @@
     <string name="archive">Archivieren</string>
     <string name="unarchive">Wiederherstellen</string>
     <string name="edit_expense_end_date">Enddatum (optional)</string>
-    <string name="edit_expense_end_date_placeholder">Datum wählen</string>
     <string name="web_already_open_title">Bereits in einem anderen Tab geöffnet</string>
     <string name="web_already_open_message">Die App ist bereits in einem anderen Browser-Tab geöffnet. Schließe den anderen Tab und lade diese Seite neu.</string>
     <string name="sync_header">Synchronisierung</string>
@@ -305,4 +302,10 @@
     <string name="edit_expense_earlier_payments_title">Frühere Zahlungen</string>
     <string name="edit_expense_earlier_payments_text">Hast du die Zahlungen vor heute bereits bezahlt? Zahlungen ohne Bestätigung: %1$d</string>
     <string name="edit_expense_earlier_payments_leave_open">Offen lassen</string>
+    <string name="edit_expense_recurrence_quarterly">Vierteljährlich</string>
+    <string name="edit_expense_recurrence_custom">Individuell</string>
+    <string name="edit_expense_recurrence_every">Alle</string>
+    <string name="edit_expense_clear_date">Datum entfernen</string>
+    <string name="edit_expense_reminder_days">Tage vor der Zahlung</string>
+    <string name="edit_expense_reminder_duplicate">Diese Erinnerung gibt es bereits</string>
 </resources>
