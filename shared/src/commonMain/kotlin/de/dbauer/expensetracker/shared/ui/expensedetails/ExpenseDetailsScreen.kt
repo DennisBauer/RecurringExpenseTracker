@@ -3,7 +3,6 @@ package de.dbauer.expensetracker.shared.ui.expensedetails
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,12 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,7 +54,9 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
+import de.dbauer.expensetracker.shared.ui.elements.CountdownRing
 import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
+import de.dbauer.expensetracker.shared.ui.elements.ShrinkingText
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.home.AssignedTag
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -98,9 +93,6 @@ private const val COLLAPSED_PAYMENT_COUNT = 5
 
 /** After the header, next payment, open payments, paid tiles, cost, price history and settings. */
 private const val PAYMENTS_INDEX_WITH_OPEN_PAYMENTS = 7
-private const val MAX_OPEN_SWEEP_ANGLE = 346f
-private val ringSize = 232.dp
-private val ringWidth = 14.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -457,48 +449,6 @@ private fun HeaderPrice(
         }
         Text(text = intervalString(details.expense), style = MaterialTheme.typography.titleMedium)
     }
-}
-
-/** Fills up until the next payment. The content says the same as text. */
-@Composable
-private fun CountdownRing(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val progressColor = MaterialTheme.colorScheme.primary
-    // Grows with the font size, so that the text still fits.
-    val size = ringSize * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier =
-            modifier
-                .size(size)
-                .drawBehind {
-                    val stroke = Stroke(width = ringWidth.toPx(), cap = StrokeCap.Round)
-                    drawCircle(
-                        color = trackColor,
-                        radius = (this.size.minDimension - stroke.width) / 2,
-                        style = stroke,
-                    )
-                    if (progress > 0) {
-                        // The round ends would close the ring too early, so a gap is kept until the due day.
-                        val sweepAngle = if (progress < 1) minOf(360 * progress, MAX_OPEN_SWEEP_ANGLE) else 360f
-                        drawArc(
-                            color = progressColor,
-                            startAngle = -90f,
-                            sweepAngle = sweepAngle,
-                            useCenter = false,
-                            topLeft = Offset(stroke.width / 2, stroke.width / 2),
-                            size = Size(this.size.width - stroke.width, this.size.height - stroke.width),
-                            style = stroke,
-                        )
-                    }
-                }.padding(ringWidth + 14.dp),
-        content = content,
-    )
 }
 
 @Composable
