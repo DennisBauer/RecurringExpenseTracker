@@ -189,10 +189,10 @@
     <!-- WhatsNew -->
     <string name="whats_new_title">Whats new?</string>
     <string name="whats_new_continue">Continue</string>
-    <string name="whats_new_1_title" translatable="false">Sync Between Devices!</string>
-    <string name="whats_new_1_description" translatable="false">• Keep your expenses the same on several devices.\n• Uses one file in your own cloud or sync app, like Google Drive, Nextcloud or Syncthing.\n• Protect the file with a password if you like.</string>
-    <string name="whats_new_2_title" translatable="false">Better Backups!</string>
-    <string name="whats_new_2_description" translatable="false">• Backups now include your settings.\n• Set a password to encrypt a backup, or leave it empty.\n• Your old backups can still be restored.</string>
+    <string name="whats_new_1_title" translatable="false">Expense Details!</string>
+    <string name="whats_new_1_description" translatable="false">• Tap an expense to see its next payment, what you paid so far and what it costs per week, month and year.\n• All payments are listed in one place.\n• Long press an expense to duplicate, archive or delete it.</string>
+    <string name="whats_new_2_title" translatable="false">Price Changes!</string>
+    <string name="whats_new_2_description" translatable="false">• Let a new price apply from a date on, in the past or in the future.\n• Earlier payments keep the price they had.\n• See the price history in the details of an expense.</string>
 
     <!-- Archive -->
     <string name="archive">Archive</string>
