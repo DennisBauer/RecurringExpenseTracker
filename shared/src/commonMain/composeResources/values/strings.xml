@@ -26,6 +26,15 @@
     <string name="home_search_content_desc">Search</string>
     <string name="home_search_clear_content_desc">Clear search</string>
     <string name="home_search_close_content_desc">Close search</string>
+    <string name="home_tag_other">Other</string>
+    <string name="home_tag_none">No tag</string>
+    <string name="home_counts_as">Counts as %1$s</string>
+    <string name="home_ring_share">%1$s: %2$d percent</string>
+    <string name="home_ring_selected_share">%1$s: %2$d percent of the monthly expenses</string>
+    <string name="home_empty_title">No expenses yet</string>
+    <string name="home_empty_description">Add your first expense to see your monthly costs and next payments here.</string>
+    <string name="home_empty_search">No matching expenses</string>
+    <string name="home_empty_archive">No archived expenses</string>
 
     <!-- Edit expense -->
     <string name="edit_expense_title">Edit Expense</string>

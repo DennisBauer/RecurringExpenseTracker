@@ -1,27 +1,31 @@
 package de.dbauer.expensetracker.shared.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -30,38 +34,50 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
-import de.dbauer.expensetracker.shared.data.Recurrence
-import de.dbauer.expensetracker.shared.data.RecurringExpenseData
-import de.dbauer.expensetracker.shared.toCurrencyString
-import de.dbauer.expensetracker.shared.ui.elements.ExpenseCard
-import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagColorsList
-import de.dbauer.expensetracker.shared.ui.home.HorizontalAssignedTagList
+import de.dbauer.expensetracker.shared.model.TagRingEntry
+import de.dbauer.expensetracker.shared.ui.home.EmptyRing
+import de.dbauer.expensetracker.shared.ui.home.EmptyText
+import de.dbauer.expensetracker.shared.ui.home.HomeExpenseCard
+import de.dbauer.expensetracker.shared.ui.home.HomeExpenseGridCard
+import de.dbauer.expensetracker.shared.ui.home.MissingRateText
+import de.dbauer.expensetracker.shared.ui.home.OtherTagsSheet
+import de.dbauer.expensetracker.shared.ui.home.TagRingHeader
+import de.dbauer.expensetracker.shared.ui.home.TotalTiles
+import de.dbauer.expensetracker.shared.ui.home.TotalsCard
+import de.dbauer.expensetracker.shared.ui.home.getTitle
+import de.dbauer.expensetracker.shared.ui.home.getTotals
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.home_summary_monthly
-import recurringexpensetracker.shared.generated.resources.home_summary_weekly
-import recurringexpensetracker.shared.generated.resources.home_summary_yearly
-import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
+import recurringexpensetracker.shared.generated.resources.home_empty_archive
+import recurringexpensetracker.shared.generated.resources.home_empty_description
+import recurringexpensetracker.shared.generated.resources.home_empty_search
+import recurringexpensetracker.shared.generated.resources.home_empty_title
 
 @Composable
 fun RecurringExpenseOverview(
     isGridMode: Boolean,
+    isSearchActive: Boolean,
+    showArchived: Boolean,
     navController: NavController,
     onExpenseLongClick: (expenseId: Int) -> Unit,
     modifier: Modifier = Modifier,
+    state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomSafeArea: Dp = 0.dp,
     recurringExpenseViewModel: RecurringExpenseViewModel = koinViewModel<RecurringExpenseViewModel>(),
 ) {
-    val listState = rememberLazyStaggeredGridState()
-    val gridState = rememberLazyStaggeredGridState()
+    if (recurringExpenseViewModel.isLoading) return
 
-    val weeklyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredWeeklyExpense)
-    val monthlyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredMonthlyExpense)
-    val yearlyExpense = recurringExpenseViewModel.formatTotal(recurringExpenseViewModel.filteredYearlyExpense)
+    val totals = recurringExpenseViewModel.getTotals()
+    val ringEntries = recurringExpenseViewModel.ringEntries
+    val selectedEntry = recurringExpenseViewModel.selectedEntry
+    val hasUnconvertedExpenses = recurringExpenseViewModel.hasUnconvertedExpenses
+    val isEmpty = !recurringExpenseViewModel.hasExpenses && !isSearchActive
+    val hasRing = ringEntries.isNotEmpty() && !isSearchActive
+    var isOtherOpen by rememberSaveable { mutableStateOf(false) }
 
     LazyVerticalStaggeredGrid(
         columns =
@@ -70,7 +86,7 @@ fun RecurringExpenseOverview(
             } else {
                 StaggeredGridCells.Fixed(1)
             },
-        state = if (isGridMode) gridState else listState,
+        state = state,
         verticalItemSpacing = 8.dp,
         horizontalArrangement =
             Arrangement.spacedBy(8.dp),
@@ -79,32 +95,85 @@ fun RecurringExpenseOverview(
             modifier
                 .fillMaxWidth(),
     ) {
-        item(span = StaggeredGridItemSpan.FullLine) {
-            RecurringExpenseSummary(
-                weeklyExpense = weeklyExpense,
-                monthlyExpense = monthlyExpense,
-                yearlyExpense = yearlyExpense,
-                hasUnconvertedExpenses = recurringExpenseViewModel.hasUnconvertedExpenses,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+        if (isSearchActive && selectedEntry != null) {
+            item(span = StaggeredGridItemSpan.FullLine) {
+                // Without the ring nothing else says that only this tag is searched.
+                FilterChip(
+                    selected = true,
+                    onClick = recurringExpenseViewModel::clearTagSelection,
+                    label = { Text(text = selectedEntry.getTitle()) },
+                    trailingIcon = { Icon(imageVector = Icons.Default.Close, contentDescription = null) },
+                    modifier = Modifier.wrapContentWidth(Alignment.Start),
+                )
+            }
         }
 
-        items(items = recurringExpenseViewModel.filteredRecurringExpenseData) { recurringExpenseData ->
+        // The first item that says the total. The top bar shows it as soon as this one is scrolled away.
+        item(span = StaggeredGridItemSpan.FullLine) {
+            when {
+                isEmpty && showArchived -> {
+                    EmptyRing(total = totals.monthly, title = stringResource(Res.string.home_empty_archive))
+                }
+
+                isEmpty -> {
+                    EmptyRing(
+                        total = totals.monthly,
+                        title = stringResource(Res.string.home_empty_title),
+                        description = stringResource(Res.string.home_empty_description),
+                    )
+                }
+
+                hasRing -> {
+                    TagRingHeader(
+                        entries = ringEntries,
+                        selectedEntry = selectedEntry,
+                        monthlyTotal = totals.monthly,
+                        onEntryClick = { entry ->
+                            when (entry) {
+                                is TagRingEntry.Single -> recurringExpenseViewModel.onTagClick(entry.tag)
+                                is TagRingEntry.Other -> isOtherOpen = true
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+
+                else -> {
+                    TotalsCard(totals = totals, hasUnconvertedExpenses = hasUnconvertedExpenses)
+                }
+            }
+        }
+
+        if (hasRing) {
+            if (hasUnconvertedExpenses) {
+                item(span = StaggeredGridItemSpan.FullLine) { MissingRateText() }
+            }
+            item(span = StaggeredGridItemSpan.FullLine) { TotalTiles(totals = totals) }
+        }
+
+        items(items = recurringExpenseViewModel.filteredExpenses) { homeExpense ->
+            val expenseId = homeExpense.expense.id
+            val openExpense = { navController.navigate(ExpenseDetailsPane(expenseId)) }
             if (isGridMode) {
-                GridRecurringExpense(
-                    recurringExpenseData = recurringExpenseData,
-                    onClick = {
-                        navController.navigate(ExpenseDetailsPane(recurringExpenseData.id))
-                    },
-                    onLongClick = { onExpenseLongClick(recurringExpenseData.id) },
+                HomeExpenseGridCard(
+                    homeExpense = homeExpense,
+                    onClick = openExpense,
+                    onLongClick = { onExpenseLongClick(expenseId) },
                 )
             } else {
-                RecurringExpense(
-                    recurringExpenseData = recurringExpenseData,
-                    onClick = {
-                        navController.navigate(ExpenseDetailsPane(recurringExpenseData.id))
-                    },
-                    onLongClick = { onExpenseLongClick(recurringExpenseData.id) },
+                HomeExpenseCard(
+                    homeExpense = homeExpense,
+                    onClick = openExpense,
+                    onLongClick = { onExpenseLongClick(expenseId) },
+                )
+            }
+        }
+
+        if (isSearchActive && recurringExpenseViewModel.filteredExpenses.isEmpty()) {
+            item(span = StaggeredGridItemSpan.FullLine) {
+                EmptyText(
+                    title = stringResource(Res.string.home_empty_search),
+                    modifier = Modifier.padding(top = 32.dp).wrapContentWidth(),
                 )
             }
         }
@@ -118,216 +187,14 @@ fun RecurringExpenseOverview(
             )
         }
     }
-}
 
-private fun RecurringExpenseViewModel.formatTotal(total: Float): String {
-    if (!isTotalAvailable) return Constants.UNAVAILABLE_SUM
-    return currencyPrefix + total.toCurrencyString(totalCurrencyCode)
-}
-
-@Composable
-private fun RecurringExpenseSummary(
-    weeklyExpense: String,
-    monthlyExpense: String,
-    yearlyExpense: String,
-    hasUnconvertedExpenses: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-    ) {
-        Text(
-            text = stringResource(Res.string.home_summary_monthly),
-            style = MaterialTheme.typography.titleLarge,
+    val otherEntry = ringEntries.lastOrNull() as? TagRingEntry.Other
+    if (isOtherOpen && otherEntry != null) {
+        OtherTagsSheet(
+            entries = otherEntry.entries,
+            onTagClick = recurringExpenseViewModel::onTagClick,
+            onDismiss = { isOtherOpen = false },
         )
-        Text(
-            text = monthlyExpense,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(modifier = Modifier.size(8.dp))
-        Row {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = stringResource(Res.string.home_summary_weekly),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = weeklyExpense,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = stringResource(Res.string.home_summary_yearly),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = yearlyExpense,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        if (hasUnconvertedExpenses) {
-            Text(
-                text = stringResource(Res.string.summary_missing_exchange_rate),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
-private fun GridRecurringExpense(
-    recurringExpenseData: RecurringExpenseData,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ExpenseCard(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .padding(8.dp)
-                    .fillMaxWidth()
-                    .align(Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = recurringExpenseData.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (recurringExpenseData.description.isNotBlank()) {
-                Text(
-                    text = recurringExpenseData.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(end = 4.dp),
-                ) {
-                    if (recurringExpenseData.recurrence != Recurrence.Monthly ||
-                        recurringExpenseData.everyXRecurrence != 1
-                    ) {
-                        Text(
-                            text =
-                                "${recurringExpenseData.price.toCurrencyString()} / " +
-                                    "${recurringExpenseData.everyXRecurrence} " +
-                                    stringResource(recurringExpenseData.recurrence.shortStringRes),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                    }
-                    HorizontalAssignedTagColorsList(
-                        tags = recurringExpenseData.tags,
-                    )
-                }
-                Text(
-                    text = recurringExpenseData.monthlyPrice.toCurrencyString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecurringExpense(
-    recurringExpenseData: RecurringExpenseData,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ExpenseCard(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    // The conditional padding needed to work around the inner padding of the FilterChip of the tag
-                    .padding(top = 16.dp, bottom = if (recurringExpenseData.tags.isEmpty()) 16.dp else 8.dp),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .padding(end = 16.dp)
-                        .weight(1f),
-            ) {
-                Text(
-                    text = recurringExpenseData.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (recurringExpenseData.description.isNotBlank()) {
-                    Text(
-                        text = recurringExpenseData.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                HorizontalAssignedTagList(
-                    tags = recurringExpenseData.tags,
-                    onTagClick = { onClick() },
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                modifier =
-                    Modifier
-                        // The conditional padding needed to work around the inner padding of the FilterChip of the tag
-                        .padding(bottom = if (recurringExpenseData.tags.isEmpty()) 0.dp else 8.dp),
-            ) {
-                Text(
-                    text = recurringExpenseData.monthlyPrice.toCurrencyString(),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                if (recurringExpenseData.recurrence != Recurrence.Monthly ||
-                    recurringExpenseData.everyXRecurrence != 1
-                ) {
-                    Text(
-                        text =
-                            "${recurringExpenseData.price.toCurrencyString()} / " +
-                                "${recurringExpenseData.everyXRecurrence} " +
-                                stringResource(recurringExpenseData.recurrence.shortStringRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.End,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -344,6 +211,8 @@ private fun RecurringExpenseOverviewPreview(
         Surface(modifier = Modifier.fillMaxWidth()) {
             RecurringExpenseOverview(
                 isGridMode = isGridMode,
+                isSearchActive = false,
+                showArchived = false,
                 navController = rememberNavController(),
                 onExpenseLongClick = {},
             )

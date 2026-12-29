@@ -34,7 +34,7 @@ data class PaymentsTotal(
  * [nextPayment] is over, from 0 to 1
  * @property paid what was paid so far
  * @property openCount payments that wait for the manual confirmation, without [nextPayment]
- * @property remaining what is left until the end date, or null without an end date
+ * @property remaining what is left until the end date, or null without an end date or if it was not requested
  */
 data class ExpensePayments(
     val firstPayment: LocalDate,
@@ -51,6 +51,8 @@ object ExpensePaymentCalculator {
      * Without manual confirmation a payment counts as paid from the day it is due.
      *
      * @param paidDates the paid marks of the expense, only used if it requires manual confirmation
+     * @param includeRemaining false skips [ExpensePayments.remaining], which goes through every payment until the
+     * end date
      * @return null if the expense has no first payment date
      */
     fun calculate(
@@ -58,6 +60,7 @@ object ExpensePaymentCalculator {
         paidDates: Set<Long>,
         today: LocalDate,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        includeRemaining: Boolean = true,
     ): ExpensePayments? {
         val firstPayment = expense.firstPayment?.toUtcDate() ?: return null
         val isManual = expense.requireManualConfirmation
@@ -108,7 +111,7 @@ object ExpensePaymentCalculator {
             paid = expense.totalOf(payments.filter { it.isPaid }.map { it.date }),
             openCount = payments.count { !it.isPaid },
             remaining =
-                expense.endDate?.toUtcDate()?.takeIf { archiveDay == null }?.let { endDay ->
+                expense.endDate?.toUtcDate()?.takeIf { includeRemaining && archiveDay == null }?.let { endDay ->
                     expense.totalOf(
                         if (nextPayment == null) {
                             emptyList()

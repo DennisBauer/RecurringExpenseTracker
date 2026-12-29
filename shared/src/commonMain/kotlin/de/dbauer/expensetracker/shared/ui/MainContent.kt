@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,9 +42,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -91,6 +96,8 @@ import de.dbauer.expensetracker.shared.model.sync.ISyncService
 import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.ui.editexpense.EditRecurringExpenseScreen
 import de.dbauer.expensetracker.shared.ui.expensedetails.ExpenseDetailsScreen
+import de.dbauer.expensetracker.shared.ui.home.getTitle
+import de.dbauer.expensetracker.shared.ui.home.getTotals
 import de.dbauer.expensetracker.shared.ui.settings.SettingsScreen
 import de.dbauer.expensetracker.shared.ui.settings.SyncBanner
 import de.dbauer.expensetracker.shared.ui.settings.isTemporaryProblem
@@ -114,6 +121,7 @@ import recurringexpensetracker.shared.generated.resources.home_search_clear_cont
 import recurringexpensetracker.shared.generated.resources.home_search_close_content_desc
 import recurringexpensetracker.shared.generated.resources.home_search_content_desc
 import recurringexpensetracker.shared.generated.resources.home_search_placeholder
+import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_title
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_archived
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_unarchived
@@ -332,14 +340,25 @@ fun MainContent(
                         rememberNavigationEventState(
                             currentInfo = NavigationEventInfo.None,
                         )
+                    val selectedEntry = recurringExpenseViewModel.selectedEntry
                     NavigationBackHandler(
-                        isBackEnabled = isSearchActive,
+                        isBackEnabled = isSearchActive || selectedEntry != null,
                         state = backState,
                         onBackCompleted = {
-                            recurringExpenseViewModel.onSearchQueryChanged("")
-                            isSearchActive = false
+                            if (isSearchActive) {
+                                recurringExpenseViewModel.onSearchQueryChanged("")
+                                isSearchActive = false
+                            } else {
+                                recurringExpenseViewModel.clearTagSelection()
+                            }
                         },
                     )
+                    val listState = rememberLazyStaggeredGridState()
+                    val gridState = rememberLazyStaggeredGridState()
+                    val scrollState = if (isGridMode) gridState else listState
+                    val isTotalScrolledAway by remember(scrollState) {
+                        derivedStateOf { scrollState.firstVisibleItemIndex > 0 }
+                    }
                     val focusRequester = remember { FocusRequester() }
 
                     if (isSearchActive) {
@@ -405,10 +424,27 @@ fun MainContent(
                         mainNavigationViewModel.topAppBar = {
                             TopAppBar(
                                 title = {
-                                    Text(
-                                        text = stringResource(Res.string.home_title),
-                                    )
+                                    if (isTotalScrolledAway) {
+                                        TotalTitle(
+                                            total = recurringExpenseViewModel.getTotals().monthly,
+                                            label =
+                                                selectedEntry?.getTitle()
+                                                    ?: stringResource(Res.string.home_summary_monthly),
+                                        )
+                                    } else {
+                                        Text(
+                                            text = stringResource(Res.string.home_title),
+                                        )
+                                    }
                                 },
+                                colors =
+                                    if (isTotalScrolledAway) {
+                                        TopAppBarDefaults.topAppBarColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        )
+                                    } else {
+                                        TopAppBarDefaults.topAppBarColors()
+                                    },
                                 actions = {
                                     IconButton(
                                         onClick = { isSearchActive = true },
@@ -478,8 +514,11 @@ fun MainContent(
                         }
                         RecurringExpenseOverview(
                             isGridMode = isGridMode,
+                            isSearchActive = isSearchActive,
+                            showArchived = showArchived,
                             navController = navController,
                             onExpenseLongClick = openOptions,
+                            state = scrollState,
                             recurringExpenseViewModel = recurringExpenseViewModel,
                             contentPadding =
                                 PaddingValues(
@@ -660,6 +699,26 @@ fun MainContent(
             }
         },
     )
+}
+
+/** Replaces the title when the ring with the total is scrolled away. */
+@Composable
+private fun TotalTitle(
+    total: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
+        Text(text = total, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
 }
 
 @Preview

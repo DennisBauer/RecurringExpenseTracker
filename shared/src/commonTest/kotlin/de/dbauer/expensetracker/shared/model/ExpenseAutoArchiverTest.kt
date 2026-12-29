@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.model
 
+import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
@@ -11,6 +12,7 @@ import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,14 +66,19 @@ class ExpenseAutoArchiverTest {
             repository.insert(expense(2, "Rent", 100f, endDate = null))
             val userPreferences = FakeUserPreferencesRepository().apply { defaultCurrency.save("USD") }
             val viewModel = RecurringExpenseViewModel(repository, FakeExchangeRateProvider(), userPreferences)
-            runCurrent()
-            assertEquals(177f, viewModel.filteredMonthlyExpense)
+            try {
+                runCurrent()
+                assertEquals(177f, viewModel.filteredMonthlyExpense)
 
-            startArchiver()
-            assertEquals(listOf("Rent"), viewModel.filteredRecurringExpenseData.map { it.name })
-            assertEquals(100f, viewModel.filteredMonthlyExpense)
-            assertEquals(listOf(1), repository.allArchivedRecurringExpenses.first().map { it.id })
-            assertEquals(listOf(listOf<String?>("Subscription")), reported)
+                startArchiver()
+                assertEquals(listOf("Rent"), viewModel.filteredExpenses.map { it.expense.name })
+                assertEquals(100f, viewModel.filteredMonthlyExpense)
+                assertEquals(listOf(1), repository.allArchivedRecurringExpenses.first().map { it.id })
+                assertEquals(listOf(listOf<String?>("Subscription")), reported)
+            } finally {
+                // Otherwise the test waits for its endless check for a new day.
+                viewModel.viewModelScope.cancel()
+            }
         }
 
     @Test

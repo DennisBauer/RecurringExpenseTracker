@@ -74,6 +74,23 @@ class ExpensePaymentCalculatorTest {
     }
 
     @Test
+    fun `without the payments left everything else stays the same`() {
+        val expense = expense(LocalDate(2025, 1, 15)).copy(endDate = LocalDate(2025, 6, 15).utc())
+        val payments = assertNotNull(calculate(expense))
+
+        assertEquals(
+            payments.copy(remaining = null),
+            ExpensePaymentCalculator.calculate(
+                expense = expense,
+                paidDates = emptySet(),
+                today = today,
+                timeZone = TimeZone.UTC,
+                includeRemaining = false,
+            ),
+        )
+    }
+
+    @Test
     fun `nothing is left after the last payment`() {
         val payments =
             assertNotNull(calculate(expense(LocalDate(2025, 1, 15)).copy(endDate = LocalDate(2025, 5, 1).utc())))

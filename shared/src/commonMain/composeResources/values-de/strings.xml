@@ -24,6 +24,15 @@
     <string name="home_search_content_desc">Suchen</string>
     <string name="home_search_clear_content_desc">Suche löschen</string>
     <string name="home_search_close_content_desc">Suche schließen</string>
+    <string name="home_tag_other">Sonstige</string>
+    <string name="home_tag_none">Ohne Tag</string>
+    <string name="home_counts_as">Zählt mit %1$s</string>
+    <string name="home_ring_share">%1$s: %2$d Prozent</string>
+    <string name="home_ring_selected_share">%1$s: %2$d Prozent der monatlichen Ausgaben</string>
+    <string name="home_empty_title">Noch keine Ausgaben</string>
+    <string name="home_empty_description">Füge deine erste Ausgabe hinzu, um hier deine monatlichen Kosten und nächsten Zahlungen zu sehen.</string>
+    <string name="home_empty_search">Keine passenden Ausgaben</string>
+    <string name="home_empty_archive">Keine archivierten Ausgaben</string>
 
     <!-- Edit expense -->
     <string name="edit_expense_title">Ausgabe Bearbeiten</string>
