@@ -1,0 +1,8 @@
+Changelog 0.23.0:
+* Feat: New details screen for expenses with costs and all payments
+* Feat: Change prices from a date on, with a price history
+* Feat: Redesigned screen for adding and editing expenses
+* Feat: Duplicate expenses
+* (Turkish) translation updated
+
+Full Changelog: https://github.com/DennisBauer/RecurringExpenseTracker/releases/tag/v0.23.0
