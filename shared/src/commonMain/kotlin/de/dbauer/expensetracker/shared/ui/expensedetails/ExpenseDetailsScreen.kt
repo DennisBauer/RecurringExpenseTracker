@@ -336,6 +336,8 @@ private fun PriceSheetFor(
 ) {
     val history = details.expense.priceHistory
     val currencyCode = details.expense.price.currencyCode
+    // Not remembered, because a sync can add a price while the sheet is open.
+    val startDates = history.changes.map { it.startDate }.toSet()
     when (sheet) {
         PriceSheet.Add -> {
             PriceChangeSheet(
@@ -346,6 +348,7 @@ private fun PriceSheetFor(
                 onSave = { price, startDate -> onSavePrice(price, startDate, null) },
                 onDelete = null,
                 onDismiss = onDismiss,
+                takenDates = startDates,
             )
         }
 
@@ -364,8 +367,6 @@ private fun PriceSheetFor(
         PriceSheet.EditChange -> {
             // Remembered, because the change is gone from the details while the sheet still closes.
             val change = remember { editedChange }
-            // Not remembered, because a sync can add a price while the sheet is open.
-            val takenDates = history.changes.map { it.startDate }.toSet() - setOfNotNull(change?.startDate)
             if (change == null) {
                 // A sync removed it.
                 val currentOnDismiss by rememberUpdatedState(onDismiss)
@@ -379,7 +380,7 @@ private fun PriceSheetFor(
                     onSave = { price, startDate -> onSavePrice(price, startDate, change.startDate) },
                     onDelete = { onDeletePriceChange(change) },
                     onDismiss = onDismiss,
-                    takenDates = takenDates,
+                    takenDates = startDates - change.startDate,
                 )
             }
         }
