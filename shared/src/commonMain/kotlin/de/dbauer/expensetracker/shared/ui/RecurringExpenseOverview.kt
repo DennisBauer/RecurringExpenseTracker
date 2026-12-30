@@ -35,11 +35,11 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.model.TagRingEntry
+import de.dbauer.expensetracker.shared.ui.elements.EmptyText
+import de.dbauer.expensetracker.shared.ui.elements.MissingRateText
 import de.dbauer.expensetracker.shared.ui.home.EmptyRing
-import de.dbauer.expensetracker.shared.ui.home.EmptyText
 import de.dbauer.expensetracker.shared.ui.home.HomeExpenseCard
 import de.dbauer.expensetracker.shared.ui.home.HomeExpenseGridCard
-import de.dbauer.expensetracker.shared.ui.home.MissingRateText
 import de.dbauer.expensetracker.shared.ui.home.OtherTagsSheet
 import de.dbauer.expensetracker.shared.ui.home.TagRingHeader
 import de.dbauer.expensetracker.shared.ui.home.TotalTiles

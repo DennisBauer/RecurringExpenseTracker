@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -29,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,7 +41,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.animatePlacement
 import de.dbauer.expensetracker.shared.ui.elements.tagChipColorDefaults
 import de.dbauer.expensetracker.shared.ui.tags.AddTagDialog
@@ -54,14 +56,17 @@ import recurringexpensetracker.shared.generated.resources.tags_add_new
 import recurringexpensetracker.shared.generated.resources.tags_edit
 import recurringexpensetracker.shared.generated.resources.tags_screen_title
 import recurringexpensetracker.shared.generated.resources.tags_show_more
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
+import recurringexpensetracker.shared.generated.resources.tags_split_hint
+import recurringexpensetracker.shared.generated.resources.tags_split_hint_amount
 
+/** @param monthlyPricePerTag is part of the hint, unless it is null */
 @Composable
 fun TagsOption(
     tags: List<Pair<Tag, Boolean>>,
     onTagClick: (Tag) -> Unit,
     onEditTagsClick: () -> Unit,
+    showSplitHint: Boolean,
+    monthlyPricePerTag: CurrencyValue?,
     modifier: Modifier = Modifier,
     viewModel: TagsScreenViewModel = koinViewModel<TagsScreenViewModel>(),
 ) {
@@ -94,6 +99,7 @@ fun TagsOption(
             tags = tags,
             onTagClick = onTagClick,
         )
+        if (showSplitHint) SplitHint(monthlyPricePerTag = monthlyPricePerTag)
     }
     if (viewModel.showAddOrEditTagDialog) {
         AddTagDialog(
@@ -106,6 +112,33 @@ fun TagsOption(
             onTagColorChange = viewModel::onTagColorChange,
             onConfirmAddNewTag = viewModel::onConfirmAddNewTag,
             onDismissAddNewTagDialog = viewModel::onDismissAddNewTagDialog,
+        )
+    }
+}
+
+@Composable
+private fun SplitHint(
+    monthlyPricePerTag: CurrencyValue?,
+    modifier: Modifier = Modifier,
+) {
+    val hint = stringResource(Res.string.tags_split_hint)
+    val amount =
+        monthlyPricePerTag?.let {
+            stringResource(Res.string.tags_split_hint_amount, it.toCurrencyString())
+        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = listOfNotNull(hint, amount).joinToString(" "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -203,37 +236,52 @@ private fun TagsList(
     }
 }
 
-@OptIn(ExperimentalUuidApi::class)
 @Preview
 @Composable
 private fun TagsOptionPreview() {
-    ExpenseTrackerThemePreview {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val tags =
-                remember {
-                    mutableStateListOf(
-                        Tag("Tag longer1", 0x80990000, id = Uuid.random().hashCode()) to true,
-                        Tag("Tag 2", 0x80994d00, id = Uuid.random().hashCode()) to true,
-                        Tag("Tag extralong name 3", 0x80999900, id = Uuid.random().hashCode()) to false,
-                        Tag("Tag 4", 0x80009900, id = Uuid.random().hashCode()) to false,
-                        Tag("Tag 5", 0x8000994d, id = Uuid.random().hashCode()) to false,
-                        Tag("Tag 6", 0x80009999, id = Uuid.random().hashCode()) to false,
+    TagsOptionPreviewContent(ThemeMode.Light)
+}
+
+@Preview
+@Composable
+private fun TagsOptionDarkPreview() {
+    TagsOptionPreviewContent(ThemeMode.Dark)
+}
+
+@Preview(locale = "de")
+@Composable
+private fun TagsOptionGermanPreview() {
+    TagsOptionPreviewContent(ThemeMode.Light)
+}
+
+@Preview(fontScale = 2f)
+@Composable
+private fun TagsOptionLargeFontPreview() {
+    TagsOptionPreviewContent(ThemeMode.Light)
+}
+
+@Composable
+private fun TagsOptionPreviewContent(themeMode: ThemeMode) {
+    val tags =
+        listOf(
+            Tag("Streaming", 0xFFF87171, id = 1),
+            Tag("Household", 0xFF4ADE80, id = 2),
+            Tag("Phone", 0xFF22D3EE, id = 3),
+            Tag("Tag with a long name", 0xFFB99470, id = 4),
+        )
+    ExpenseTrackerThemePreview(themeMode = themeMode) {
+        Surface {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 2).forEach { selectedCount ->
+                    TagsOption(
+                        tags = tags.mapIndexed { index, tag -> tag to (index < selectedCount) },
+                        onTagClick = {},
+                        onEditTagsClick = {},
+                        showSplitHint = selectedCount > 1,
+                        monthlyPricePerTag = CurrencyValue(9f, "USD"),
                     )
                 }
-
-            TagsOption(
-                tags = tags,
-                onTagClick = { tag ->
-                    val oldTag = tags.first { it.first == tag }
-                    tags.remove(oldTag)
-                    tags.add(tag to !oldTag.second)
-                    tags.sortBy { !it.second }
-                },
-                onEditTagsClick = {},
-            )
+            }
         }
     }
 }

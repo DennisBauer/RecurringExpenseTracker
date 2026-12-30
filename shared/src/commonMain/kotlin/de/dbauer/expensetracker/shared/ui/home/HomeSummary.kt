@@ -32,6 +32,8 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.TagRingEntry
 import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.ui.ThemeMode
+import de.dbauer.expensetracker.shared.ui.elements.EmptyText
+import de.dbauer.expensetracker.shared.ui.elements.MissingRateText
 import de.dbauer.expensetracker.shared.ui.elements.RingSegment
 import de.dbauer.expensetracker.shared.ui.elements.SecondaryText
 import de.dbauer.expensetracker.shared.ui.elements.SegmentRing
@@ -46,7 +48,6 @@ import recurringexpensetracker.shared.generated.resources.home_ring_share
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
-import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 
 private val ringSize = 176.dp
 private val headerSpacing = 12.dp
@@ -208,29 +209,6 @@ internal fun EmptyRing(
 }
 
 @Composable
-internal fun EmptyText(
-    title: String,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.widthIn(max = 280.dp),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        if (description != null) {
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
 internal fun TotalTiles(
     totals: HomeTotals,
     modifier: Modifier = Modifier,
@@ -311,17 +289,6 @@ private fun RowScope.CardTotal(
         ShrinkingText(text = total, style = style)
         SecondaryText(text = label)
     }
-}
-
-@Composable
-internal fun MissingRateText(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(Res.string.summary_missing_exchange_rate),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 @Preview

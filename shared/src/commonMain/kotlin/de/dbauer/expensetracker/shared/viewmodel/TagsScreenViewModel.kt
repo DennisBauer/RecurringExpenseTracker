@@ -2,31 +2,87 @@ package de.dbauer.expensetracker.shared.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ioDispatcher
+import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.TagShareCalculator
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
+import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
+import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * A tag and what its active expenses cost per month. An expense with several tags is split evenly between them.
+ *
+ * @property monthlyCost in the default currency, or null if no expense has an exchange rate
+ * @property isIncomplete true if an expense is missing in [monthlyCost], because it has no exchange rate
+ */
+data class TagWithUsage(
+    val tag: Tag,
+    val expenseCount: Int,
+    val monthlyCost: CurrencyTotal?,
+    val isIncomplete: Boolean,
+)
+
+/** @param deletionScope outlives the screen, so that closing it doesn't cancel a deletion */
 class TagsScreenViewModel(
     private val expenseRepository: IExpenseRepository,
+    private val exchangeRateProvider: IExchangeRateProvider,
+    userPreferencesRepository: IUserPreferencesRepository,
+    private val deletionScope: CoroutineScope = CoroutineScope(ioDispatcher),
 ) : ViewModel() {
-    private var _tags = mutableStateListOf<Tag>()
-    val tags: List<Tag>
-        get() = _tags.sortedBy { it.title }
+    /** The deleted tags that can still be restored. */
+    private val pendingDeletions = mutableSetOf<Tag>()
+
+    /** Also has the tags that are already deleted, because the database takes a moment to remove them. */
+    private val hiddenTagIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    /** Sorted by title. Null until they are loaded. */
+    val tags: StateFlow<List<TagWithUsage>?> =
+        combine(
+            expenseRepository.allTags,
+            expenseRepository.allRecurringExpenses,
+            userPreferencesRepository.defaultCurrency.get(),
+            hiddenTagIds,
+        ) { tags, expenses, currency, hiddenIds ->
+            val currencyCode = currency.ifBlank { getSystemCurrencyCode() }
+            val usages = TagShareCalculator.calculate(expenses, currencyCode, exchangeRateProvider).usages
+            tags
+                .filter { it.id !in hiddenIds }
+                .sortedBy { it.title }
+                .map { tag ->
+                    val usage = usages.firstOrNull { it.tag?.id == tag.id }
+                    TagWithUsage(
+                        tag = tag,
+                        expenseCount = usage?.expenseCount ?: 0,
+                        monthlyCost =
+                            if (usage == null) {
+                                CurrencyTotal(0.0, currencyCode)
+                            } else {
+                                usage.monthlyCost.takeIf { usage.isCostAvailable }
+                            },
+                        isIncomplete = usage?.isIncomplete == true,
+                    )
+                }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     var showAddOrEditTagDialog by mutableStateOf(false)
         private set
     private var tagToEdit by mutableStateOf<Tag?>(null)
     val isNewTag: Boolean
         get() = tagToEdit == null
-    private var pendingTagDeletion: Pair<Tag, Job>? = null
 
     var tagTitle by mutableStateOf("")
         private set
@@ -36,15 +92,6 @@ class TagsScreenViewModel(
         private set
     var tagColorError by mutableStateOf(false)
         private set
-
-    init {
-        viewModelScope.launch {
-            expenseRepository.allTags.collect {
-                _tags.clear()
-                _tags.addAll(it.filter { tag -> tag.id != pendingTagDeletion?.first?.id })
-            }
-        }
-    }
 
     fun onAddNewTag() {
         showAddOrEditTagDialog = true
@@ -94,37 +141,23 @@ class TagsScreenViewModel(
         showAddOrEditTagDialog = true
     }
 
+    /** Hides the tag until either [onUndoDeleteTag] or [onConfirmDeleteTag] is called. */
     fun onDeleteTag(tag: Tag) {
-        finalizePendingDeletion()
-        _tags.remove(tag)
-        val job =
-            viewModelScope.launch {
-                delay(8000)
-                expenseRepository.delete(tag)
-            }
-        pendingTagDeletion = tag to job
+        pendingDeletions += tag
+        hiddenTagIds.update { it + tag.id }
     }
 
     fun onUndoDeleteTag(tag: Tag) {
-        pendingTagDeletion?.let { (_, job) ->
-            job.cancel()
-            pendingTagDeletion = null
-        }
-        _tags.add(tag)
+        if (pendingDeletions.remove(tag)) hiddenTagIds.update { it - tag.id }
+    }
+
+    /** Deletes the tag, unless that was undone. */
+    fun onConfirmDeleteTag(tag: Tag) {
+        if (pendingDeletions.remove(tag)) deletionScope.launch { expenseRepository.delete(tag) }
     }
 
     override fun onCleared() {
         super.onCleared()
-        finalizePendingDeletion()
-    }
-
-    private fun finalizePendingDeletion() {
-        pendingTagDeletion?.let { (tag, job) ->
-            job.cancel()
-            CoroutineScope(ioDispatcher).launch {
-                expenseRepository.delete(tag)
-            }
-            pendingTagDeletion = null
-        }
+        pendingDeletions.toList().forEach(::onConfirmDeleteTag)
     }
 }
