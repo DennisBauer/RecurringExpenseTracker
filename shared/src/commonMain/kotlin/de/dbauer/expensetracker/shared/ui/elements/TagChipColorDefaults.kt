@@ -82,7 +82,7 @@ private fun bestThemedOnColor(
  * If not, it computes a contrast-aware on-color from the theme.
  */
 @Composable
-private fun contentColorForCustomBackground(
+internal fun contentColorForCustomBackground(
     background: Color,
     baseSurface: Color = MaterialTheme.colorScheme.background,
     minContrast: Double = 4.5,
