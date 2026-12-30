@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
 data class BottomNavigation(
-    val route: Any,
+    val route: MainNavRoute,
     val name: StringResource,
     val icon: ImageVector,
 )

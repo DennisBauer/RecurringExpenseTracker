@@ -352,4 +352,5 @@
     <string name="edit_expense_price_all_payments">All payments</string>
     <string name="edit_expense_price_since">Since %1$s</string>
     <string name="edit_expense_price_until">Until %1$s</string>
+    <string name="edit">Edit</string>
 </resources>

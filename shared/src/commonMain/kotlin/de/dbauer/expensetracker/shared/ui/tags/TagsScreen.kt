@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ui.ThemeMode
+import de.dbauer.expensetracker.shared.ui.elements.CenteredContent
 import de.dbauer.expensetracker.shared.ui.elements.EmptyText
 import de.dbauer.expensetracker.shared.ui.elements.MissingRateText
 import de.dbauer.expensetracker.shared.ui.elements.SecondaryText
@@ -212,17 +213,22 @@ private fun TagList(
     onDeleteTag: (Tag) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), modifier = modifier) {
-        itemsIndexed(tags, key = { _, item -> item.tag.id }) { index, item ->
-            SwipeableTagRow(
-                item = item,
-                onClick = { onEditTag(item.tag) },
-                onDelete = { onDeleteTag(item.tag) },
-                modifier = Modifier.clip(getRowShape(isFirst = index == 0, isLast = index == tags.lastIndex)),
-            )
-        }
-        if (tags.any { it.isIncomplete }) {
-            item { MissingRateText(modifier = Modifier.padding(top = 16.dp)) }
+    CenteredContent(modifier = modifier) { sideSpace ->
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 16.dp + sideSpace, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(tags, key = { _, item -> item.tag.id }) { index, item ->
+                SwipeableTagRow(
+                    item = item,
+                    onClick = { onEditTag(item.tag) },
+                    onDelete = { onDeleteTag(item.tag) },
+                    modifier = Modifier.clip(getRowShape(isFirst = index == 0, isLast = index == tags.lastIndex)),
+                )
+            }
+            if (tags.any { it.isIncomplete }) {
+                item { MissingRateText(modifier = Modifier.padding(top = 16.dp)) }
+            }
         }
     }
 }

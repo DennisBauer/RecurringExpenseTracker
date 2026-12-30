@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.getAppVersion
 import de.dbauer.expensetracker.shared.ui.ThemeMode
+import de.dbauer.expensetracker.shared.ui.elements.centeredContent
 import de.dbauer.expensetracker.shared.ui.settings.SettingsGroup
 import de.dbauer.expensetracker.shared.ui.settings.SettingsRow
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -52,8 +53,9 @@ fun AboutScreen(
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .centeredContent()
                 .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

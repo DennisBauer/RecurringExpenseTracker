@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.ui.about
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -11,6 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
+import de.dbauer.expensetracker.shared.ui.elements.CenteredContent
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import recurringexpensetracker.shared.generated.resources.Res
 
@@ -22,12 +24,13 @@ fun AboutLibrariesScreen(modifier: Modifier = Modifier) {
     }
     val hasLibraries = libraries?.libraries?.isNotEmpty() == true
     if (hasLibraries) {
-        LibrariesContainer(
-            libraries,
-            modifier =
-                modifier
-                    .fillMaxSize(),
-        )
+        CenteredContent(modifier = modifier) { sideSpace ->
+            LibrariesContainer(
+                libraries,
+                contentPadding = PaddingValues(horizontal = sideSpace),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     } else {
         Text(
             text = "Used libraries are only shown in release builds.",

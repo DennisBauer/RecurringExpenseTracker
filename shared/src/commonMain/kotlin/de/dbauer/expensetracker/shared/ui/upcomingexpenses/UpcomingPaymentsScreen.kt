@@ -56,9 +56,12 @@ import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.ui.ThemeMode
+import de.dbauer.expensetracker.shared.ui.currentWindowWidth
+import de.dbauer.expensetracker.shared.ui.elements.CenteredContent
 import de.dbauer.expensetracker.shared.ui.elements.OpenPaymentsCard
 import de.dbauer.expensetracker.shared.ui.elements.SecondaryText
 import de.dbauer.expensetracker.shared.ui.elements.SegmentRing
+import de.dbauer.expensetracker.shared.ui.elements.centeredContent
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.PaymentsSum
 import de.dbauer.expensetracker.shared.viewmodel.UpcomingMonth
@@ -124,8 +127,9 @@ private enum class TimelineSlot { FullMeasure, SlimMeasure, Content }
 /** Windows with less space than this for the rows only get the slim summary. */
 private val minRowsHeight = 240.dp
 
-/** Keeps the last row reachable below the add button. */
-private val minBottomSpace = 88.dp
+/** Keeps the last row reachable below the add button, which is on the rail in wide windows. */
+private val minBottomSpace
+    @Composable get() = if (currentWindowWidth().hasRail) 16.dp else 88.dp
 
 @Composable
 private fun UpcomingTimeline(
@@ -141,14 +145,14 @@ private fun UpcomingTimeline(
         val summaryConstraints = Constraints(maxWidth = constraints.maxWidth)
         val slimHeight =
             subcompose(TimelineSlot.SlimMeasure) {
-                SlimLayout(month = startMonth)
+                SlimLayout(month = startMonth, modifier = Modifier.centeredContent())
             }.maxOf { it.measure(summaryConstraints).height }
         val fullHeight =
             subcompose(TimelineSlot.FullMeasure) {
                 UpcomingSummary(
                     month = startMonth,
                     expansion = { 1f },
-                    modifier = Modifier.clearAndSetSemantics {},
+                    modifier = Modifier.centeredContent().clearAndSetSemantics {},
                 )
             }.maxOf { it.measure(summaryConstraints).height }
         val hasSpace = constraints.maxHeight - fullHeight >= minRowsHeight.roundToPx()
@@ -226,7 +230,11 @@ private fun CollapsingSummary(
                 // Otherwise the list could not be scrolled from here, and taps would reach the rows behind.
                 .scrollable(state.lazyListState, Orientation.Vertical, reverseDirection = true),
     ) {
-        UpcomingSummary(month = shownMonth, expansion = { expansion }, modifier = Modifier.unboundedHeight())
+        UpcomingSummary(
+            month = shownMonth,
+            expansion = { expansion },
+            modifier = Modifier.unboundedHeight().centeredContent(),
+        )
     }
 }
 
@@ -256,52 +264,59 @@ private fun TimelineRows(
         snapshotFlow { state.getMissingHeight(fillerIndex = state.items.size) }
             .collect { if (it != null) missingHeight = it }
     }
-    LazyColumn(
-        state = state.lazyListState,
-        contentPadding = PaddingValues(top = with(density) { state.fullHeight.toDp() }),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        items(items = items, key = { it.key }, contentType = { it::class }) { item ->
-            when (item) {
-                is UpcomingListItem.EarlierOverdue -> {
-                    OpenPaymentsCard(
-                        openCount = item.count,
-                        onClick = { scope.launch { state.scrollToOldestOverdue() } },
-                        pointsUp = true,
-                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
-                    )
-                }
+    CenteredContent(modifier = modifier) { sideSpace ->
+        LazyColumn(
+            state = state.lazyListState,
+            contentPadding =
+                PaddingValues(
+                    start = sideSpace,
+                    end = sideSpace,
+                    top = with(density) { state.fullHeight.toDp() },
+                ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(items = items, key = { it.key }, contentType = { it::class }) { item ->
+                when (item) {
+                    is UpcomingListItem.EarlierOverdue -> {
+                        OpenPaymentsCard(
+                            openCount = item.count,
+                            onClick = { scope.launch { state.scrollToOldestOverdue() } },
+                            pointsUp = true,
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
+                        )
+                    }
 
-                is UpcomingListItem.Header -> {
-                    MonthHeader(month = item.month)
-                }
+                    is UpcomingListItem.Header -> {
+                        MonthHeader(month = item.month)
+                    }
 
-                is UpcomingListItem.EmptyMonth -> {
-                    Text(
-                        text = stringResource(Res.string.upcoming_empty_month),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    )
-                }
+                    is UpcomingListItem.EmptyMonth -> {
+                        Text(
+                            text = stringResource(Res.string.upcoming_empty_month),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
 
-                is UpcomingListItem.Payment -> {
-                    UpcomingPaymentRow(
-                        payment = item.payment,
-                        isFirst = item.isFirst,
-                        isLast = item.isLast,
-                        onClick = { onClickItem(item.payment.id) },
-                        onLongClick = { onLongClickItem(item.payment.id) },
-                        onPaidChange = { onPaidChange(item.payment, it) },
-                    )
+                    is UpcomingListItem.Payment -> {
+                        UpcomingPaymentRow(
+                            payment = item.payment,
+                            isFirst = item.isFirst,
+                            isLast = item.isLast,
+                            onClick = { onClickItem(item.payment.id) },
+                            onLongClick = { onLongClickItem(item.payment.id) },
+                            onPaidChange = { onPaidChange(item.payment, it) },
+                        )
+                    }
                 }
             }
-        }
-        item(key = "filler") {
-            val fillerModifier =
-                missingHeight?.let { Modifier.height(maxOf(with(density) { it.toDp() }, minBottomSpace)) }
-                    ?: Modifier.fillParentMaxHeight()
-            Spacer(modifier = fillerModifier)
+            item(key = "filler") {
+                val fillerModifier =
+                    missingHeight?.let { Modifier.height(maxOf(with(density) { it.toDp() }, minBottomSpace)) }
+                        ?: Modifier.fillParentMaxHeight()
+                Spacer(modifier = fillerModifier)
+            }
         }
     }
 }

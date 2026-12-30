@@ -67,6 +67,7 @@ fun RecurringExpenseOverview(
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomSafeArea: Dp = 0.dp,
+    areTilesBesideRing: Boolean = false,
     recurringExpenseViewModel: RecurringExpenseViewModel = koinViewModel<RecurringExpenseViewModel>(),
 ) {
     if (recurringExpenseViewModel.isLoading) return
@@ -134,6 +135,7 @@ fun RecurringExpenseOverview(
                                 is TagRingEntry.Other -> isOtherOpen = true
                             }
                         },
+                        tiles = totals.takeIf { areTilesBesideRing },
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
@@ -148,7 +150,9 @@ fun RecurringExpenseOverview(
             if (hasUnconvertedExpenses) {
                 item(span = StaggeredGridItemSpan.FullLine) { MissingRateText() }
             }
-            item(span = StaggeredGridItemSpan.FullLine) { TotalTiles(totals = totals) }
+            if (!areTilesBesideRing) {
+                item(span = StaggeredGridItemSpan.FullLine) { TotalTiles(totals = totals) }
+            }
         }
 
         items(items = recurringExpenseViewModel.filteredExpenses) { homeExpense ->

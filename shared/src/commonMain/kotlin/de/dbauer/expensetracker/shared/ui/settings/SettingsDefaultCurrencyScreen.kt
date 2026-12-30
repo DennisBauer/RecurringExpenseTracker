@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.model.Currency
+import de.dbauer.expensetracker.shared.ui.elements.CenteredContent
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -39,54 +40,56 @@ fun SettingsDefaultCurrencyScreen(
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
     val currencies = viewModel.filteredCurrencies
-    LazyColumn(
-        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-        modifier = modifier,
-    ) {
-        item {
-            SettingsInfoCard {
-                Text(
-                    text = stringResource(Res.string.settings_currency_exchange_info),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            Res.string.settings_currency_exchange_last_update,
-                            viewModel.exchangeRateLastUpdate,
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    CenteredContent(modifier = modifier) { sideSpace ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = sideSpace, end = sideSpace, top = 8.dp, bottom = 16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item {
+                SettingsInfoCard {
+                    Text(
+                        text = stringResource(Res.string.settings_currency_exchange_info),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                Res.string.settings_currency_exchange_last_update,
+                                viewModel.exchangeRateLastUpdate,
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                SettingsHeaderElement(
+                    header = Res.string.settings_choose_currency,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            SettingsHeaderElement(
-                header = Res.string.settings_choose_currency,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        item {
-            CurrencyItem(
-                currency = null,
-                selected = viewModel.selectedCurrencyCode.isBlank(),
-                onSelectCurrency = {
-                    viewModel.onCurrencySelected(null)
-                    onNavigateBack()
-                },
-                isFirst = true,
-                isLast = currencies.isEmpty(),
-            )
-        }
-        itemsIndexed(currencies) { index, currency ->
-            CurrencyItem(
-                currency = currency,
-                selected = viewModel.selectedCurrencyCode == currency.code,
-                onSelectCurrency = {
-                    viewModel.onCurrencySelected(currency)
-                    onNavigateBack()
-                },
-                isFirst = false,
-                isLast = index == currencies.lastIndex,
-            )
+            item {
+                CurrencyItem(
+                    currency = null,
+                    selected = viewModel.selectedCurrencyCode.isBlank(),
+                    onSelectCurrency = {
+                        viewModel.onCurrencySelected(null)
+                        onNavigateBack()
+                    },
+                    isFirst = true,
+                    isLast = currencies.isEmpty(),
+                )
+            }
+            itemsIndexed(currencies) { index, currency ->
+                CurrencyItem(
+                    currency = currency,
+                    selected = viewModel.selectedCurrencyCode == currency.code,
+                    onSelectCurrency = {
+                        viewModel.onCurrencySelected(currency)
+                        onNavigateBack()
+                    },
+                    isFirst = false,
+                    isLast = index == currencies.lastIndex,
+                )
+            }
         }
     }
 }

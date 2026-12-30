@@ -37,6 +37,7 @@ import de.dbauer.expensetracker.shared.model.database.SafetyCopyReason
 import de.dbauer.expensetracker.shared.model.sync.SafetyCopyInfo
 import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.model.sync.rememberSyncFilePicker
+import de.dbauer.expensetracker.shared.ui.elements.centeredContent
 import de.dbauer.expensetracker.shared.viewmodel.SyncDialog
 import de.dbauer.expensetracker.shared.viewmodel.SyncEvent
 import de.dbauer.expensetracker.shared.viewmodel.SyncViewModel
@@ -128,6 +129,7 @@ fun SyncScreen(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .centeredContent()
                 .padding(top = 8.dp, bottom = 16.dp),
     ) {
         if (state == SyncState.Off) {
