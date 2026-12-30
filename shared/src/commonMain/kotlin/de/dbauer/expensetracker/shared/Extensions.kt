@@ -37,6 +37,9 @@ expect fun Instant.toLocaleString(): String
 
 expect fun LocalDate.toMonthYearStringUTC(): String
 
+/** Short and without the year, for example "Dec 10". */
+expect fun LocalDate.toDayMonthString(): String
+
 suspend fun StringResource.asString(): String {
     return getString(this)
 }

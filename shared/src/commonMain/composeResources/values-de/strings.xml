@@ -89,6 +89,13 @@
     <string name="upcoming_time_past_days">vor %1$d Tagen</string>
     <string name="upcoming_mark_as_paid">Als bezahlt markieren</string>
     <string name="upcoming_mark_as_unpaid">Als unbezahlt markieren</string>
+    <string name="upcoming_to_pay">zu zahlen</string>
+    <string name="upcoming_overdue">Überfällig</string>
+    <string name="upcoming_go_to_today">Heute</string>
+    <string name="upcoming_paid_sum">%1$s bezahlt</string>
+    <string name="upcoming_empty_title">Keine bevorstehenden Zahlungen</string>
+    <string name="upcoming_empty_month">Keine Zahlungen in diesem Monat</string>
+    <string name="upcoming_ring_description">%1$s: %2$s bezahlt, %3$s überfällig, %4$s bevorstehend</string>
 
     <!-- Settings Tab -->
     <string name="settings_title">Einstellungen</string>

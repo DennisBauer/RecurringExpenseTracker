@@ -22,6 +22,13 @@ internal actual fun formatEpochMillisAsUtcDate(epochMillis: Double): String {
     ) as String
 }
 
+internal actual fun formatEpochMillisAsUtcDayMonth(epochMillis: Double): String {
+    return js(
+        "(new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }))" +
+            ".format(new Date(epochMillis))",
+    ) as String
+}
+
 internal actual fun formatAsMonthYearUtc(
     year: Int,
     month: Int,

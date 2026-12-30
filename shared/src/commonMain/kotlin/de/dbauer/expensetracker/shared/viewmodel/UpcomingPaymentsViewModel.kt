@@ -1,10 +1,6 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
 import Constants
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.data.CurrencyValue
@@ -13,11 +9,15 @@ import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.ioDispatcher
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.UpcomingPaymentsExpander
+import de.dbauer.expensetracker.shared.model.currentDateFlow
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
 import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.toMonthYearStringUTC
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -25,76 +25,82 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
-import kotlinx.datetime.monthsUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Instant
 
-sealed class UpcomingPayment {
-    abstract val month: String
-    abstract val paymentsSum: String
+/**
+ * A sum in the default currency.
+ *
+ * @property value the part of the sum that could be converted
+ * @property isIncomplete true if payments are missing because they have no exchange rate
+ */
+data class PaymentsSum(
+    val value: Double,
+    val text: String,
+    val isIncomplete: Boolean,
+)
 
-    /** True if [paymentsSum] misses payments because they have no exchange rate. */
-    abstract val isSumIncomplete: Boolean
+/**
+ * @property isPast true for the months before the current one
+ * @property openPayments the overdue and upcoming ones, sorted by date
+ * @property paidPayments sorted by date. Months that are only shown because of their overdue payments leave them out,
+ * but [paid] still includes them.
+ * @property toPay [overdue] and [upcoming] together
+ */
+data class UpcomingMonth(
+    val firstDay: LocalDate,
+    val title: String,
+    val isPast: Boolean,
+    val openPayments: List<UpcomingPaymentData>,
+    val paidPayments: List<UpcomingPaymentData>,
+    val paid: PaymentsSum,
+    val overdue: PaymentsSum,
+    val upcoming: PaymentsSum,
+    val toPay: PaymentsSum,
+)
 
-    data class MonthHeader(
-        override val month: String,
-        override val paymentsSum: String,
-        val isPastSection: Boolean = false,
-        override val isSumIncomplete: Boolean = false,
-    ) : UpcomingPayment()
-
-    data class PaymentItem(
-        override val month: String,
-        override val paymentsSum: String,
-        val payment: UpcomingPaymentData,
-        override val isSumIncomplete: Boolean = false,
-    ) : UpcomingPayment()
-
-    data class PaidDivider(
-        override val month: String,
-        override val paymentsSum: String,
-        val isPastSection: Boolean = false,
-        override val isSumIncomplete: Boolean = false,
-    ) : UpcomingPayment()
-
-    data class UpcomingDivider(
-        override val month: String,
-        override val paymentsSum: String,
-        override val isSumIncomplete: Boolean = false,
-    ) : UpcomingPayment()
+/** @property months from old to new, each month once. Contains the current month unless it is empty. */
+data class UpcomingPayments(val months: List<UpcomingMonth>) {
+    /** The overdue payments of the months before the current one, from old to new. */
+    val earlierOverduePayments: List<UpcomingPaymentData> =
+        months.filter { it.isPast }.flatMap { month -> month.openPayments.filter { it.isOverdue } }
 }
 
 class UpcomingPaymentsViewModel(
     private val expenseRepository: IExpenseRepository,
     private val exchangeRateProvider: IExchangeRateProvider,
     userPreferencesRepository: IUserPreferencesRepository,
+    now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
-    private val _upcomingPaymentsData = mutableStateListOf<UpcomingPayment>()
-    val upcomingPaymentsData: List<UpcomingPayment>
-        get() = _upcomingPaymentsData
+    private val _upcomingPayments = MutableStateFlow<UpcomingPayments?>(null)
 
-    var upcomingStartIndex: Int = 0
-        private set
-
-    /** True until the list was built for the first time. */
-    var isLoading by mutableStateOf(true)
-        private set
+    /** Null until the payments were loaded for the first time. */
+    val upcomingPayments: StateFlow<UpcomingPayments?> = _upcomingPayments.asStateFlow()
 
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
-    private val horizonMonthsFlow = userPreferencesRepository.upcomingPaymentHorizonMonths.get()
 
     init {
         viewModelScope.launch {
             combine(
                 expenseRepository.allRecurringExpensesByPrice,
-                horizonMonthsFlow,
+                userPreferencesRepository.upcomingPaymentHorizonMonths.get(),
+                currentDateFlow(now),
                 expenseRepository.paymentRecords,
-            ) { expenses, horizonMonths, _ -> expenses to horizonMonths }
-                .collect { (recurringExpenses, horizonMonths) ->
-                    onDatabaseUpdated(recurringExpenses, horizonMonths)
-                }
+                defaultCurrency,
+            ) { expenses, horizonMonths, today, _, _ ->
+                UpcomingPayments(
+                    createUpcomingPaymentData(
+                        recurringExpenses = expenses,
+                        from = today,
+                        until = today.plus(DatePeriod(months = horizonMonths)),
+                        pastMonths = PAST_MONTHS_COUNT,
+                    ),
+                )
+            }.collect { _upcomingPayments.value = it }
         }
     }
 
@@ -131,256 +137,100 @@ class UpcomingPaymentsViewModel(
         }
     }
 
-    private suspend fun onDatabaseUpdated(
-        recurringExpenses: List<RecurringExpenseData>,
-        horizonMonths: Int,
-    ) {
-        val from =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-        val newData =
-            createUpcomingPaymentData(
-                recurringExpenses = recurringExpenses,
-                from = from,
-                until = from.plus(DatePeriod(months = horizonMonths)),
-                pastMonths = PAST_MONTHS_COUNT,
-            )
-        upcomingStartIndex =
-            newData
-                .indexOfFirst { it is UpcomingPayment.UpcomingDivider }
-                .let { if (it == -1) 0 else it }
-        applyListUpdate(newData)
-        isLoading = false
-    }
-
-    private fun applyListUpdate(newData: List<UpcomingPayment>) {
-        val commonSize = minOf(_upcomingPaymentsData.size, newData.size)
-        for (i in 0 until commonSize) {
-            if (_upcomingPaymentsData[i] != newData[i]) {
-                _upcomingPaymentsData[i] = newData[i]
-            }
-        }
-        if (newData.size > commonSize) {
-            _upcomingPaymentsData.addAll(newData.subList(commonSize, newData.size))
-        } else if (_upcomingPaymentsData.size > commonSize) {
-            _upcomingPaymentsData.removeRange(commonSize, _upcomingPaymentsData.size)
-        }
-    }
-
+    /**
+     * Lists the payments from [pastMonths] before the month of [from] until the month before [until]. Even older months
+     * are only included if they have overdue payments, and only with those.
+     *
+     * @return empty if there are no payments at all
+     */
     suspend fun createUpcomingPaymentData(
         recurringExpenses: List<RecurringExpenseData>,
         from: LocalDate,
         until: LocalDate,
         pastMonths: Int = 0,
-    ): List<UpcomingPayment> =
+    ): List<UpcomingMonth> =
         withContext(ioDispatcher) {
-            val currentMonthStart = LocalDate(from.year, from.month, 1)
-            val pastFrom =
-                if (pastMonths > 0) {
-                    currentMonthStart.minus(DatePeriod(months = pastMonths))
-                } else {
-                    currentMonthStart
-                }
+            val currentMonth = from.firstDayOfMonth()
+            val pastStart = currentMonth.minus(DatePeriod(months = pastMonths))
+            val end = until.firstDayOfMonth()
+            if (currentMonth >= end) return@withContext emptyList()
 
-            var yearMonthIterator = LocalDate(pastFrom.year, pastFrom.month, 1)
-            val yearMonthUntil = LocalDate(until.year, until.month, 1)
-            if (yearMonthIterator >= yearMonthUntil) return@withContext emptyList()
-
-            // Pre-fetch payment records for manual-confirmation expenses
-            val paymentRecordsByExpenseId = mutableMapOf<Int, Set<Long>>()
-            recurringExpenses.filter { it.requireManualConfirmation }.forEach { expense ->
-                val records = expenseRepository.getPaymentRecordsForExpense(expense.id)
-                paymentRecordsByExpenseId[expense.id] = records.toSet()
-            }
-
-            // Phase 1: Collect all items per month, classified as above/below the divider
-            data class MonthGroup(
-                val monthStr: String,
-                val aboveUnpaid: MutableList<UpcomingPaymentData> = mutableListOf(),
-                val abovePaid: MutableList<UpcomingPaymentData> = mutableListOf(),
-                val belowUnpaid: MutableList<UpcomingPaymentData> = mutableListOf(),
-                val belowPaid: MutableList<UpcomingPaymentData> = mutableListOf(),
-            )
-
-            val monthGroups = mutableListOf<MonthGroup>()
+            val paidDatesByExpenseId =
+                recurringExpenses
+                    .filter { it.requireManualConfirmation }
+                    .associate { it.id to expenseRepository.getPaymentRecordsForExpense(it.id).toSet() }
+            val oldestOpenDay =
+                recurringExpenses
+                    .filter { it.requireManualConfirmation }
+                    .mapNotNull { it.getFirstOpenDayBefore(pastStart, paidDatesByExpenseId[it.id].orEmpty()) }
+                    .minOrNull()
+            val start = oldestOpenDay?.firstDayOfMonth() ?: pastStart
             val schedule =
                 UpcomingPaymentsExpander.computePaymentSchedule(
                     recurringExpenses = recurringExpenses,
-                    rangeStart = yearMonthIterator,
-                    rangeEndExclusive = yearMonthUntil,
+                    rangeStart = start,
+                    rangeEndExclusive = end,
                 )
+            val sumCalculator = MonthSumCalculator(defaultCurrencyCode = getDefaultCurrencyCode())
 
-            do {
-                val isPastMonth = yearMonthIterator < from
-                val unpaidPaymentsThisMonth = mutableListOf<UpcomingPaymentData>()
-                val paidPaymentsThisMonth = mutableListOf<UpcomingPaymentData>()
-                recurringExpenses.forEach { expense ->
-                    val paidDates = paymentRecordsByExpenseId[expense.id] ?: emptySet()
+            val months =
+                generateSequence(start) { it.plus(DatePeriod(months = 1)) }
+                    .takeWhile { it < end }
+                    .toList()
+                    .mapNotNull { month ->
+                        val payments = mutableListOf<UpcomingPaymentData>()
+                        recurringExpenses.forEach { expense ->
+                            UpcomingPaymentsExpander.expandPastMonth(
+                                expense = expense,
+                                schedule = schedule,
+                                yearMonthIterator = month,
+                                from = from,
+                                paidDates = paidDatesByExpenseId[expense.id].orEmpty(),
+                                unpaidPayments = payments,
+                                paidPayments = payments,
+                            )
+                        }
+                        payments.sortBy { it.nextPaymentRemainingDays }
+                        val (paidPayments, openPayments) = payments.partition { it.countsAsPaid }
+                        val isOnlyForOverdue = month < pastStart
+                        when {
+                            isOnlyForOverdue && openPayments.isEmpty() -> {
+                                null
+                            }
 
-                    if (isPastMonth) {
-                        UpcomingPaymentsExpander.expandPastMonth(
-                            expense = expense,
-                            schedule = schedule,
-                            yearMonthIterator = yearMonthIterator,
-                            from = from,
-                            paidDates = paidDates,
-                            unpaidPayments = unpaidPaymentsThisMonth,
-                            paidPayments = paidPaymentsThisMonth,
-                        )
-                    } else if (expense.requireManualConfirmation) {
-                        UpcomingPaymentsExpander.expandManualConfirmation(
-                            expense = expense,
-                            schedule = schedule,
-                            yearMonthIterator = yearMonthIterator,
-                            from = from,
-                            paidDates = paidDates,
-                            unpaidPayments = unpaidPaymentsThisMonth,
-                            paidPayments = paidPaymentsThisMonth,
-                        )
-                    } else {
-                        UpcomingPaymentsExpander.expandAutoAdvance(
-                            expense = expense,
-                            schedule = schedule,
-                            yearMonthIterator = yearMonthIterator,
-                            from = from,
-                            payments = unpaidPaymentsThisMonth,
-                        )
-                    }
-                }
+                            payments.isEmpty() && month != currentMonth -> {
+                                null
+                            }
 
-                if (unpaidPaymentsThisMonth.isNotEmpty() || paidPaymentsThisMonth.isNotEmpty()) {
-                    unpaidPaymentsThisMonth.sortBy { it.nextPaymentRemainingDays }
-                    paidPaymentsThisMonth.sortBy { it.nextPaymentRemainingDays }
-
-                    val monthStr = yearMonthIterator.toMonthYearStringUTC()
-                    val group = MonthGroup(monthStr)
-
-                    // Classify each item as above or below the UpcomingDivider.
-                    // Above: past date AND (auto-advance OR manually paid)
-                    // Below: everything else (unpaid items, future items, paid future items)
-                    fun isAboveDivider(item: UpcomingPaymentData): Boolean {
-                        if (pastMonths <= 0) return false
-                        if (item.nextPaymentRemainingDays >= 0) return false
-                        return !item.requiresConfirmation || item.isPaid
-                    }
-
-                    unpaidPaymentsThisMonth.forEach { item ->
-                        if (isAboveDivider(item)) {
-                            group.aboveUnpaid.add(item)
-                        } else {
-                            group.belowUnpaid.add(item)
+                            else -> {
+                                UpcomingMonth(
+                                    firstDay = month,
+                                    title = month.toMonthYearStringUTC(),
+                                    isPast = month < currentMonth,
+                                    openPayments = openPayments,
+                                    paidPayments = if (isOnlyForOverdue) emptyList() else paidPayments,
+                                    paid = sumCalculator.computeSum(paidPayments),
+                                    overdue = sumCalculator.computeSum(openPayments.filter { it.isOverdue }),
+                                    upcoming = sumCalculator.computeSum(openPayments.filter { !it.isOverdue }),
+                                    toPay = sumCalculator.computeSum(openPayments),
+                                )
+                            }
                         }
                     }
-                    paidPaymentsThisMonth.forEach { item ->
-                        if (isAboveDivider(item)) {
-                            group.abovePaid.add(item)
-                        } else {
-                            group.belowPaid.add(item)
-                        }
-                    }
-
-                    monthGroups.add(group)
-                }
-
-                yearMonthIterator = yearMonthIterator.plus(DatePeriod(months = 1))
-            } while (yearMonthIterator.monthsUntil(yearMonthUntil) > 0)
-
-            // Phase 2: Assemble the final list
-            val sumCalculator =
-                MonthSumCalculator(defaultCurrencyCode = getDefaultCurrencyCode())
-            val localUpcomingPaymentsData = mutableListOf<UpcomingPayment>()
-
-            // Above section (past/done items)
-            for (group in monthGroups) {
-                if (group.aboveUnpaid.isEmpty() && group.abovePaid.isEmpty()) continue
-                val paymentsSum =
-                    sumCalculator.computeSum(group.aboveUnpaid)
-                addMonthSection(
-                    result = localUpcomingPaymentsData,
-                    monthStr = group.monthStr,
-                    paymentsSum = paymentsSum,
-                    unpaidItems = group.aboveUnpaid,
-                    paidItems = group.abovePaid,
-                    isPastSection = true,
-                )
-            }
-
-            // Single UpcomingDivider (present when pastMonths > 0 and above section has items)
-            if (pastMonths > 0 && localUpcomingPaymentsData.isNotEmpty()) {
-                val firstBelowGroup =
-                    monthGroups.firstOrNull {
-                        it.belowUnpaid.isNotEmpty() || it.belowPaid.isNotEmpty()
-                    }
-                val dividerMonth = firstBelowGroup?.monthStr ?: ""
-                val dividerSum =
-                    if (firstBelowGroup != null) {
-                        sumCalculator.computeSum(firstBelowGroup.belowUnpaid)
-                    } else {
-                        PaymentsSum(text = "", isIncomplete = false)
-                    }
-                localUpcomingPaymentsData.add(
-                    UpcomingPayment.UpcomingDivider(dividerMonth, dividerSum.text, dividerSum.isIncomplete),
-                )
-            }
-
-            // Below section (upcoming/actionable items)
-            for (group in monthGroups) {
-                if (group.belowUnpaid.isEmpty() && group.belowPaid.isEmpty()) continue
-                val paymentsSum =
-                    sumCalculator.computeSum(group.belowUnpaid)
-                addMonthSection(
-                    result = localUpcomingPaymentsData,
-                    monthStr = group.monthStr,
-                    paymentsSum = paymentsSum,
-                    unpaidItems = group.belowUnpaid,
-                    paidItems = group.belowPaid,
-                    isPastSection = false,
-                )
-            }
-
-            return@withContext localUpcomingPaymentsData
+            // The current month is always in the list, but alone and without payments it says nothing.
+            if (months.all { it.openPayments.isEmpty() && it.paidPayments.isEmpty() }) emptyList() else months
         }
 
-    private fun addMonthSection(
-        result: MutableList<UpcomingPayment>,
-        monthStr: String,
-        paymentsSum: PaymentsSum,
-        unpaidItems: List<UpcomingPaymentData>,
-        paidItems: List<UpcomingPaymentData>,
-        isPastSection: Boolean,
-    ) {
-        result.add(
-            UpcomingPayment.MonthHeader(
-                month = monthStr,
-                paymentsSum = paymentsSum.text,
-                isPastSection = isPastSection,
-                isSumIncomplete = paymentsSum.isIncomplete,
-            ),
-        )
-        unpaidItems.forEach {
-            result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum.text, it, paymentsSum.isIncomplete))
-        }
-        if (paidItems.isNotEmpty()) {
-            result.add(
-                UpcomingPayment.PaidDivider(
-                    month = monthStr,
-                    paymentsSum = paymentsSum.text,
-                    isPastSection = isPastSection,
-                    isSumIncomplete = paymentsSum.isIncomplete,
-                ),
-            )
-            paidItems.forEach {
-                result.add(UpcomingPayment.PaymentItem(monthStr, paymentsSum.text, it, paymentsSum.isIncomplete))
-            }
-        }
+    private fun RecurringExpenseData.getFirstOpenDayBefore(
+        end: LocalDate,
+        paidDates: Set<Long>,
+    ): LocalDate? {
+        val firstDay = firstPayment?.toLocalDateTime(TimeZone.UTC)?.date ?: return null
+        return getPaymentDaysBetween(firstDay, end)
+            .firstOrNull { it.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() !in paidDates }
     }
 
-    private data class PaymentsSum(
-        val text: String,
-        val isIncomplete: Boolean,
-    )
+    private fun LocalDate.firstDayOfMonth() = LocalDate(year, month, 1)
 
     /**
      * Computes the month sums of one list build. Reads the currency settings only once and
@@ -394,21 +244,17 @@ class UpcomingPaymentsViewModel(
         /** Holds `null` for prices without an exchange rate. */
         private val exchangedPrices = mutableMapOf<CurrencyValue, Float?>()
 
-        suspend fun computeSum(unpaidItems: List<UpcomingPaymentData>): PaymentsSum {
-            var sum = 0f
+        suspend fun computeSum(payments: List<UpcomingPaymentData>): PaymentsSum {
+            var sum = 0.0
             var convertedCount = 0
-            var unconvertedCount = 0
             var atLeastOneWasExchanged = false
-            unpaidItems.forEach { payment ->
+            payments.forEach { payment ->
                 // Not getOrPut, because it would look up a missing exchange rate again for every payment.
                 if (payment.price !in exchangedPrices) {
                     exchangedPrices[payment.price] =
                         exchangeRateProvider.exchangeCurrencyValue(payment.price, defaultCurrencyCode)?.value
                 }
-                val exchangedPrice = exchangedPrices[payment.price]
-                if (exchangedPrice == null) {
-                    unconvertedCount++
-                } else {
+                exchangedPrices[payment.price]?.let { exchangedPrice ->
                     sum += exchangedPrice
                     convertedCount++
                     if (payment.price.currencyCode != defaultCurrencyCode) {
@@ -416,12 +262,12 @@ class UpcomingPaymentsViewModel(
                     }
                 }
             }
-            val isIncomplete = unconvertedCount > 0
+            val isIncomplete = convertedCount < payments.size
             if (isIncomplete && convertedCount == 0) {
-                return PaymentsSum(Constants.UNAVAILABLE_SUM, isIncomplete = true)
+                return PaymentsSum(0.0, Constants.UNAVAILABLE_SUM, isIncomplete = true)
             }
             val currencyPrefix = if (atLeastOneWasExchanged) "~" else ""
-            return PaymentsSum(currencyPrefix + sum.toCurrencyString(defaultCurrencyCode), isIncomplete)
+            return PaymentsSum(sum, currencyPrefix + sum.toCurrencyString(defaultCurrencyCode), isIncomplete)
         }
     }
 

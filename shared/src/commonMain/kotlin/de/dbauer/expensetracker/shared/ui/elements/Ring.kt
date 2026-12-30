@@ -36,7 +36,6 @@ private const val START_ANGLE = -90f
 private const val MAX_OPEN_SWEEP_ANGLE = 346f
 private val ringWidth = 14.dp
 private val segmentGap = 4.dp
-private val minSegmentLength = 4.dp
 
 /** Fills up until the next payment. The content says the same as text. */
 @Composable
@@ -68,10 +67,17 @@ internal data class RingSegment(
     val color: Color,
 )
 
+/** @property gap between the segments, and also the length of the smallest one */
+internal data class RingStyle(
+    val lineWidth: Dp = ringWidth,
+    val gap: Dp = segmentGap,
+)
+
 /**
  * Shows how a sum is divided. An empty ring is drawn if there is nothing to show.
  *
  * @param contentDescription says what the segments mean, because the colors alone don't
+ * @param style read while drawing, so that it can be animated
  */
 @Composable
 internal fun SegmentRing(
@@ -79,22 +85,24 @@ internal fun SegmentRing(
     contentDescription: String,
     modifier: Modifier = Modifier,
     size: Dp = 176.dp,
+    style: () -> RingStyle = { RingStyle() },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     RingLayout(
         size = size,
         drawRing = {
-            val degreesPerPixel = 360 / (2 * PI.toFloat() * ringRadius)
+            val (lineWidth, gap) = style()
+            val degreesPerPixel = 360 / (2 * PI.toFloat() * ringRadius(lineWidth))
             val arcs =
                 calculateRingArcs(
                     values = segments.map { it.value },
-                    gapAngle = segmentGap.toPx() * degreesPerPixel,
-                    minSweepAngle = minSegmentLength.toPx() * degreesPerPixel,
+                    gapAngle = gap.toPx() * degreesPerPixel,
+                    minSweepAngle = gap.toPx() * degreesPerPixel,
                 )
-            if (arcs.all { it == null }) drawRingCircle(trackColor)
+            if (arcs.all { it == null }) drawRingCircle(trackColor, lineWidth)
             arcs.forEachIndexed { index, arc ->
-                if (arc != null) drawRingArc(segments[index].color, arc, StrokeCap.Butt)
+                if (arc != null) drawRingArc(segments[index].color, arc, StrokeCap.Butt, lineWidth)
             }
         },
         modifier = modifier.semantics { this.contentDescription = contentDescription },
@@ -175,19 +183,22 @@ private fun RingLayout(
 }
 
 /** To the middle of the line. */
-private val DrawScope.ringRadius: Float
-    get() = (size.minDimension - ringWidth.toPx()) / 2
+private fun DrawScope.ringRadius(lineWidth: Dp): Float = (size.minDimension - lineWidth.toPx()) / 2
 
-private fun DrawScope.drawRingCircle(color: Color) {
-    drawCircle(color = color, radius = ringRadius, style = Stroke(width = ringWidth.toPx()))
+private fun DrawScope.drawRingCircle(
+    color: Color,
+    lineWidth: Dp = ringWidth,
+) {
+    drawCircle(color = color, radius = ringRadius(lineWidth), style = Stroke(width = lineWidth.toPx()))
 }
 
 private fun DrawScope.drawRingArc(
     color: Color,
     arc: RingArc,
     cap: StrokeCap,
+    lineWidth: Dp = ringWidth,
 ) {
-    val width = ringWidth.toPx()
+    val width = lineWidth.toPx()
     drawArc(
         color = color,
         startAngle = arc.startAngle,

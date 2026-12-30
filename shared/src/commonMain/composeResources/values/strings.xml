@@ -91,6 +91,13 @@
     <string name="upcoming_time_past_days">%1$d days ago</string>
     <string name="upcoming_mark_as_paid">Mark as paid</string>
     <string name="upcoming_mark_as_unpaid">Mark as unpaid</string>
+    <string name="upcoming_to_pay">to pay</string>
+    <string name="upcoming_overdue">Overdue</string>
+    <string name="upcoming_go_to_today">Today</string>
+    <string name="upcoming_paid_sum">%1$s paid</string>
+    <string name="upcoming_empty_title">No upcoming payments</string>
+    <string name="upcoming_empty_month">No payments this month</string>
+    <string name="upcoming_ring_description">%1$s: %2$s paid, %3$s overdue, %4$s upcoming</string>
 
     <!-- Settings Tab -->
     <string name="settings_title">Settings</string>

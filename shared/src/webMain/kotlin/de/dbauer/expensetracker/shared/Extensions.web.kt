@@ -2,6 +2,8 @@ package de.dbauer.expensetracker.shared
 
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 import kotlin.time.Instant
 
@@ -14,6 +16,8 @@ internal expect fun formatAsCurrency(
 internal expect fun formatAsDecimal(value: Double): String
 
 internal expect fun formatEpochMillisAsUtcDate(epochMillis: Double): String
+
+internal expect fun formatEpochMillisAsUtcDayMonth(epochMillis: Double): String
 
 internal expect fun formatAsMonthYearUtc(
     year: Int,
@@ -50,5 +54,8 @@ actual fun String.toFloatLocaleAware(): Float? {
 }
 
 actual fun Instant.toLocaleString(): String = formatEpochMillisAsUtcDate(toEpochMilliseconds().toDouble())
+
+actual fun LocalDate.toDayMonthString(): String =
+    formatEpochMillisAsUtcDayMonth(atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds().toDouble())
 
 actual fun LocalDate.toMonthYearStringUTC(): String = formatAsMonthYearUtc(year, month.number)
