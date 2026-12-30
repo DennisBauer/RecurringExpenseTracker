@@ -66,32 +66,39 @@ class ExpenseRepository(
     override suspend fun insert(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
-    ) = withContext(ioDispatcher) {
-        recurringExpenseDao.runInTransaction { insertInTransaction(recurringExpense, paidPaymentDates) }
-    }
+    ): Int =
+        withContext(ioDispatcher) {
+            var expenseId = 0
+            recurringExpenseDao.runInTransaction {
+                expenseId = insertInTransaction(recurringExpense, paidPaymentDates)
+            }
+            expenseId
+        }
 
     private suspend fun insertInTransaction(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
-    ) {
+    ): Int {
         val expenseId =
-            recurringExpenseDao.insert(
-                recurringExpense.toEntryRecurringExpense(
-                    defaultCurrencyCode = getDefaultCurrencyCode(),
-                    uuid = newEntryUuid(),
-                    modifiedAt = now(),
-                ),
-            )
+            recurringExpenseDao
+                .insert(
+                    recurringExpense.toEntryRecurringExpense(
+                        defaultCurrencyCode = getDefaultCurrencyCode(),
+                        uuid = newEntryUuid(),
+                        modifiedAt = now(),
+                    ),
+                ).toInt()
         recurringExpense.tags.forEach {
-            recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(expenseId.toInt(), it.id))
+            recurringExpenseDao.upsert(ExpenseTagCrossRefEntry(expenseId, it.id))
         }
         recurringExpense.reminders.forEach { reminder ->
-            recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId.toInt()))
+            recurringExpenseDao.insertReminder(reminder.toReminderEntry(expenseId))
         }
-        recurringExpense.priceHistory.toPriceChangeEntries(expenseId.toInt()).forEach {
+        recurringExpense.priceHistory.toPriceChangeEntries(expenseId).forEach {
             recurringExpenseDao.insertPriceChange(it)
         }
-        markAsPaidInTransaction(expenseId.toInt(), paidPaymentDates)
+        markAsPaidInTransaction(expenseId, paidPaymentDates)
+        return expenseId
     }
 
     override suspend fun update(

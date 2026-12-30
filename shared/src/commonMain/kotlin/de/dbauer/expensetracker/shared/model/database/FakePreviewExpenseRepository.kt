@@ -51,7 +51,7 @@ class FakePreviewExpenseRepository : IExpenseRepository {
     override suspend fun insert(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
-    ) {}
+    ): Int = recurringExpense.id
 
     override suspend fun update(
         recurringExpense: RecurringExpenseData,

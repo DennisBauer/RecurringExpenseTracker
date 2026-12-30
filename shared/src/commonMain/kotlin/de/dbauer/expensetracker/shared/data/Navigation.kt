@@ -36,6 +36,10 @@ object SettingsPaneDefaultCurrency
 @Serializable
 object SettingsPaneSync
 
+/** Start page of the content pane, nothing is open. */
+@Serializable
+object EmptyPane
+
 @Serializable
 data class ExpenseDetailsPane(val expenseId: Int)
 

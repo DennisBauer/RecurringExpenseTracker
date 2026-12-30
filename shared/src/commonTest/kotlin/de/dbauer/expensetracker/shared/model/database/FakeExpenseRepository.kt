@@ -17,6 +17,8 @@ class FakeExpenseRepository(
     private val today: LocalDate = DateTimeCalculator.getCurrentLocalDate(),
 ) : IExpenseRepository {
     private val expenses = mutableMapOf<Int, RecurringExpenseData>()
+    var insertCount = 0
+        private set
     private val expensesFlow = MutableStateFlow<List<RecurringExpenseData>>(emptyList())
 
     private val tags = mutableMapOf<Int, Tag>()
@@ -57,11 +59,13 @@ class FakeExpenseRepository(
     override suspend fun insert(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long>,
-    ) {
+    ): Int {
+        insertCount++
         expenses[recurringExpense.id] = recurringExpense
         paidPaymentDates.forEach { markAsPaid(recurringExpense.id, it) }
         refreshActiveFlow()
         refreshArchivedFlow()
+        return recurringExpense.id
     }
 
     override suspend fun update(

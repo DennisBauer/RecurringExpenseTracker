@@ -50,9 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import de.dbauer.expensetracker.shared.data.CurrencyValue
-import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.ui.ThemeMode
@@ -72,6 +70,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 import recurringexpensetracker.shared.generated.resources.upcoming_empty_month
@@ -83,11 +82,11 @@ import recurringexpensetracker.shared.generated.resources.upcoming_placeholder_t
 @Composable
 internal fun UpcomingPaymentsScreen(
     listState: UpcomingListState?,
-    navController: NavController,
+    onExpenseClick: (expenseId: Int) -> Unit,
     onExpenseLongClick: (expenseId: Int) -> Unit,
     updateWidget: () -> Unit,
-    upcomingPaymentsViewModel: UpcomingPaymentsViewModel,
     modifier: Modifier = Modifier,
+    upcomingPaymentsViewModel: UpcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>(),
 ) {
     when {
         listState == null -> {
@@ -105,7 +104,7 @@ internal fun UpcomingPaymentsScreen(
                 state = listState,
                 onClickItem = { expenseId ->
                     upcomingPaymentsViewModel.onExpenseWithIdClicked(expenseId) {
-                        navController.navigate(ExpenseDetailsPane(expenseId))
+                        onExpenseClick(expenseId)
                     }
                 },
                 onLongClickItem = onExpenseLongClick,
