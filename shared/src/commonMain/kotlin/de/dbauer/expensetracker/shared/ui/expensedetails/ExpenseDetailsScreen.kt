@@ -55,6 +55,7 @@ import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
 import de.dbauer.expensetracker.shared.ui.elements.CountdownRing
+import de.dbauer.expensetracker.shared.ui.elements.OpenPaymentsCard
 import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
 import de.dbauer.expensetracker.shared.ui.elements.ShrinkingText
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString

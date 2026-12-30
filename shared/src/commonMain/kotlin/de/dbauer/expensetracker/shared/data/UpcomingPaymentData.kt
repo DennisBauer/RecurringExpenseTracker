@@ -13,4 +13,8 @@ data class UpcomingPaymentData(
 ) {
     val isOverdue: Boolean
         get() = nextPaymentRemainingDays < 0 && !isPaid && requiresConfirmation
+
+    /** Payments without a manual confirmation count as paid once their day is over. */
+    val countsAsPaid: Boolean
+        get() = isPaid || (!requiresConfirmation && nextPaymentRemainingDays < 0)
 }

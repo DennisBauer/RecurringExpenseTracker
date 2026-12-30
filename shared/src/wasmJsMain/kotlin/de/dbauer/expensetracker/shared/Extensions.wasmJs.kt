@@ -18,6 +18,12 @@ private fun jsFormatEpochMillisAsUtcDate(epochMillis: Double): String =
             .format(new Date(epochMillis))""",
     )
 
+private fun jsFormatEpochMillisAsUtcDayMonth(epochMillis: Double): String =
+    js(
+        """new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+            .format(new Date(epochMillis))""",
+    )
+
 private fun jsFormatAsMonthYearUtc(
     year: Int,
     month: Int,
@@ -60,6 +66,9 @@ internal actual fun formatAsDecimal(value: Double): String = jsFormatAsDecimal(v
 
 internal actual fun formatEpochMillisAsUtcDate(epochMillis: Double): String =
     jsFormatEpochMillisAsUtcDate(epochMillis)
+
+internal actual fun formatEpochMillisAsUtcDayMonth(epochMillis: Double): String =
+    jsFormatEpochMillisAsUtcDayMonth(epochMillis)
 
 internal actual fun formatAsMonthYearUtc(
     year: Int,

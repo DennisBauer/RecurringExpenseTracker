@@ -39,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -105,9 +106,11 @@ import de.dbauer.expensetracker.shared.ui.settings.problemMessage
 import de.dbauer.expensetracker.shared.ui.tags.TagsScreen
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.ui.upcomingexpenses.UpcomingPaymentsScreen
+import de.dbauer.expensetracker.shared.ui.upcomingexpenses.rememberUpcomingListState
 import de.dbauer.expensetracker.shared.ui.whatsnew.IWhatsNew
 import de.dbauer.expensetracker.shared.viewmodel.MainNavigationViewModel
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
+import de.dbauer.expensetracker.shared.viewmodel.UpcomingPaymentsViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -127,6 +130,7 @@ import recurringexpensetracker.shared.generated.resources.snackbar_expense_archi
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_unarchived
 import recurringexpensetracker.shared.generated.resources.snackbar_price_deleted
 import recurringexpensetracker.shared.generated.resources.tags_delete_undo
+import recurringexpensetracker.shared.generated.resources.upcoming_go_to_today
 import recurringexpensetracker.shared.generated.resources.upcoming_title
 import recurringexpensetracker.shared.generated.resources.whats_new_title
 
@@ -540,6 +544,9 @@ fun MainContent(
                     }
                 }
                 composable<UpcomingPane> {
+                    val upcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>()
+                    val upcomingPayments by upcomingPaymentsViewModel.upcomingPayments.collectAsState()
+                    val listState = upcomingPayments?.let { rememberUpcomingListState(it) }
                     mainNavigationViewModel.topAppBar = {
                         TopAppBar(
                             title = {
@@ -548,25 +555,22 @@ fun MainContent(
                                 )
                             },
                             actions = {
-                                ToggleGridModeButton(
-                                    onToggleGridMode = toggleGridMode,
-                                    isGridMode = isGridMode,
-                                )
+                                if (listState?.isAtStart == false) {
+                                    val scope = rememberCoroutineScope()
+                                    TextButton(onClick = { scope.launch { listState.scrollToStart() } }) {
+                                        Text(text = stringResource(Res.string.upcoming_go_to_today))
+                                    }
+                                }
                             },
                         )
                     }
 
                     UpcomingPaymentsScreen(
-                        isGridMode = isGridMode,
+                        listState = listState,
                         navController = navController,
                         onExpenseLongClick = openOptions,
                         updateWidget = updateWidget,
-                        contentPadding =
-                            PaddingValues(
-                                top = 8.dp,
-                                start = 16.dp,
-                                end = 16.dp,
-                            ),
+                        upcomingPaymentsViewModel = upcomingPaymentsViewModel,
                         modifier = Modifier.padding(paddingValues),
                     )
                 }

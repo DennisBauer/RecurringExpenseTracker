@@ -24,10 +24,8 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -69,7 +67,6 @@ import recurringexpensetracker.shared.generated.resources.details_manual_confirm
 import recurringexpensetracker.shared.generated.resources.details_next_payment
 import recurringexpensetracker.shared.generated.resources.details_no_first_payment
 import recurringexpensetracker.shared.generated.resources.details_no_next_payment
-import recurringexpensetracker.shared.generated.resources.details_open_payments
 import recurringexpensetracker.shared.generated.resources.details_paid_so_far
 import recurringexpensetracker.shared.generated.resources.details_paying_since
 import recurringexpensetracker.shared.generated.resources.details_payment_count
@@ -144,27 +141,6 @@ internal fun NextPaymentCard(
         nextPayment?.let {
             Text(text = it.date.asText(), style = MaterialTheme.typography.titleMedium)
         }
-    }
-}
-
-@Composable
-internal fun OpenPaymentsCard(
-    openCount: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconCard(
-        icon = Icons.Outlined.WarningAmber,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = modifier,
-        onClick = onClick,
-    ) {
-        Text(
-            text = stringResource(Res.string.details_open_payments, openCount),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(imageVector = Icons.Rounded.KeyboardArrowDown, contentDescription = null)
     }
 }
 

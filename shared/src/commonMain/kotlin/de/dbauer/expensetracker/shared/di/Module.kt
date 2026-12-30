@@ -53,7 +53,7 @@ val sharedModule =
             RecurringExpenseDatabase.getRecurringExpenseDatabase(get()).recurringExpenseDao()
         }.bind<RecurringExpenseDao>()
         viewModel { RecurringExpenseViewModel(get(), get(), get()) }
-        viewModelOf(::UpcomingPaymentsViewModel)
+        viewModel { UpcomingPaymentsViewModel(get(), get(), get()) }
         viewModel { (expenseId: Int?, duplicateFromId: Int?) ->
             EditRecurringExpenseViewModel(expenseId, get(), get(), get(), duplicateFromId)
         }

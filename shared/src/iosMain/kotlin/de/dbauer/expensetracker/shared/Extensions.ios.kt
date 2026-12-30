@@ -1,6 +1,8 @@
 package de.dbauer.expensetracker.shared
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSDate
@@ -41,6 +43,14 @@ actual fun Instant.toLocaleString(): String {
     dateFormatter.dateStyle = NSDateFormatterMediumStyle
     dateFormatter.timeZone = NSTimeZone.timeZoneWithAbbreviation("UTC")!!
     val date = NSDate.dateWithTimeIntervalSince1970(this.epochSeconds.toDouble())
+    return dateFormatter.stringFromDate(date)
+}
+
+actual fun LocalDate.toDayMonthString(): String {
+    val dateFormatter = NSDateFormatter()
+    dateFormatter.timeZone = NSTimeZone.timeZoneWithAbbreviation("UTC")!!
+    dateFormatter.setLocalizedDateFormatFromTemplate("MMMd")
+    val date = NSDate.dateWithTimeIntervalSince1970(atStartOfDayIn(TimeZone.UTC).epochSeconds.toDouble())
     return dateFormatter.stringFromDate(date)
 }
 
