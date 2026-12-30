@@ -32,13 +32,14 @@ fun SyncSettings(
     if (!viewModel.isSupported) return
 
     val state by viewModel.state.collectAsState()
-    SettingsHeaderElement(header = Res.string.sync_header, modifier = modifier)
-    SettingsClickableElement(
-        title = stringResource(Res.string.sync_title),
-        subtitle = syncSummary(state),
-        onClick = onClick,
-        icon = Icons.Rounded.Sync,
-    )
+    SettingsGroup(header = Res.string.sync_header, modifier = modifier) {
+        SettingsClickableElement(
+            title = stringResource(Res.string.sync_title),
+            subtitle = syncSummary(state),
+            onClick = onClick,
+            icon = Icons.Rounded.Sync,
+        )
+    }
 }
 
 @Composable

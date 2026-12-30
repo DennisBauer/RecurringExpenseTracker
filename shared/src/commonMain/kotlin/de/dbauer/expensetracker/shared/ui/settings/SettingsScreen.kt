@@ -28,8 +28,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -38,6 +36,7 @@ import de.dbauer.expensetracker.shared.data.SettingsPaneAbout
 import de.dbauer.expensetracker.shared.data.SettingsPaneDefaultCurrency
 import de.dbauer.expensetracker.shared.data.SettingsPaneLibraries
 import de.dbauer.expensetracker.shared.data.SettingsPaneSync
+import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.about.AboutLibrariesScreen
 import de.dbauer.expensetracker.shared.ui.about.AboutScreen
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -266,26 +265,52 @@ fun SettingsScreen(
     }
 }
 
-private class SettingsScreenPreviewProvider : PreviewParameterProvider<Boolean> {
-    override val values: Sequence<Boolean>
-        get() = sequenceOf(true, false)
+@Preview(heightDp = 1400)
+@Composable
+private fun SettingsScreenPreview() {
+    SettingsScreenPreviewContent(ThemeMode.Light)
+}
+
+@Preview(heightDp = 1400)
+@Composable
+private fun SettingsScreenDarkPreview() {
+    SettingsScreenPreviewContent(ThemeMode.Dark)
+}
+
+@Preview(heightDp = 1400, locale = "de")
+@Composable
+private fun SettingsScreenGermanPreview() {
+    SettingsScreenPreviewContent(ThemeMode.Light)
+}
+
+@Preview(heightDp = 2400, fontScale = 2f)
+@Composable
+private fun SettingsScreenLargeFontPreview() {
+    SettingsScreenPreviewContent(ThemeMode.Light)
 }
 
 @Preview
 @Composable
-private fun SettingsScreenPreview(
-    @PreviewParameter(SettingsScreenPreviewProvider::class) canUseBiometric: Boolean,
+private fun SettingsScreenNothingAvailablePreview() {
+    SettingsScreenPreviewContent(ThemeMode.Light, canUseBiometric = false, canUseNotifications = false)
+}
+
+@Composable
+private fun SettingsScreenPreviewContent(
+    themeMode: ThemeMode,
+    canUseBiometric: Boolean = true,
+    canUseNotifications: Boolean = true,
 ) {
     var checked by remember { mutableStateOf(false) }
 
-    ExpenseTrackerThemePreview {
+    ExpenseTrackerThemePreview(themeMode = themeMode) {
         Surface(modifier = Modifier.fillMaxSize()) {
             SettingsScreen(
                 onClickTags = {},
                 biometricsChecked = checked,
                 canUseBiometric = canUseBiometric,
-                canUseNotifications = true,
-                hasNotificationPermission = true,
+                canUseNotifications = canUseNotifications,
+                hasNotificationPermission = false,
                 onBiometricCheckedChange = { checked = it },
                 requestNotificationPermission = {},
                 navigateToPermissionsSettings = {},

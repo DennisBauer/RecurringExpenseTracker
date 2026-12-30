@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import de.dbauer.expensetracker.shared.model.Currency
 import de.dbauer.expensetracker.shared.model.CurrencyProvider
 import de.dbauer.expensetracker.shared.model.IExchangeRateProvider
+import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.sync.ISyncService
 import de.dbauer.expensetracker.shared.ui.DefaultTab
@@ -26,6 +27,7 @@ class SettingsViewModel(
     private val userPreferencesRepository: IUserPreferencesRepository,
     private val exchangeRateProvider: IExchangeRateProvider,
     private val syncService: ISyncService,
+    expenseRepository: IExpenseRepository,
 ) : ViewModel() {
     var showThemeSelectionDialog by mutableStateOf(false)
         private set
@@ -57,6 +59,8 @@ class SettingsViewModel(
     var selectedUpcomingHorizon =
         userPreferencesRepository.upcomingPaymentHorizonMonths.get().map { UpcomingHorizon.fromMonths(it) }
         private set
+
+    val tagCount = expenseRepository.allTags.map { it.size }
 
     var currencySearchQuery by mutableStateOf("")
         private set

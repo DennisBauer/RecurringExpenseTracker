@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,11 +16,15 @@ import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,10 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.model.sync.JoinChoice
 import de.dbauer.expensetracker.shared.model.sync.SyncError
 import de.dbauer.expensetracker.shared.model.sync.SyncState
+import de.dbauer.expensetracker.shared.ui.ThemeMode
+import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.settings_backup_password
@@ -65,6 +73,7 @@ import recurringexpensetracker.shared.generated.resources.sync_password_title
 import recurringexpensetracker.shared.generated.resources.sync_paused
 import recurringexpensetracker.shared.generated.resources.sync_try_again
 import recurringexpensetracker.shared.generated.resources.sync_up_to_date
+import kotlin.time.Instant
 
 /** Shows how syncing is going and, if it waits for the user, what they can do about it. */
 @Composable
@@ -81,7 +90,13 @@ internal fun SyncStatusCard(
     onResolveEncryptionRemoved: (keepPassword: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    val colors =
+        if (state.isProblem && !isSyncing) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+        } else {
+            CardDefaults.cardColors()
+        }
+    Card(colors = colors, modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(16.dp),
@@ -123,9 +138,11 @@ internal fun SyncStatusCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     CardButtons {
-                        OutlinedButton(onClick = onConfirmRemovals, enabled = !isSyncing) {
-                            Text(text = stringResource(Res.string.sync_confirm_apply))
-                        }
+                        SecondaryButton(
+                            text = stringResource(Res.string.sync_confirm_apply),
+                            onClick = onConfirmRemovals,
+                            enabled = !isSyncing,
+                        )
                         Button(onClick = onUndoRemovals, enabled = !isSyncing) {
                             Text(text = stringResource(Res.string.sync_confirm_keep))
                         }
@@ -142,9 +159,11 @@ internal fun SyncStatusCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     CardButtons {
-                        OutlinedButton(onClick = { onResolveEncryptionRemoved(false) }, enabled = !isSyncing) {
-                            Text(text = stringResource(Res.string.sync_continue_without_password))
-                        }
+                        SecondaryButton(
+                            text = stringResource(Res.string.sync_continue_without_password),
+                            onClick = { onResolveEncryptionRemoved(false) },
+                            enabled = !isSyncing,
+                        )
                         Button(onClick = { onResolveEncryptionRemoved(true) }, enabled = !isSyncing) {
                             Text(text = stringResource(Res.string.sync_keep_password))
                         }
@@ -177,15 +196,19 @@ private fun FailedButtons(
         }
     CardButtons {
         if (fileIsUnusable) {
-            OutlinedButton(onClick = onCreateNewFile, enabled = !isSyncing) {
-                Text(text = stringResource(Res.string.sync_create_new_file))
-            }
+            SecondaryButton(
+                text = stringResource(Res.string.sync_create_new_file),
+                onClick = onCreateNewFile,
+                enabled = !isSyncing,
+            )
         }
         // Without access only picking the file again helps.
         if (error != SyncError.AccessDenied) {
-            OutlinedButton(onClick = onTryAgain, enabled = !isSyncing) {
-                Text(text = stringResource(Res.string.sync_try_again))
-            }
+            SecondaryButton(
+                text = stringResource(Res.string.sync_try_again),
+                onClick = onTryAgain,
+                enabled = !isSyncing,
+            )
         }
         if (fileIsUnusable || error == SyncError.WriteFailed) {
             Button(onClick = onChooseFileAgain, enabled = !isSyncing) {
@@ -195,14 +218,20 @@ private fun FailedButtons(
     }
 }
 
+/** Joining and entering the password are normal steps when connecting to a file, not problems. */
+private val SyncState.isProblem: Boolean
+    get() =
+        when (this) {
+            SyncState.Off, is SyncState.Active, is SyncState.NeedsJoinChoice, is SyncState.NeedsPassword -> false
+            is SyncState.NeedsConfirmation, SyncState.EncryptionRemoved, is SyncState.Failed -> true
+        }
+
 @Composable
 private fun CardTitle(
     state: SyncState,
     isSyncing: Boolean,
 ) {
     val isActive = state is SyncState.Active
-    // A normal step when connecting to a file, not a problem.
-    val isQuestion = state is SyncState.NeedsJoinChoice || state is SyncState.NeedsPassword
     val title =
         when {
             isSyncing -> Res.string.sync_in_progress
@@ -222,18 +251,37 @@ private fun CardTitle(
                 when {
                     isSyncing -> Icons.Rounded.Sync
                     isActive -> Icons.Rounded.CheckCircle
-                    isQuestion -> Icons.Rounded.Info
-                    else -> Icons.Rounded.Error
+                    state.isProblem -> Icons.Rounded.Error
+                    else -> Icons.Rounded.Info
                 },
             contentDescription = null,
             tint =
-                if (isSyncing || isActive || isQuestion) {
-                    MaterialTheme.colorScheme.primary
+                if (state.isProblem && !isSyncing) {
+                    LocalContentColor.current
                 } else {
-                    MaterialTheme.colorScheme.error
+                    MaterialTheme.colorScheme.primary
                 },
         )
         Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** In the color of the text, so that it is visible on the red card as well. */
+@Composable
+private fun SecondaryButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = LocalContentColor.current
+    val borderColor = if (enabled) color.copy(alpha = 0.5f) else color.copy(alpha = 0.12f)
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Text(text = text)
     }
 }
 
@@ -332,6 +380,68 @@ internal fun RadioOption(
         Column {
             Text(text = title, style = MaterialTheme.typography.titleSmall)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Preview(heightDp = 2700)
+@Composable
+private fun SyncStatusCardPreview() {
+    SyncStatusCardPreviewContent(ThemeMode.Light)
+}
+
+@Preview(heightDp = 2700)
+@Composable
+private fun SyncStatusCardDarkPreview() {
+    SyncStatusCardPreviewContent(ThemeMode.Dark)
+}
+
+@Preview(heightDp = 2900, locale = "de")
+@Composable
+private fun SyncStatusCardGermanPreview() {
+    SyncStatusCardPreviewContent(ThemeMode.Light)
+}
+
+@Preview(heightDp = 6000, fontScale = 2f)
+@Composable
+private fun SyncStatusCardLargeFontPreview() {
+    SyncStatusCardPreviewContent(ThemeMode.Light)
+}
+
+/** All states below each other. */
+@Composable
+private fun SyncStatusCardPreviewContent(themeMode: ThemeMode) {
+    val lastSyncAt = Instant.fromEpochSeconds(1_798_384_740)
+    val states =
+        listOf(
+            SyncState.Active("recurring-expenses-sync.json", lastSyncAt, isEncrypted = true),
+            SyncState
+                .NeedsJoinChoice("recurring-expenses-sync.json", fileExpenseCount = 12, localExpenseCount = 8),
+            SyncState.NeedsPassword(wasWrong = true),
+            SyncState.NeedsConfirmation(removedExpenseCount = 7, localExpenseCount = 12),
+            SyncState.EncryptionRemoved,
+        ) + SyncError.entries.map { SyncState.Failed(it, lastSyncAt) }
+    ExpenseTrackerThemePreview(themeMode = themeMode) {
+        Surface {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                states.forEach { state ->
+                    SyncStatusCard(
+                        state = state,
+                        isSyncing = false,
+                        onSyncNow = {},
+                        onJoin = {},
+                        onConfirmRemovals = {},
+                        onUndoRemovals = {},
+                        onChooseFileAgain = {},
+                        onCreateNewFile = {},
+                        onEnterPassword = {},
+                        onResolveEncryptionRemoved = {},
+                    )
+                }
+            }
         }
     }
 }
