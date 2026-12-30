@@ -12,12 +12,14 @@ import kotlin.math.abs
  * @property tag null for the expenses without a tag
  * @property expenseCount also counts the expenses that are missing in [monthlyCost]
  * @property isIncomplete true if an expense is missing in [monthlyCost], because it has no exchange rate
+ * @property isCostAvailable false if all expenses are missing in [monthlyCost]
  */
 data class TagUsage(
     val tag: Tag?,
     val expenseCount: Int,
     val monthlyCost: CurrencyTotal,
     val isIncomplete: Boolean,
+    val isCostAvailable: Boolean,
 )
 
 /** A part of the ring. The [percent] of all entries add up to 100. */
@@ -103,6 +105,7 @@ object TagShareCalculator {
         expenseCount = expenses.size,
         monthlyCost = expenses.sumOfShares(currencyCode) { it.tags.size.coerceAtLeast(1) },
         isIncomplete = expenses.any { it.monthlyPrice == null },
+        isCostAvailable = expenses.any { it.monthlyPrice != null },
     )
 
     private fun createRingEntries(

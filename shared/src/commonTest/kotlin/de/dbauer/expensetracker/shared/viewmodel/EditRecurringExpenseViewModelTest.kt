@@ -8,6 +8,7 @@ import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurrencePreset
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
+import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.FakeCurrencyProvider
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
@@ -1292,6 +1293,48 @@ class EditRecurringExpenseViewModelTest {
             advanceTimeBy(2.minutes)
             assertEquals(LocalDate(2026, 4, 15), viewModel.preview?.nextPayment)
             assertEquals(LocalDate(2026, 4, 15), viewModel.priceChangeInput?.startDate)
+        }
+
+    @Test
+    fun `the monthly price is split between several tags`() =
+        runTest {
+            val tags = List(3) { Tag("Tag $it", 0xFF22D3EE, id = it + 1) }
+            tags.forEach { expenseRepository.insert(it) }
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            viewModel.priceState = "12"
+
+            viewModel.onTagClick(tags[0])
+            assertFalse(viewModel.hasSeveralTags)
+            assertNull(viewModel.monthlyPricePerTag)
+
+            viewModel.onTagClick(tags[1])
+            assertTrue(viewModel.hasSeveralTags)
+            assertEquals(6f, viewModel.monthlyPricePerTag?.value)
+            assertEquals(viewModel.selectedCurrencyOption.currencyCode, viewModel.monthlyPricePerTag?.currencyCode)
+
+            viewModel.onTagClick(tags[2])
+            assertEquals(4f, viewModel.monthlyPricePerTag?.value)
+            viewModel.onSelectRecurrencePreset(RecurrencePreset.Yearly)
+            assertEquals(1f / 3, viewModel.monthlyPricePerTag?.value ?: 0f, 0.0001f)
+        }
+
+    @Test
+    fun `there is nothing to split without a price`() =
+        runTest {
+            val tags = List(2) { Tag("Tag $it", 0xFF22D3EE, id = it + 1) }
+            tags.forEach { expenseRepository.insert(it) }
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            tags.forEach(viewModel::onTagClick)
+
+            listOf("", "abc", "0").forEach {
+                viewModel.priceState = it
+                assertTrue(viewModel.hasSeveralTags)
+                assertNull(viewModel.monthlyPricePerTag)
+            }
+            viewModel.priceState = "-10"
+            assertEquals(-5f, viewModel.monthlyPricePerTag?.value)
         }
 
     @Test

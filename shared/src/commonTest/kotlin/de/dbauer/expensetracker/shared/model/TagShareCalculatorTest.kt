@@ -231,9 +231,9 @@ class TagShareCalculatorTest {
             assertEquals(listOf("Housing" to 75, "Phone" to 25), shares.ring())
             assertEquals(
                 listOf(
-                    TagUsage(housing, 1, CurrencyTotal(30.0, "EUR"), isIncomplete = false),
-                    TagUsage(phone, 2, CurrencyTotal(10.0, "EUR"), isIncomplete = true),
-                    TagUsage(sport, 1, CurrencyTotal(0.0, "EUR"), isIncomplete = true),
+                    TagUsage(housing, 1, CurrencyTotal(30.0, "EUR"), isIncomplete = false, isCostAvailable = true),
+                    TagUsage(phone, 2, CurrencyTotal(10.0, "EUR"), isIncomplete = true, isCostAvailable = true),
+                    TagUsage(sport, 1, CurrencyTotal(0.0, "EUR"), isIncomplete = true, isCostAvailable = false),
                 ),
                 shares.usages,
             )
@@ -248,8 +248,14 @@ class TagShareCalculatorTest {
             assertEquals(CurrencyTotal(40.0, "EUR", isExchanged = true), shares.monthlyTotal)
             assertEquals(
                 setOf(
-                    TagUsage(housing, 1, CurrencyTotal(20.0, "EUR"), isIncomplete = false),
-                    TagUsage(phone, 1, CurrencyTotal(20.0, "EUR", isExchanged = true), isIncomplete = false),
+                    TagUsage(housing, 1, CurrencyTotal(20.0, "EUR"), isIncomplete = false, isCostAvailable = true),
+                    TagUsage(
+                        phone,
+                        1,
+                        CurrencyTotal(20.0, "EUR", isExchanged = true),
+                        isIncomplete = false,
+                        isCostAvailable = true,
+                    ),
                 ),
                 shares.usages.toSet(),
             )

@@ -65,7 +65,7 @@ val sharedModule =
         single<IExchangeRateProvider> { ExchangeRateProvider() }
         singleOf(::ExpenseNotificationManager)
         viewModelOf(::MainNavigationViewModel)
-        viewModelOf(::TagsScreenViewModel)
+        viewModel { TagsScreenViewModel(get(), get(), get()) }
         viewModelOf(::BackupViewModel)
         viewModelOf(::SyncViewModel)
         single<SyncConfigStore> { KSafeSyncConfigStore(get()) }
@@ -94,7 +94,7 @@ val previewModule =
         single { ExpenseActions(get()) }
         single<IUserPreferencesRepository> { FakeUserPreferencesRepository() }
         viewModelOf(::MainNavigationViewModel)
-        viewModelOf(::TagsScreenViewModel)
+        viewModel { TagsScreenViewModel(get(), get(), get()) }
         viewModelOf(::BackupViewModel)
         viewModelOf(::SyncViewModel)
         single<ISyncService> { FakeSyncService(isSupported = true) }

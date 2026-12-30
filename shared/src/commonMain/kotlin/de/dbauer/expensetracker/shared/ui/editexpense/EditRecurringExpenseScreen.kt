@@ -173,6 +173,8 @@ fun EditRecurringExpenseScreen(
                 tags = viewModel.tags,
                 onTagClick = viewModel::onTagClick,
                 onEditTagsClick = onEditTagsClick,
+                showSplitHint = viewModel.hasSeveralTags,
+                monthlyPricePerTag = viewModel.monthlyPricePerTag,
             )
             EditCard {
                 ManualConfirmationOption(

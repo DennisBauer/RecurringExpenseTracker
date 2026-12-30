@@ -137,6 +137,16 @@ class EditRecurringExpenseViewModel(
                 compareByDescending<Pair<Tag, Boolean>> { it.second }.thenBy { it.first.title },
             )
 
+    val hasSeveralTags: Boolean
+        get() = _tags.values.count { it } > 1
+
+    /** The part of the monthly price each tag gets, in the currency of the expense. Null if there is nothing to split. */
+    val monthlyPricePerTag: CurrencyValue? by derivedStateOf {
+        preview?.monthlyPrice?.takeIf { hasSeveralTags && it.value != 0f }?.let { price ->
+            price.copy(value = price.value / _tags.values.count { it })
+        }
+    }
+
     var expenseNotificationEnabledGlobally = userPreferencesRepository.upcomingPaymentNotification
     var notifyForExpense by mutableStateOf(true)
 
