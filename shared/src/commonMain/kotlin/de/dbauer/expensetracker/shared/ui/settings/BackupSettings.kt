@@ -101,17 +101,18 @@ fun ColumnScope.BackupSettings(
         }
     }
 
-    SettingsHeaderElement(header = Res.string.settings_backup)
-    SettingsClickableElement(
-        title = stringResource(Res.string.settings_backup_create),
-        onClick = { viewModel.onClickCreate() },
-        icon = Icons.Rounded.Backup,
-    )
-    SettingsClickableElement(
-        title = stringResource(Res.string.settings_backup_restore),
-        onClick = sourcePicker::launch,
-        icon = Icons.Rounded.Restore,
-    )
+    SettingsGroup(header = Res.string.settings_backup) {
+        SettingsClickableElement(
+            title = stringResource(Res.string.settings_backup_create),
+            onClick = { viewModel.onClickCreate() },
+            icon = Icons.Rounded.Backup,
+        )
+        SettingsClickableElement(
+            title = stringResource(Res.string.settings_backup_restore),
+            onClick = sourcePicker::launch,
+            icon = Icons.Rounded.Restore,
+        )
+    }
 
     when (val dialog = viewModel.dialog) {
         is BackupDialog.CreateBackup -> {

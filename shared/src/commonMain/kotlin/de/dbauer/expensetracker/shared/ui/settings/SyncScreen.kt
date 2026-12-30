@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,25 +122,32 @@ fun SyncScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 8.dp, bottom = 16.dp),
+    ) {
         if (state == SyncState.Off) {
-            Text(
-                text = stringResource(Res.string.sync_intro),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(16.dp),
-            )
-            SettingsClickableElement(
-                title = stringResource(Res.string.sync_set_up),
-                subtitle = stringResource(Res.string.sync_set_up_subtitle),
-                onClick = viewModel::onClickSetUp,
-                icon = Icons.Rounded.Add,
-            )
-            SettingsClickableElement(
-                title = stringResource(Res.string.sync_connect),
-                subtitle = stringResource(Res.string.sync_connect_subtitle),
-                onClick = picker::chooseExisting,
-                icon = Icons.Rounded.FolderOpen,
-            )
+            SettingsInfoCard {
+                Text(text = stringResource(Res.string.sync_intro), style = MaterialTheme.typography.bodyMedium)
+            }
+            SettingsGroup {
+                SettingsClickableElement(
+                    title = stringResource(Res.string.sync_set_up),
+                    subtitle = stringResource(Res.string.sync_set_up_subtitle),
+                    onClick = viewModel::onClickSetUp,
+                    icon = Icons.Rounded.Add,
+                )
+                SettingsClickableElement(
+                    title = stringResource(Res.string.sync_connect),
+                    subtitle = stringResource(Res.string.sync_connect_subtitle),
+                    onClick = picker::chooseExisting,
+                    icon = Icons.Rounded.FolderOpen,
+                )
+            }
         } else {
             SyncStatusCard(
                 state = state,
@@ -152,38 +160,41 @@ fun SyncScreen(
                 onCreateNewFile = viewModel::onClickCreateReplacement,
                 onEnterPassword = viewModel::onPasswordEntered,
                 onResolveEncryptionRemoved = viewModel::onResolveEncryptionRemoved,
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
-        (state as? SyncState.Active)?.let { active ->
+        SettingsGroup {
+            (state as? SyncState.Active)?.let { active ->
+                SettingsClickableElement(
+                    title = stringResource(Res.string.sync_password),
+                    // The text for "off" is an explanation, too long for the end of the row.
+                    subtitle = if (active.isEncrypted) "" else stringResource(Res.string.sync_password_off),
+                    value = if (active.isEncrypted) stringResource(Res.string.sync_password_on) else "",
+                    onClick = viewModel::onClickPassword,
+                    icon = Icons.Rounded.Password,
+                )
+                SettingsClickableElement(
+                    title = stringResource(Res.string.sync_guide),
+                    subtitle = stringResource(Res.string.sync_guide_subtitle),
+                    onClick = viewModel::onClickGuide,
+                    icon = Icons.Rounded.Devices,
+                )
+            }
             SettingsClickableElement(
-                title = stringResource(Res.string.sync_password),
-                subtitle =
-                    stringResource(
-                        if (active.isEncrypted) Res.string.sync_password_on else Res.string.sync_password_off,
-                    ),
-                onClick = viewModel::onClickPassword,
-                icon = Icons.Rounded.Password,
-            )
-            SettingsClickableElement(
-                title = stringResource(Res.string.sync_guide),
-                subtitle = stringResource(Res.string.sync_guide_subtitle),
-                onClick = viewModel::onClickGuide,
-                icon = Icons.Rounded.Devices,
+                title = stringResource(Res.string.sync_safety_copies),
+                subtitle = stringResource(Res.string.sync_safety_copies_subtitle),
+                onClick = viewModel::onClickSafetyCopies,
+                icon = Icons.Rounded.History,
             )
         }
-        SettingsClickableElement(
-            title = stringResource(Res.string.sync_safety_copies),
-            subtitle = stringResource(Res.string.sync_safety_copies_subtitle),
-            onClick = viewModel::onClickSafetyCopies,
-            icon = Icons.Rounded.History,
-        )
         if (state != SyncState.Off) {
-            SettingsClickableElement(
-                title = stringResource(Res.string.sync_stop),
-                onClick = viewModel::onClickStop,
-                icon = Icons.Rounded.StopCircle,
-            )
+            SettingsGroup {
+                SettingsClickableElement(
+                    title = stringResource(Res.string.sync_stop),
+                    onClick = viewModel::onClickStop,
+                    icon = Icons.Rounded.StopCircle,
+                )
+            }
         }
     }
 

@@ -1,16 +1,16 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.dbauer.expensetracker.shared.ui.elements.IconCard
 
 @Composable
 fun SettingsMissingPermissionElement(
@@ -19,32 +19,16 @@ fun SettingsMissingPermissionElement(
     modifier: Modifier = Modifier,
     subtitle: String = "",
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
-        modifier =
-            modifier
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp)
-                .clickable { onClick() },
+    IconCard(
+        icon = Icons.Rounded.Warning,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        onClick = onClick,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Column {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
