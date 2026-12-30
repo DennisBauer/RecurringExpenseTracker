@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,6 +55,9 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePaymentCalculator
+import de.dbauer.expensetracker.shared.ui.WindowWidth
+import de.dbauer.expensetracker.shared.ui.currentWindowWidth
+import de.dbauer.expensetracker.shared.ui.elements.CenteredContent
 import de.dbauer.expensetracker.shared.ui.elements.CountdownRing
 import de.dbauer.expensetracker.shared.ui.elements.OpenPaymentsCard
 import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
@@ -79,6 +83,7 @@ import recurringexpensetracker.shared.generated.resources.delete
 import recurringexpensetracker.shared.generated.resources.details_days_left
 import recurringexpensetracker.shared.generated.resources.details_first_price
 import recurringexpensetracker.shared.generated.resources.details_payments
+import recurringexpensetracker.shared.generated.resources.edit
 import recurringexpensetracker.shared.generated.resources.expense_duplicate
 import recurringexpensetracker.shared.generated.resources.expense_more_options
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
@@ -110,6 +115,7 @@ fun ExpenseDetailsScreen(
     onDeletePriceChange: (expenseId: Int, change: PriceChange) -> Unit,
     setTopAppBar: (@Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    windowWidth: WindowWidth = currentWindowWidth(),
     viewModel: ExpenseDetailsViewModel = koinViewModel { parametersOf(expenseId) },
 ) {
     val currentOnClose by rememberUpdatedState(onClose)
@@ -125,6 +131,7 @@ fun ExpenseDetailsScreen(
         ExpenseDetailsContent(
             details = details,
             canUseNotifications = canUseNotifications,
+            hasEditButton = !windowWidth.hasRail,
             onEdit = onEdit,
             onPaidChange = { dateEpoch, isPaid -> viewModel.setPaid(dateEpoch, isPaid, onPaymentChanged) },
             onSavePrice = { price, startDate, previousStartDate ->
@@ -153,6 +160,7 @@ fun ExpenseDetailsScreen(
             },
             actions = {
                 details?.expense?.let { expense ->
+                    if (windowWidth.hasRail) EditAction(onClick = onEdit)
                     DetailsActions(
                         isArchived = expense.archivedDate != null,
                         onArchiveChange = { onArchiveChange(expense) },
@@ -162,6 +170,18 @@ fun ExpenseDetailsScreen(
                 }
             },
         )
+    }
+}
+
+/** Replaces the floating button in wide windows. */
+@Composable
+private fun EditAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Icon(imageVector = Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(text = stringResource(Res.string.edit), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
@@ -220,6 +240,7 @@ private fun ExpenseDetailsContent(
     onSavePrice: (price: Float, startDate: LocalDate?, previousStartDate: LocalDate?) -> Unit,
     onDeletePriceChange: (PriceChange) -> Unit,
     modifier: Modifier = Modifier,
+    hasEditButton: Boolean = true,
 ) {
     var showAllPayments by rememberSaveable { mutableStateOf(false) }
     var openPriceSheet by rememberSaveable { mutableStateOf<PriceSheet?>(null) }
@@ -229,80 +250,88 @@ private fun ExpenseDetailsContent(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val cardModifier = Modifier.padding(bottom = 8.dp)
-    LazyColumn(
-        state = listState,
-        // The space at the bottom keeps the last payments reachable below the edit button.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item(key = "header") { DetailsHeader(details = details) }
-        if (payments == null) {
-            item(key = "no_first_payment") { NoFirstPaymentCard(onClick = onEdit, modifier = cardModifier) }
-        } else {
-            item(key = "next") {
-                NextPaymentCard(details = details, payments = payments, modifier = cardModifier)
+    CenteredContent(modifier = modifier) { sideSpace ->
+        LazyColumn(
+            state = listState,
+            contentPadding =
+                PaddingValues(
+                    start = 16.dp + sideSpace,
+                    end = 16.dp + sideSpace,
+                    top = 8.dp,
+                    // Keeps the last payments reachable below the edit button.
+                    bottom = if (hasEditButton) 88.dp else 16.dp,
+                ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "header") { DetailsHeader(details = details) }
+            if (payments == null) {
+                item(key = "no_first_payment") { NoFirstPaymentCard(onClick = onEdit, modifier = cardModifier) }
+            } else {
+                item(key = "next") {
+                    NextPaymentCard(details = details, payments = payments, modifier = cardModifier)
+                }
+                if (payments.openCount > 0) {
+                    item(key = "open") {
+                        OpenPaymentsCard(
+                            openCount = payments.openCount,
+                            onClick = {
+                                showAllPayments = true
+                                scope.launch { listState.animateScrollToItem(PAYMENTS_INDEX_WITH_OPEN_PAYMENTS) }
+                            },
+                            modifier = cardModifier,
+                        )
+                    }
+                }
+                item(key = "paid") { PaidTiles(details = details, payments = payments, modifier = cardModifier) }
             }
-            if (payments.openCount > 0) {
-                item(key = "open") {
-                    OpenPaymentsCard(
-                        openCount = payments.openCount,
-                        onClick = {
-                            showAllPayments = true
-                            scope.launch { listState.animateScrollToItem(PAYMENTS_INDEX_WITH_OPEN_PAYMENTS) }
-                        },
-                        modifier = cardModifier,
+            item(key = "cost") { CostCard(details = details, modifier = cardModifier) }
+            item(key = "price_history") {
+                PriceHistoryCard(
+                    details = details,
+                    onAdd = { openPriceSheet = PriceSheet.Add },
+                    onEdit = { startDate ->
+                        editedChangeEpoch = startDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+                        openPriceSheet = if (startDate == null) PriceSheet.EditFirst else PriceSheet.EditChange
+                    },
+                    modifier = cardModifier,
+                )
+            }
+            item(key = "settings") {
+                SettingsCard(details = details, canUseNotifications = canUseNotifications, modifier = cardModifier)
+            }
+            if (payments != null && (payments.nextPayment != null || payments.payments.isNotEmpty())) {
+                item(key = "payments") {
+                    Text(
+                        text = stringResource(Res.string.details_payments),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
-            }
-            item(key = "paid") { PaidTiles(details = details, payments = payments, modifier = cardModifier) }
-        }
-        item(key = "cost") { CostCard(details = details, modifier = cardModifier) }
-        item(key = "price_history") {
-            PriceHistoryCard(
-                details = details,
-                onAdd = { openPriceSheet = PriceSheet.Add },
-                onEdit = { startDate ->
-                    editedChangeEpoch = startDate?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
-                    openPriceSheet = if (startDate == null) PriceSheet.EditFirst else PriceSheet.EditChange
-                },
-                modifier = cardModifier,
-            )
-        }
-        item(key = "settings") {
-            SettingsCard(details = details, canUseNotifications = canUseNotifications, modifier = cardModifier)
-        }
-        if (payments != null && (payments.nextPayment != null || payments.payments.isNotEmpty())) {
-            item(key = "payments") {
-                Text(
-                    text = stringResource(Res.string.details_payments),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            }
-            val visiblePayments =
-                if (showAllPayments) payments.payments else payments.payments.take(COLLAPSED_PAYMENT_COUNT)
-            val hasMore = visiblePayments.size < payments.payments.size
-            val rows = listOfNotNull(payments.nextPayment) + visiblePayments
-            itemsIndexed(
-                items = rows,
-                key = { _, payment -> "payment_${payment.date}" },
-            ) { index, payment ->
-                PaymentRow(
-                    payment = payment,
-                    today = details.today,
-                    requiresConfirmation = details.expense.requireManualConfirmation,
-                    isFirst = index == 0,
-                    isLast = index == rows.lastIndex && !hasMore,
-                    onPaidChange = { onPaidChange(payment.dateEpoch, it) },
-                )
-            }
-            if (hasMore) {
-                item(key = "show_more") {
-                    TextButton(
-                        onClick = { showAllPayments = true },
-                        modifier = Modifier.padding(start = 24.dp),
-                    ) {
-                        Text(text = stringResource(Res.string.tags_show_more))
+                val visiblePayments =
+                    if (showAllPayments) payments.payments else payments.payments.take(COLLAPSED_PAYMENT_COUNT)
+                val hasMore = visiblePayments.size < payments.payments.size
+                val rows = listOfNotNull(payments.nextPayment) + visiblePayments
+                itemsIndexed(
+                    items = rows,
+                    key = { _, payment -> "payment_${payment.date}" },
+                ) { index, payment ->
+                    PaymentRow(
+                        payment = payment,
+                        today = details.today,
+                        requiresConfirmation = details.expense.requireManualConfirmation,
+                        isFirst = index == 0,
+                        isLast = index == rows.lastIndex && !hasMore,
+                        onPaidChange = { onPaidChange(payment.dateEpoch, it) },
+                    )
+                }
+                if (hasMore) {
+                    item(key = "show_more") {
+                        TextButton(
+                            onClick = { showAllPayments = true },
+                            modifier = Modifier.padding(start = 24.dp),
+                        ) {
+                            Text(text = stringResource(Res.string.tags_show_more))
+                        }
                     }
                 }
             }

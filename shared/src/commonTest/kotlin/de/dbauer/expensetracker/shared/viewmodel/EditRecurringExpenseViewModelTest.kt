@@ -635,6 +635,25 @@ class EditRecurringExpenseViewModelTest {
         }
 
     @Test
+    fun `another currency of a new expense is an unsaved change`() =
+        runTest {
+            val viewModel = createNewExpenseViewModel()
+            advanceUntilIdle()
+            assertFalse(viewModel.hasUnsavedChanges)
+
+            val preselected = viewModel.selectedCurrencyOption
+            viewModel.selectedCurrencyOption = viewModel.availableCurrencyOptions.first { it != preselected }
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            assertTrue(viewModel.hasUnsavedChanges)
+
+            viewModel.selectedCurrencyOption = preselected
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            assertFalse(viewModel.hasUnsavedChanges)
+        }
+
+    @Test
     fun `onDismissUnsavedChangesDialog hides the dialog`() =
         runTest {
             val viewModel =

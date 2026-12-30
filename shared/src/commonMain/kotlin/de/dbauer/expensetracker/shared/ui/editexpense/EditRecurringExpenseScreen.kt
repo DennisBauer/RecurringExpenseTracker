@@ -47,8 +47,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.cancel
-import recurringexpensetracker.shared.generated.resources.discard
 import recurringexpensetracker.shared.generated.resources.edit_expense_button_add
 import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_leave_open
 import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_payments_text
@@ -56,8 +54,6 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_p
 import recurringexpensetracker.shared.generated.resources.edit_expense_end_date
 import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment
 import recurringexpensetracker.shared.generated.resources.edit_expense_title
-import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_text
-import recurringexpensetracker.shared.generated.resources.edit_expense_unsaved_changes_dialog_title
 import recurringexpensetracker.shared.generated.resources.save
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
@@ -229,30 +225,9 @@ fun EditRecurringExpenseScreen(
         )
     }
     if (viewModel.showDismissUnsavedChangesDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissUnsavedChangesDialog,
-            title = {
-                Text(text = stringResource(Res.string.edit_expense_unsaved_changes_dialog_title))
-            },
-            text = {
-                Text(text = stringResource(Res.string.edit_expense_unsaved_changes_dialog_text))
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.onDiscardChanges(onDismiss)
-                    },
-                ) {
-                    Text(text = stringResource(Res.string.discard))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = viewModel::onDismissUnsavedChangesDialog,
-                ) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
-            },
+        UnsavedChangesDialog(
+            onDiscard = { viewModel.onDiscardChanges(onDismiss) },
+            onDismiss = viewModel::onDismissUnsavedChangesDialog,
         )
     }
     setTopAppBar {

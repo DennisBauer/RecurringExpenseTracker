@@ -16,11 +16,13 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -55,6 +58,26 @@ import recurringexpensetracker.shared.generated.resources.settings_title
 import recurringexpensetracker.shared.generated.resources.sync_title
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 
+/** Allows to close the pages inside of the settings from outside, for example by a tap on their tab. */
+class SettingsPages(private var closeWhenShown: Boolean = false) {
+    internal var navController: NavController? = null
+        set(value) {
+            field = value
+            if (value != null && closeWhenShown) close()
+        }
+
+    fun close() {
+        val navController = navController
+        // While the settings aren't shown, their open pages are only saved.
+        closeWhenShown = navController == null
+        navController?.popBackStack(SettingsPane, inclusive = false)
+    }
+
+    companion object {
+        val Saver = Saver<SettingsPages, Boolean>(save = { it.closeWhenShown }, restore = { SettingsPages(it) })
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -69,6 +92,7 @@ fun SettingsScreen(
     setTopAppBar: (@Composable () -> Unit) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    pages: SettingsPages = remember { SettingsPages() },
     openSyncScreen: Boolean = false,
     onSyncScreenOpen: () -> Unit = {},
 ) {
@@ -257,6 +281,13 @@ fun SettingsScreen(
     }
 
     // After the NavHost, which sets up the destinations first.
+    DisposableEffect(pages, settingsNavController) {
+        pages.navController = settingsNavController
+        onDispose {
+            // The settings can already be open again while the previous ones still fade out.
+            if (pages.navController == settingsNavController) pages.navController = null
+        }
+    }
     LaunchedEffect(openSyncScreen) {
         if (openSyncScreen) {
             settingsNavController.navigate(SettingsPaneSync) { launchSingleTop = true }

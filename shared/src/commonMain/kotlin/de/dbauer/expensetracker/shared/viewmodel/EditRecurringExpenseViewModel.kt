@@ -178,6 +178,9 @@ class EditRecurringExpenseViewModel(
     val isNewExpense = expenseId == null
 
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
+
+    /** What a new expense starts with. */
+    private var preselectedCurrencyOption = selectedCurrencyOption
     private var defaultReminderDays by mutableIntStateOf(0)
 
     init {
@@ -237,6 +240,7 @@ class EditRecurringExpenseViewModel(
                     }
             } else {
                 availableCurrencies.firstOrNull { it.currencyCode == getDefaultCurrencyCode() }?.let {
+                    preselectedCurrencyOption = it
                     selectedCurrencyOption = it
                 }
                 if (notifyForExpense) {
@@ -585,6 +589,7 @@ class EditRecurringExpenseViewModel(
             return nameState.isNotBlank() ||
                 descriptionState.isNotBlank() ||
                 priceState.isNotBlank() ||
+                selectedCurrencyOption != preselectedCurrencyOption ||
                 interval != 1 ||
                 selectedRecurrence != Recurrence.Monthly ||
                 firstPaymentDate != null ||

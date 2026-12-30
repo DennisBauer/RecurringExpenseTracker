@@ -41,6 +41,7 @@ import de.dbauer.expensetracker.shared.ui.DefaultTab
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.UpcomingHorizon
 import de.dbauer.expensetracker.shared.ui.elements.TimePickerDialog
+import de.dbauer.expensetracker.shared.ui.elements.centeredContent
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
@@ -104,8 +105,9 @@ fun SettingsMainScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .centeredContent()
                 .padding(bottom = 16.dp),
     ) {
         GeneralSettings(onClickTags = onClickTags)

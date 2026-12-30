@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.Tag
@@ -52,6 +54,8 @@ import recurringexpensetracker.shared.generated.resources.home_summary_yearly
 private val ringSize = 176.dp
 private val headerSpacing = 12.dp
 private val minLegendWidth = 140.dp
+private val tilesSpacing = 24.dp
+private val tilesWidth = 200.dp
 
 /** What the shown expenses cost, ready to be shown. */
 internal data class HomeTotals(
@@ -72,7 +76,20 @@ private fun RecurringExpenseViewModel.formatTotal(total: Float): String {
     return currencyPrefix + total.toCurrencyString(totalCurrencyCode)
 }
 
-/** Shows how the monthly costs are divided between the tags. A tap on a tag of the legend selects it. */
+private fun getRingRowWidth(fontScale: Float): Dp =
+    ringSize * fontScale.coerceIn(1f, 1.4f) + headerSpacing + minLegendWidth * fontScale
+
+/** Whether ring, legend and both tiles fit next to each other. */
+internal fun hasSpaceForTiles(
+    width: Dp,
+    fontScale: Float,
+): Boolean = width >= getRingRowWidth(fontScale) + tilesSpacing + tilesWidth * fontScale.coerceAtLeast(1f)
+
+/**
+ * Shows how the monthly costs are divided between the tags. A tap on a tag of the legend selects it.
+ *
+ * @param tiles shown beside the legend, only if [hasSpaceForTiles]
+ */
 @Composable
 internal fun TagRingHeader(
     entries: List<TagRingEntry>,
@@ -80,14 +97,44 @@ internal fun TagRingHeader(
     monthlyTotal: String,
     onEntryClick: (TagRingEntry) -> Unit,
     modifier: Modifier = Modifier,
+    tiles: HomeTotals? = null,
 ) {
     // A tag that was picked from "Other" takes its place in the legend.
     val isPickedFromOther = selectedEntry != null && selectedEntry !in entries
     val legendEntries = if (isPickedFromOther) entries.dropLast(1) + selectedEntry else entries
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth()) {
-        val neededWidth = ringSize * fontScale.coerceIn(1f, 1.4f) + headerSpacing + minLegendWidth * fontScale
-        if (maxWidth >= neededWidth) {
+        val neededWidth = getRingRowWidth(fontScale)
+        if (tiles != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(tilesSpacing),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(headerSpacing),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    TagRing(entries = entries, selectedEntry = selectedEntry, monthlyTotal = monthlyTotal)
+                    Legend(legendEntries, selectedEntry, onEntryClick, Modifier.weight(1f))
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.width(tilesWidth * fontScale.coerceAtLeast(1f)),
+                ) {
+                    TotalTile(
+                        stringResource(Res.string.home_summary_weekly),
+                        tiles.weekly,
+                        Modifier.fillMaxWidth(),
+                    )
+                    TotalTile(
+                        stringResource(Res.string.home_summary_yearly),
+                        tiles.yearly,
+                        Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        } else if (maxWidth >= neededWidth) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(headerSpacing),
@@ -315,8 +362,23 @@ private fun HomeSummaryLargeFontPreview() {
     HomeSummaryPreviewContent(ThemeMode.Light)
 }
 
+@Preview(widthDp = 720)
 @Composable
-private fun HomeSummaryPreviewContent(themeMode: ThemeMode) {
+private fun HomeSummaryWidePreview() {
+    HomeSummaryPreviewContent(ThemeMode.Light, areTilesBeside = true)
+}
+
+@Preview(widthDp = 720, locale = "de")
+@Composable
+private fun HomeSummaryWideDarkGermanPreview() {
+    HomeSummaryPreviewContent(ThemeMode.Dark, areTilesBeside = true)
+}
+
+@Composable
+private fun HomeSummaryPreviewContent(
+    themeMode: ThemeMode,
+    areTilesBeside: Boolean = false,
+) {
     val housing = TagRingEntry.Single(Tag("Housing", 0xFF2563EB, id = 1), 85, CurrencyTotal(800.0, "USD"))
     val untagged = TagRingEntry.Single(null, 15, CurrencyTotal(141.0, "USD"))
     val totals = HomeTotals(weekly = "$217.15", monthly = "$941.00", yearly = "$11,292.00")
@@ -329,6 +391,7 @@ private fun HomeSummaryPreviewContent(themeMode: ThemeMode) {
                         selectedEntry = selectedEntry,
                         monthlyTotal = totals.monthly,
                         onEntryClick = {},
+                        tiles = totals.takeIf { areTilesBeside },
                     )
                 }
                 TotalTiles(totals = totals)
