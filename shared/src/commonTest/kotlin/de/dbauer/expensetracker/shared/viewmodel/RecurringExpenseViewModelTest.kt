@@ -9,9 +9,12 @@ import de.dbauer.expensetracker.shared.model.TagRingEntry
 import de.dbauer.expensetracker.shared.model.TestExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
+import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -30,6 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -157,6 +161,72 @@ class RecurringExpenseViewModelTest {
             assertEquals(listOf(1, 2), shownIds())
             assertTrue(viewModel.filteredExpenses.all { it.countsAs == null })
             assertEquals(35f, viewModel.filteredMonthlyExpense)
+        }
+
+    @Test
+    fun `click on the ring switches between percentages and amounts`() =
+        runHomeTest {
+            insert(1, 30f, "EUR", tags = listOf(phone))
+            insert(2, 5f, "EUR", tags = listOf(streaming))
+            viewModel.onTagClick(streaming)
+            assertFalse(viewModel.showTagAmounts)
+
+            viewModel.onRingClick()
+
+            assertTrue(viewModel.showTagAmounts)
+            assertEquals(streaming, viewModel.selectedEntry?.tag)
+
+            viewModel.onRingClick()
+
+            assertFalse(viewModel.showTagAmounts)
+        }
+
+    @Test
+    fun `fast clicks on the ring all count while saving is slow`() =
+        runHomeTest {
+            viewModel.viewModelScope.cancel()
+            val fastPreference = preferences.showTagAmounts
+            val slowPreferences =
+                object : IUserPreferencesRepository by preferences {
+                    override val showTagAmounts =
+                        object : IUserPreferencesRepository.IPreference<Boolean> by fastPreference {
+                            override suspend fun save(value: Boolean) {
+                                delay(100.milliseconds)
+                                fastPreference.save(value)
+                            }
+                        }
+                }
+            viewModel =
+                RecurringExpenseViewModel(repository, TestExchangeRateProvider("SSP"), slowPreferences) { now }
+
+            viewModel.onRingClick()
+            assertTrue(viewModel.showTagAmounts)
+            viewModel.onRingClick()
+            assertFalse(viewModel.showTagAmounts)
+
+            // Only the first click is saved.
+            advanceTimeBy(150.milliseconds)
+            assertTrue(fastPreference.get().first())
+            assertFalse(viewModel.showTagAmounts)
+
+            advanceTimeBy(100.milliseconds)
+            assertFalse(fastPreference.get().first())
+            assertFalse(viewModel.showTagAmounts)
+
+            // Changes from elsewhere, like a restored backup, still arrive.
+            fastPreference.save(true)
+            assertTrue(viewModel.showTagAmounts)
+        }
+
+    @Test
+    fun `amounts are still shown after a restart`() =
+        runHomeTest {
+            viewModel.onRingClick()
+            viewModel.viewModelScope.cancel()
+
+            viewModel = RecurringExpenseViewModel(repository, TestExchangeRateProvider("SSP"), preferences) { now }
+
+            assertTrue(viewModel.showTagAmounts)
         }
 
     @Test

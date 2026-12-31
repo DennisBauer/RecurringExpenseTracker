@@ -67,6 +67,7 @@ class KSafeUserPreferencesRepository(
         )
 
     override val gridMode = preference("IS_GRID_MODE", false)
+    override val showTagAmounts = preference("SHOW_TAG_AMOUNTS", false)
     override val biometricSecurity = preference("BIOMETRIC_SECURITY", false)
     override val defaultCurrency = preference("DEFAULT_CURRENCY", "")
     override val showConvertedCurrency = preference("SHOW_CONVERTED_CURRENCY", true)

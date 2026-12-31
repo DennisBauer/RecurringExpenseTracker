@@ -25,6 +25,7 @@ private class FakePreference<T>(private val default: T) : IUserPreferencesReposi
 
 class FakeUserPreferencesRepository() : IUserPreferencesRepository {
     override val gridMode: IUserPreferencesRepository.IPreference<Boolean> = FakePreference(false)
+    override val showTagAmounts: IUserPreferencesRepository.IPreference<Boolean> = FakePreference(false)
     override val biometricSecurity: IUserPreferencesRepository.IPreference<Boolean> = FakePreference(true)
     override val defaultCurrency: IUserPreferencesRepository.IPreference<String> = FakePreference("EUR")
     override val showConvertedCurrency: IUserPreferencesRepository.IPreference<Boolean> = FakePreference(true)

@@ -127,6 +127,8 @@ fun RecurringExpenseOverview(
                         entries = ringEntries,
                         selectedEntry = selectedEntry,
                         monthlyTotal = totals.monthly,
+                        showAmounts = recurringExpenseViewModel.showTagAmounts,
+                        onRingClick = recurringExpenseViewModel::onRingClick,
                         onEntryClick = { entry ->
                             when (entry) {
                                 is TagRingEntry.Single -> recurringExpenseViewModel.onTagClick(entry.tag)

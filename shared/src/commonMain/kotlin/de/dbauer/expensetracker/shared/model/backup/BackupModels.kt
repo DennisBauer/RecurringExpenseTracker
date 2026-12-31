@@ -127,6 +127,7 @@ data class BackupSettings(
     val themeMode: String? = null,
     val defaultTab: String? = null,
     val gridMode: Boolean? = null,
+    val showTagAmounts: Boolean? = null,
     /** Empty if the app follows the currency of the system. */
     val defaultCurrency: String? = null,
     val showConvertedCurrency: Boolean? = null,

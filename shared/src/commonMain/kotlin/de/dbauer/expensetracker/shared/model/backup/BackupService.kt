@@ -177,6 +177,7 @@ class BackupService(
                 themeMode = themeModeToName(themeMode.get().first()),
                 defaultTab = defaultTabToName(defaultTab.get().first()),
                 gridMode = gridMode.get().first(),
+                showTagAmounts = showTagAmounts.get().first(),
                 defaultCurrency = defaultCurrency.get().first(),
                 showConvertedCurrency = showConvertedCurrency.get().first(),
                 upcomingHorizonMonths = upcomingPaymentHorizonMonths.get().first(),
@@ -193,6 +194,7 @@ class BackupService(
             themeModeFromName(settings.themeMode)?.let { themeMode.save(it) }
             defaultTabFromName(settings.defaultTab)?.let { defaultTab.save(it) }
             settings.gridMode?.let { gridMode.save(it) }
+            settings.showTagAmounts?.let { showTagAmounts.save(it) }
             settings.validDefaultCurrency()?.let { defaultCurrency.save(it) }
             settings.showConvertedCurrency?.let { showConvertedCurrency.save(it) }
             settings.upcomingHorizonMonths

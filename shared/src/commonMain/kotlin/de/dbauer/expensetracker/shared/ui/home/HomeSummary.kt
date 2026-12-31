@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.ui.home
 
 import Constants
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -21,7 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +52,9 @@ import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.home_empty_title
 import recurringexpensetracker.shared.generated.resources.home_ring_selected_share
 import recurringexpensetracker.shared.generated.resources.home_ring_share
+import recurringexpensetracker.shared.generated.resources.home_ring_share_amount
+import recurringexpensetracker.shared.generated.resources.home_ring_show_amounts
+import recurringexpensetracker.shared.generated.resources.home_ring_show_percentages
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
@@ -54,6 +62,9 @@ import recurringexpensetracker.shared.generated.resources.home_summary_yearly
 private val ringSize = 176.dp
 private val headerSpacing = 12.dp
 private val minLegendWidth = 140.dp
+
+/** In a narrower legend an amount leaves too little space for the title beside it. */
+private val minLegendWidthForAmounts = 170.dp
 private val tilesSpacing = 24.dp
 private val tilesWidth = 200.dp
 
@@ -86,8 +97,10 @@ internal fun hasSpaceForTiles(
 ): Boolean = width >= getRingRowWidth(fontScale) + tilesSpacing + tilesWidth * fontScale.coerceAtLeast(1f)
 
 /**
- * Shows how the monthly costs are divided between the tags. A tap on a tag of the legend selects it.
+ * Shows how the monthly costs are divided between the tags. A tap on a tag of the legend selects it, and a tap
+ * on the ring switches the legend between percentages and amounts.
  *
+ * @param showAmounts whether the legend shows amounts instead of percentages
  * @param tiles shown beside the legend, only if [hasSpaceForTiles]
  */
 @Composable
@@ -95,6 +108,8 @@ internal fun TagRingHeader(
     entries: List<TagRingEntry>,
     selectedEntry: TagRingEntry.Single?,
     monthlyTotal: String,
+    showAmounts: Boolean,
+    onRingClick: () -> Unit,
     onEntryClick: (TagRingEntry) -> Unit,
     modifier: Modifier = Modifier,
     tiles: HomeTotals? = null,
@@ -103,6 +118,15 @@ internal fun TagRingHeader(
     val isPickedFromOther = selectedEntry != null && selectedEntry !in entries
     val legendEntries = if (isPickedFromOther) entries.dropLast(1) + selectedEntry else entries
     val fontScale = LocalDensity.current.fontScale
+    val ring = @Composable {
+        TagRing(
+            entries = entries,
+            selectedEntry = selectedEntry,
+            monthlyTotal = monthlyTotal,
+            showAmounts = showAmounts,
+            onClick = onRingClick,
+        )
+    }
     BoxWithConstraints(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth()) {
         val neededWidth = getRingRowWidth(fontScale)
         if (tiles != null) {
@@ -115,8 +139,8 @@ internal fun TagRingHeader(
                     horizontalArrangement = Arrangement.spacedBy(headerSpacing),
                     modifier = Modifier.weight(1f),
                 ) {
-                    TagRing(entries = entries, selectedEntry = selectedEntry, monthlyTotal = monthlyTotal)
-                    Legend(legendEntries, selectedEntry, onEntryClick, Modifier.weight(1f))
+                    ring()
+                    Legend(legendEntries, selectedEntry, showAmounts, onEntryClick, Modifier.weight(1f))
                 }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -140,16 +164,16 @@ internal fun TagRingHeader(
                 horizontalArrangement = Arrangement.spacedBy(headerSpacing),
                 modifier = Modifier.widthIn(max = 560.dp),
             ) {
-                TagRing(entries = entries, selectedEntry = selectedEntry, monthlyTotal = monthlyTotal)
-                Legend(legendEntries, selectedEntry, onEntryClick, Modifier.weight(1f))
+                ring()
+                Legend(legendEntries, selectedEntry, showAmounts, onEntryClick, Modifier.weight(1f))
             }
         } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(headerSpacing),
             ) {
-                TagRing(entries = entries, selectedEntry = selectedEntry, monthlyTotal = monthlyTotal)
-                Legend(legendEntries, selectedEntry, onEntryClick)
+                ring()
+                Legend(legendEntries, selectedEntry, showAmounts, onEntryClick)
             }
         }
     }
@@ -159,16 +183,22 @@ internal fun TagRingHeader(
 private fun Legend(
     entries: List<TagRingEntry>,
     selectedEntry: TagRingEntry.Single?,
+    showAmounts: Boolean,
     onEntryClick: (TagRingEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
-        entries.forEach { entry ->
-            LegendEntry(
-                entry = entry,
-                isSelected = entry == selectedEntry,
-                onClick = { onEntryClick(entry) },
-            )
+    BoxWithConstraints(modifier = modifier) {
+        val isNarrow = maxWidth < minLegendWidthForAmounts * LocalDensity.current.fontScale
+        Column {
+            entries.forEach { entry ->
+                LegendEntry(
+                    entry = entry,
+                    isSelected = entry == selectedEntry,
+                    showAmount = showAmounts,
+                    isAmountBelow = isNarrow,
+                    onClick = { onEntryClick(entry) },
+                )
+            }
         }
     }
 }
@@ -178,11 +208,22 @@ private fun TagRing(
     entries: List<TagRingEntry>,
     selectedEntry: TagRingEntry.Single?,
     monthlyTotal: String,
+    showAmounts: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ringEntries = splitOther(entries, selectedEntry)
     val description =
-        if (selectedEntry == null) {
+        if (showAmounts) {
+            (selectedEntry?.let { listOf(it) } ?: ringEntries)
+                .map {
+                    stringResource(
+                        Res.string.home_ring_share_amount,
+                        it.getTitle(),
+                        it.monthlyCost.toCurrencyString(),
+                    )
+                }.joinToString()
+        } else if (selectedEntry == null) {
             ringEntries
                 .map { stringResource(Res.string.home_ring_share, it.getTitle(), it.percent) }
                 .joinToString()
@@ -193,6 +234,10 @@ private fun TagRing(
                 selectedEntry.percent,
             )
         }
+    val clickLabel =
+        stringResource(
+            if (showAmounts) Res.string.home_ring_show_percentages else Res.string.home_ring_show_amounts,
+        )
     SegmentRing(
         segments =
             ringEntries.map {
@@ -204,7 +249,10 @@ private fun TagRing(
             },
         contentDescription = description,
         size = ringSize,
-        modifier = modifier,
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick),
     ) {
         ShrinkingText(text = monthlyTotal, style = MaterialTheme.typography.headlineMedium)
         Text(
@@ -213,6 +261,12 @@ private fun TagRing(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = Icons.Default.SwapHoriz,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp).size(18.dp),
         )
     }
 }
@@ -362,6 +416,12 @@ private fun HomeSummaryLargeFontPreview() {
     HomeSummaryPreviewContent(ThemeMode.Light)
 }
 
+@Preview(widthDp = 360)
+@Composable
+private fun HomeSummaryNarrowPreview() {
+    HomeSummaryPreviewContent(ThemeMode.Light)
+}
+
 @Preview(widthDp = 720)
 @Composable
 private fun HomeSummaryWidePreview() {
@@ -381,6 +441,12 @@ private fun HomeSummaryPreviewContent(
 ) {
     val housing = TagRingEntry.Single(Tag("Housing", 0xFF2563EB, id = 1), 85, CurrencyTotal(800.0, "USD"))
     val untagged = TagRingEntry.Single(null, 15, CurrencyTotal(141.0, "USD"))
+    val longEntry =
+        TagRingEntry.Single(
+            Tag("Insurance and pension", 0xFFB99470, id = 2),
+            85,
+            CurrencyTotal(1234.56, "USD", isExchanged = true),
+        )
     val totals = HomeTotals(weekly = "$217.15", monthly = "$941.00", yearly = "$11,292.00")
     ExpenseTrackerThemePreview(themeMode = themeMode) {
         Surface {
@@ -390,10 +456,21 @@ private fun HomeSummaryPreviewContent(
                         entries = listOf(housing, untagged),
                         selectedEntry = selectedEntry,
                         monthlyTotal = totals.monthly,
+                        showAmounts = false,
+                        onRingClick = {},
                         onEntryClick = {},
                         tiles = totals.takeIf { areTilesBeside },
                     )
                 }
+                TagRingHeader(
+                    entries = listOf(longEntry, untagged),
+                    selectedEntry = null,
+                    monthlyTotal = "~$1,375.56",
+                    showAmounts = true,
+                    onRingClick = {},
+                    onEntryClick = {},
+                    tiles = totals.takeIf { areTilesBeside },
+                )
                 TotalTiles(totals = totals)
                 TotalsCard(totals = totals, hasUnconvertedExpenses = true)
                 EmptyRing(total = "$0.00", title = stringResource(Res.string.home_empty_title))

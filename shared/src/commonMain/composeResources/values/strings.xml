@@ -31,6 +31,9 @@
     <string name="home_counts_as">Counts as %1$s</string>
     <string name="home_ring_share">%1$s: %2$d percent</string>
     <string name="home_ring_selected_share">%1$s: %2$d percent of the monthly expenses</string>
+    <string name="home_ring_share_amount">%1$s: %2$s per month</string>
+    <string name="home_ring_show_amounts">Show amounts</string>
+    <string name="home_ring_show_percentages">Show percentages</string>
     <string name="home_empty_title">No expenses yet</string>
     <string name="home_empty_description">Add your first expense to see your monthly costs and next payments here.</string>
     <string name="home_empty_search">No matching expenses</string>

@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlin.time.Clock
@@ -58,7 +60,7 @@ data class HomeExpense(
 class RecurringExpenseViewModel(
     private val expenseRepository: IExpenseRepository,
     private val exchangeRateProvider: IExchangeRateProvider,
-    userPreferencesRepository: IUserPreferencesRepository,
+    private val userPreferencesRepository: IUserPreferencesRepository,
     now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
     /** @property monthlyCost in the default currency, or null if there is no exchange rate */
@@ -95,6 +97,13 @@ class RecurringExpenseViewModel(
     /** The tag the expenses are filtered by. It can also be a part of [TagRingEntry.Other]. */
     var selectedEntry by mutableStateOf<TagRingEntry.Single?>(null)
         private set
+
+    /** True if the legend of the ring shows what the tags cost, instead of their percentages. */
+    var showTagAmounts by mutableStateOf(false)
+        private set
+
+    private val tagAmountsMutex = Mutex()
+    private var pendingTagAmountsSaves = 0
 
     private val defaultCurrency = userPreferencesRepository.defaultCurrency.get()
     private val showConvertedCurrency = userPreferencesRepository.showConvertedCurrency.get()
@@ -153,6 +162,12 @@ class RecurringExpenseViewModel(
 
     init {
         viewModelScope.launch {
+            userPreferencesRepository.showTagAmounts.get().collect {
+                // An older value must not replace the one of the last click.
+                if (pendingTagAmountsSaves == 0) showTagAmounts = it
+            }
+        }
+        viewModelScope.launch {
             combine(
                 expensesSource,
                 expenseRepository.paymentRecords,
@@ -191,6 +206,21 @@ class RecurringExpenseViewModel(
         val selection = TagSelection(tag?.id)
         tagSelection = selection.takeIf { it != tagSelection }
         updateFilteredExpenses()
+    }
+
+    /** Switches the legend between percentages and amounts. */
+    fun onRingClick() {
+        val showAmounts = !showTagAmounts
+        // Not only after saving, so that a fast second click switches back.
+        showTagAmounts = showAmounts
+        pendingTagAmountsSaves++
+        viewModelScope.launch {
+            try {
+                tagAmountsMutex.withLock { userPreferencesRepository.showTagAmounts.save(showAmounts) }
+            } finally {
+                pendingTagAmountsSaves--
+            }
+        }
     }
 
     fun clearTagSelection() {
