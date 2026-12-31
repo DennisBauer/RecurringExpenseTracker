@@ -3,6 +3,7 @@ package de.dbauer.expensetracker.shared.model.datastore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -20,6 +21,11 @@ private class FakePreference<T>(private val default: T) : IUserPreferencesReposi
     @Composable
     override fun collectAsState(): State<T> {
         return value.collectAsState(default)
+    }
+
+    @Composable
+    override fun collectAsStateWithLifecycle(): State<T> {
+        return value.collectAsStateWithLifecycle()
     }
 }
 

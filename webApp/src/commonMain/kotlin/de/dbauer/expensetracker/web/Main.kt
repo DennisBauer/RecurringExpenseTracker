@@ -67,8 +67,8 @@ private suspend fun startApp() {
 
     ComposeViewport {
         val userPreferencesRepository = koinInject<IUserPreferencesRepository>()
-        val isGridMode by userPreferencesRepository.gridMode.collectAsState()
-        val selectedTheme by userPreferencesRepository.themeMode.collectAsState()
+        val isGridMode by userPreferencesRepository.gridMode.collectAsStateWithLifecycle()
+        val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
         val coroutineScope = rememberCoroutineScope()
 
         ExpenseTrackerTheme(themeMode = ThemeMode.fromInt(selectedTheme)) {

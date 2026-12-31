@@ -8,10 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.viewmodel.UpcomingPaymentsViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -35,7 +35,7 @@ internal fun UpcomingScreen(
     openExpenseId: Int? = null,
     viewModel: UpcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>(),
 ) {
-    val upcomingPayments by viewModel.upcomingPayments.collectAsState()
+    val upcomingPayments by viewModel.upcomingPayments.collectAsStateWithLifecycle()
     val listState = upcomingPayments?.let { rememberUpcomingListState(it) }
     val scope = rememberCoroutineScope()
     Scaffold(

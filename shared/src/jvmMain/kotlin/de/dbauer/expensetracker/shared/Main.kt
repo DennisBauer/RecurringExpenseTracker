@@ -35,7 +35,6 @@ fun main() {
 
     application {
         val userPreferencesRepository = koinInject<IUserPreferencesRepository>()
-        val isGridMode by userPreferencesRepository.gridMode.collectAsState()
         val syncCoordinator = koinInject<SyncCoordinator>()
         val applicationScope = rememberCoroutineScope()
 
@@ -70,8 +69,9 @@ fun main() {
                     .collect { syncCoordinator.onFocus() }
             }
 
+            val isGridMode by userPreferencesRepository.gridMode.collectAsStateWithLifecycle()
             // Use theme based on user setting
-            val selectedTheme by userPreferencesRepository.themeMode.collectAsState()
+            val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
             val coroutineScope = rememberCoroutineScope()
 
             ExpenseTrackerTheme(themeMode = ThemeMode.fromInt(selectedTheme)) {

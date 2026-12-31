@@ -32,7 +32,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -92,7 +92,7 @@ internal fun HomeScreen(
 ) {
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
     val isFilterRowVisible = recurringExpenseViewModel.isFilterRowVisible
-    val showArchived by recurringExpenseViewModel.showArchived.collectAsState()
+    val showArchived by recurringExpenseViewModel.showArchived.collectAsStateWithLifecycle()
 
     LaunchedEffect(openArchive) {
         if (openArchive) {

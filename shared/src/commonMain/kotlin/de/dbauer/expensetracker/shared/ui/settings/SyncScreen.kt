@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.asString
 import de.dbauer.expensetracker.shared.model.database.SafetyCopyReason
 import de.dbauer.expensetracker.shared.model.sync.SafetyCopyInfo
@@ -98,8 +98,8 @@ fun SyncScreen(
     modifier: Modifier = Modifier,
     viewModel: SyncViewModel = koinViewModel<SyncViewModel>(),
 ) {
-    val state by viewModel.state.collectAsState()
-    val isSyncing by viewModel.isSyncing.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val picker =
         rememberSyncFilePicker(
             onPickExisting = viewModel::onExistingFilePicked,

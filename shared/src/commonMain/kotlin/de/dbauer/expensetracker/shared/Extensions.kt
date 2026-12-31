@@ -51,7 +51,7 @@ suspend fun Flow<String>.getDefaultCurrencyCode(): String {
 @Composable
 fun useDarkTheme(): Boolean {
     val userPreferencesRepository = koinInject<IUserPreferencesRepository>()
-    val selectedTheme by userPreferencesRepository.themeMode.collectAsState()
+    val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
     return when (selectedTheme) {
         ThemeMode.Dark.value -> true
         ThemeMode.Light.value -> false

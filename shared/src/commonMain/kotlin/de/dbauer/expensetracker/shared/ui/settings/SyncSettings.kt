@@ -3,9 +3,9 @@ package de.dbauer.expensetracker.shared.ui.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.toLocaleString
 import de.dbauer.expensetracker.shared.viewmodel.SyncViewModel
@@ -32,7 +32,7 @@ fun SyncSettings(
 ) {
     if (!viewModel.isSupported) return
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     SettingsGroup(header = Res.string.sync_header, modifier = modifier) {
         SettingsClickableElement(
             title = stringResource(Res.string.sync_title),

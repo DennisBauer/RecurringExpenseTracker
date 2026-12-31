@@ -92,11 +92,14 @@ class ConfigureWidgetActivity : AppCompatActivity() {
             val biometricCancel = stringResource(Res.string.cancel)
             ExpenseTrackerTheme {
                 ConfigurationContent(
-                    isBiometricEnabled = userPreferencesRepository.biometricSecurity.collectAsState().value,
-                    isGridModeEnabled = userPreferencesRepository.gridMode.collectAsState().value,
+                    isBiometricEnabled =
+                        userPreferencesRepository.biometricSecurity
+                            .collectAsStateWithLifecycle()
+                            .value,
+                    isGridModeEnabled = userPreferencesRepository.gridMode.collectAsStateWithLifecycle().value,
                     isWidgetBackgroundTransparent =
                         userPreferencesRepository.widgetBackgroundTransparent
-                            .collectAsState()
+                            .collectAsStateWithLifecycle()
                             .value,
                     onShowBiometricPrompt = {
                         biometricPromptManager.showBiometricPrompt(

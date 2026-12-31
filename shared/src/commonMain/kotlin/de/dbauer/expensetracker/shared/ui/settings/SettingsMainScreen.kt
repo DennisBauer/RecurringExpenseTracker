@@ -28,7 +28,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.ui.DefaultTab
 import de.dbauer.expensetracker.shared.ui.NavigationTarget
 import de.dbauer.expensetracker.shared.ui.ThemeMode
@@ -126,7 +126,7 @@ internal fun SettingsMainScreen(
             )
             SettingsClickableElementWithToggle(
                 title = stringResource(Res.string.settings_show_converted_currency),
-                checked = viewModel.showConvertedCurrency.collectAsState().value,
+                checked = viewModel.showConvertedCurrency.collectAsStateWithLifecycle().value,
                 icon = Icons.Rounded.CurrencyExchange,
                 onCheckedChange = viewModel::onShowConvertedCurrency,
             )
@@ -163,7 +163,7 @@ internal fun SettingsMainScreen(
         }
     }
     if (viewModel.showThemeSelectionDialog) {
-        val selectedTheme by viewModel.selectedThemeMode.collectAsState(ThemeMode.FollowSystem)
+        val selectedTheme by viewModel.selectedThemeMode.collectAsStateWithLifecycle(ThemeMode.FollowSystem)
         SettingsChoiceSheet(
             title = stringResource(Res.string.settings_theme_mode),
             options = listOf(ThemeMode.FollowSystem, ThemeMode.Dark, ThemeMode.Light, ThemeMode.Amoled),
@@ -173,7 +173,7 @@ internal fun SettingsMainScreen(
             onDismiss = viewModel::onDismissThemeSelectionDialog,
         )
     } else if (viewModel.showDefaultTabSelectionDialog) {
-        val defaultTab by viewModel.selectedDefaultTab.collectAsState(DefaultTab.Home)
+        val defaultTab by viewModel.selectedDefaultTab.collectAsStateWithLifecycle(DefaultTab.Home)
         SettingsChoiceSheet(
             title = stringResource(Res.string.settings_default_tab),
             options = listOf(DefaultTab.Home, DefaultTab.Upcoming),
@@ -183,7 +183,8 @@ internal fun SettingsMainScreen(
             onDismiss = viewModel::onDismissDefaultTabSelectionDialog,
         )
     } else if (viewModel.showUpcomingHorizonSelectionDialog) {
-        val upcomingHorizon by viewModel.selectedUpcomingHorizon.collectAsState(UpcomingHorizon.TenYears)
+        val upcomingHorizon by viewModel.selectedUpcomingHorizon
+            .collectAsStateWithLifecycle(UpcomingHorizon.TenYears)
         SettingsChoiceSheet(
             title = stringResource(Res.string.settings_upcoming_horizon),
             options = UpcomingHorizon.entries,
@@ -198,7 +199,8 @@ internal fun SettingsMainScreen(
                 initialHour = 8,
                 initialMinute = 0,
             )
-        val upcomingPaymentNotificationTime by viewModel.upcomingPaymentNotificationTime.collectAsState()
+        val upcomingPaymentNotificationTime by viewModel.upcomingPaymentNotificationTime
+            .collectAsStateWithLifecycle()
         upcomingPaymentNotificationTime.takeIf { it >= 0 }?.let { initialTime ->
             timePickerState.hour = initialTime / 60
             timePickerState.minute = initialTime % 60
@@ -210,7 +212,7 @@ internal fun SettingsMainScreen(
         )
     } else if (viewModel.upcomingPaymentNotificationDaysAdvanceDialog) {
         val upcomingPaymentNotificationDaysAdvance by viewModel.upcomingPaymentNotificationDaysAdvance
-            .collectAsState()
+            .collectAsStateWithLifecycle()
         var days by rememberSaveable { mutableStateOf("") }
         upcomingPaymentNotificationDaysAdvance.takeIf { it >= 0 }?.let { daysAdvance ->
             days = daysAdvance.toString()
@@ -265,10 +267,10 @@ private fun GeneralSettings(
     isTagsOpen: Boolean,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
-    val selectedTheme by viewModel.selectedThemeMode.collectAsState(ThemeMode.FollowSystem)
-    val defaultTab by viewModel.selectedDefaultTab.collectAsState(DefaultTab.Home)
-    val upcomingHorizon by viewModel.selectedUpcomingHorizon.collectAsState(UpcomingHorizon.TenYears)
-    val tagCount by viewModel.tagCount.collectAsState(null)
+    val selectedTheme by viewModel.selectedThemeMode.collectAsStateWithLifecycle(ThemeMode.FollowSystem)
+    val defaultTab by viewModel.selectedDefaultTab.collectAsStateWithLifecycle(DefaultTab.Home)
+    val upcomingHorizon by viewModel.selectedUpcomingHorizon.collectAsStateWithLifecycle(UpcomingHorizon.TenYears)
+    val tagCount by viewModel.tagCount.collectAsStateWithLifecycle(null)
 
     SettingsGroup(header = Res.string.settings_general) {
         SettingsClickableElement(
@@ -306,9 +308,9 @@ private fun NotificationSettings(
     navigateToPermissionsSettings: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
-    val notificationsEnabled by viewModel.upcomingPaymentNotification.collectAsState()
-    val notificationTime by viewModel.upcomingPaymentNotificationTime.collectAsState()
-    val daysInAdvance by viewModel.upcomingPaymentNotificationDaysAdvance.collectAsState()
+    val notificationsEnabled by viewModel.upcomingPaymentNotification.collectAsStateWithLifecycle()
+    val notificationTime by viewModel.upcomingPaymentNotificationTime.collectAsStateWithLifecycle()
+    val daysInAdvance by viewModel.upcomingPaymentNotificationDaysAdvance.collectAsStateWithLifecycle()
 
     SettingsGroup(header = Res.string.settings_notifications) {
         SettingsClickableElementWithToggle(
