@@ -103,11 +103,12 @@ dependencies {
     // Koin dependencies
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)
-    implementation(libs.koin.androidx.compose)
     implementation(libs.koin.core)
 
     compileOnly(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+
+    ktlintRuleset(libs.ktlint)
 }
 
 aboutLibraries {

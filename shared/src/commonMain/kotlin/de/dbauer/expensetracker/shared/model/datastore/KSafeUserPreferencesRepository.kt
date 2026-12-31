@@ -3,6 +3,8 @@ package de.dbauer.expensetracker.shared.model.datastore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.anifantakis.lib.ksafe.KSafe
 import eu.anifantakis.lib.ksafe.KSafeWriteMode
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +55,12 @@ class KSafeUserPreferencesRepository(
 
         @Composable
         override fun collectAsState(): State<T> = get().collectAsState(defaultValue)
+
+        @Composable
+        override fun collectAsStateWithLifecycle(): State<T> {
+            // Remembered, because a new flow would start collecting again.
+            return remember(this) { get() }.collectAsStateWithLifecycle(defaultValue)
+        }
     }
 
     private inline fun <reified T> preference(

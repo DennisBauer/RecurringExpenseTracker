@@ -29,8 +29,8 @@ fun MainViewController(): UIViewController {
 
     return ComposeUIViewController {
         val userPreferencesRepository = koinInject<IUserPreferencesRepository>()
-        val isGridMode by userPreferencesRepository.gridMode.collectAsState()
-        val selectedTheme by userPreferencesRepository.themeMode.collectAsState()
+        val isGridMode by userPreferencesRepository.gridMode.collectAsStateWithLifecycle()
+        val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
 
         ExpenseTrackerTheme(themeMode = ThemeMode.fromInt(selectedTheme)) {
             Surface(

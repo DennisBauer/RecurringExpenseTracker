@@ -10,8 +10,13 @@ interface IUserPreferencesRepository {
 
         fun get(): Flow<T>
 
+        /** Only for places without a lifecycle, like the home screen widget. */
         @Composable
         fun collectAsState(): State<T>
+
+        /** Pauses while the app isn't visible. */
+        @Composable
+        fun collectAsStateWithLifecycle(): State<T>
     }
 
     val gridMode: IPreference<Boolean>

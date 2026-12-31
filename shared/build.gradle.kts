@@ -109,10 +109,10 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.koin.android)
-            implementation(libs.koin.androidx.compose)
             implementation(libs.sqlite.framework)
         }
         commonMain.dependencies {
+            implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.navigation.compose)
 
@@ -123,7 +123,6 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
-            implementation(libs.compose.ui.backhandler)
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.navigationevent.compose)
 

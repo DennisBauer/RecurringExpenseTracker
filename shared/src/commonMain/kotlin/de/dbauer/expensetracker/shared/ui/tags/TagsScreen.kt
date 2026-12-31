@@ -44,7 +44,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,6 +58,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.ui.ThemeMode
@@ -97,7 +97,7 @@ fun TagsScreen(
     val coroutineScope = rememberCoroutineScope()
     val snackbarDeleteMessage = stringResource(Res.string.tags_deleted)
     val snackbarDeleteAction = stringResource(Res.string.tags_delete_undo)
-    val tags by viewModel.tags.collectAsState()
+    val tags by viewModel.tags.collectAsStateWithLifecycle()
 
     val onDeleteTag = { tag: Tag ->
         snackbarHostState.currentSnackbarData?.dismiss()

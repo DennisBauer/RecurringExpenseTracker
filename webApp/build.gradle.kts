@@ -49,3 +49,7 @@ configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
     version.set(libs.versions.ktlint.version.get())
     enableExperimentalRules.set(true)
 }
+
+dependencies {
+    ktlintRuleset(libs.ktlint)
+}

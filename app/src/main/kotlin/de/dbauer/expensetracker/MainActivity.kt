@@ -186,8 +186,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContent {
-            val isGridMode by userPreferencesRepository.gridMode.collectAsState()
-            val biometricSecurity by userPreferencesRepository.biometricSecurity.collectAsState()
+            val isGridMode by userPreferencesRepository.gridMode.collectAsStateWithLifecycle()
+            val biometricSecurity by userPreferencesRepository.biometricSecurity.collectAsStateWithLifecycle()
 
             var notificationPermissionGranted by rememberSaveable { mutableStateOf(true) }
             var notificationPermissionState: PermissionState? = null
@@ -198,7 +198,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             // Use theme based on user setting
-            val selectedTheme by userPreferencesRepository.themeMode.collectAsState()
+            val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
             val useDarkTheme =
                 when (selectedTheme) {
                     ThemeMode.Dark.value, ThemeMode.Amoled.value -> true

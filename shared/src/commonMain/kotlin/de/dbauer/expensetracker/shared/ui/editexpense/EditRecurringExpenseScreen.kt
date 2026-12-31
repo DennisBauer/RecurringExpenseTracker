@@ -252,7 +252,7 @@ fun EditRecurringExpenseScreen(
                         MultipleRemindersOption(
                             expenseNotificationEnabledGlobally =
                                 viewModel.expenseNotificationEnabledGlobally
-                                    .collectAsState()
+                                    .collectAsStateWithLifecycle()
                                     .value,
                             notifyForExpense = viewModel.notifyForExpense,
                             onNotifyForExpenseChange = viewModel::onNotifyForExpenseChange,

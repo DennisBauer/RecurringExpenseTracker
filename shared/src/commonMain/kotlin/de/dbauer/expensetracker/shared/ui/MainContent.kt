@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -129,7 +129,7 @@ fun MainContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val backupService = koinInject<IBackupService>()
     val syncService = koinInject<ISyncService>()
-    val syncState by syncService.state.collectAsState()
+    val syncState by syncService.state.collectAsStateWithLifecycle()
     var dismissedSyncState by remember { mutableStateOf<SyncState?>(null) }
     val currentUpdateWidget by rememberUpdatedState(updateWidget)
     val expenseAutoArchiver = koinInject<ExpenseAutoArchiver>()
