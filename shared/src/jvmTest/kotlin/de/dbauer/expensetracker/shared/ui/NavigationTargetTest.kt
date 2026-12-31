@@ -27,6 +27,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Uses real back stacks, without showing the screens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -229,6 +230,50 @@ class NavigationTargetTest {
     fun `closing a page does nothing if none is open`() {
         content.closePage()
         assertEquals(emptyList(), closeAll())
+    }
+
+    @Test
+    fun `nothing is marked if no page is open`() {
+        assertNull(content.findOpenTarget())
+    }
+
+    @Test
+    fun `the page on the right is marked`() {
+        listOf(
+            NavigationTarget.ExpenseDetails(1),
+            NavigationTarget.Tags,
+            NavigationTarget.DefaultCurrency,
+            NavigationTarget.Sync,
+            NavigationTarget.About,
+        ).forEach { target ->
+            open(target)
+            assertEquals(target, content.findOpenTarget())
+        }
+        content.navigate(SettingsPaneLibraries)
+        assertEquals(NavigationTarget.About, content.findOpenTarget())
+    }
+
+    @Test
+    fun `an edited expense is marked`() {
+        open(NavigationTarget.ExpenseDetails(1))
+        open(NavigationTarget.EditExpense(2))
+        assertEquals(NavigationTarget.ExpenseDetails(2), content.findOpenTarget())
+        content.navigate(TagsPane)
+        assertEquals(NavigationTarget.ExpenseDetails(2), content.findOpenTarget())
+    }
+
+    @Test
+    fun `new and duplicated expenses are not marked`() {
+        listOf(NavigationTarget.NewExpense, NavigationTarget.DuplicateExpense(1)).forEach { form ->
+            open(NavigationTarget.Settings)
+            open(NavigationTarget.Tags)
+            open(form)
+            assertNull(content.findOpenTarget())
+            content.navigate(TagsPane)
+            assertNull(content.findOpenTarget())
+            content.popBackStack<EditExpensePane>(inclusive = true)
+            assertEquals(NavigationTarget.Tags, content.findOpenTarget())
+        }
     }
 
     @Test

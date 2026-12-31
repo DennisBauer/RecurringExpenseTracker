@@ -266,6 +266,12 @@ fun MainContent(
         )
     }
 
+    // Marked in the list or the settings beside it. A state, because otherwise every new value would create the graph
+    // again.
+    val openTarget by rememberUpdatedState(
+        remember(backStackEntry, hasTwoPanes) { if (hasTwoPanes) navController.findOpenTarget() else null },
+    )
+
     // Problems that solve themselves are only shown on the sync screen.
     val syncProblem = syncState.takeUnless { it.isTemporaryProblem }?.problemMessage()
     val syncBanner: @Composable () -> Unit = {
@@ -294,6 +300,7 @@ fun MainContent(
                 onExpenseLongClick = openOptions,
                 banner = syncBanner,
                 openArchive = backStackEntry.toRoute<HomePane>().showArchived,
+                openExpenseId = openTarget.expenseId,
             )
             LaunchedEffect(mainNavigationViewModel.shouldShowWhatsNew) {
                 if (mainNavigationViewModel.shouldShowWhatsNew) {
@@ -308,6 +315,7 @@ fun MainContent(
                 onExpenseLongClick = openOptions,
                 updateWidget = updateWidget,
                 banner = syncBanner,
+                openExpenseId = openTarget.expenseId,
             )
         }
         composable<SettingsPane> {
@@ -324,6 +332,7 @@ fun MainContent(
                 requestNotificationPermission = requestNotificationPermission,
                 navigateToPermissionsSettings = navigateToPermissionsSettings,
                 snackbarHostState = snackbarHostState,
+                openTarget = openTarget,
             )
         }
     }
@@ -507,6 +516,9 @@ fun MainContent(
         }
     }
 }
+
+private val NavigationTarget?.expenseId: Int?
+    get() = (this as? NavigationTarget.ExpenseDetails)?.expenseId
 
 @Preview
 @Composable

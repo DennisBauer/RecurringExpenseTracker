@@ -74,6 +74,7 @@ private val maxHomeWidth = 720.dp
 /**
  * @param openArchive shows the archived expenses at first
  * @param banner below the top bar
+ * @param openExpenseId the expense that is shown beside the list
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +86,7 @@ internal fun HomeScreen(
     banner: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     openArchive: Boolean = false,
+    openExpenseId: Int? = null,
     windowWidth: WindowWidth = currentWindowWidth(),
     recurringExpenseViewModel: RecurringExpenseViewModel = koinViewModel<RecurringExpenseViewModel>(),
 ) {
@@ -194,6 +196,7 @@ internal fun HomeScreen(
                     showArchived = showArchived,
                     onExpenseClick = onExpenseClick,
                     onExpenseLongClick = onExpenseLongClick,
+                    openExpenseId = openExpenseId,
                     state = scrollState,
                     contentPadding =
                         PaddingValues(

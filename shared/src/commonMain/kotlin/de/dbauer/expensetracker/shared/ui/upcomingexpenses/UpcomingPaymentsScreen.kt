@@ -78,7 +78,10 @@ import recurringexpensetracker.shared.generated.resources.upcoming_empty_title
 import recurringexpensetracker.shared.generated.resources.upcoming_paid_sum
 import recurringexpensetracker.shared.generated.resources.upcoming_placeholder_title
 
-/** @param listState null while the payments are loading */
+/**
+ * @param listState null while the payments are loading
+ * @param openExpenseId the expense that is shown beside the list
+ */
 @Composable
 internal fun UpcomingPaymentsScreen(
     listState: UpcomingListState?,
@@ -86,6 +89,7 @@ internal fun UpcomingPaymentsScreen(
     onExpenseLongClick: (expenseId: Int) -> Unit,
     updateWidget: () -> Unit,
     modifier: Modifier = Modifier,
+    openExpenseId: Int? = null,
     upcomingPaymentsViewModel: UpcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>(),
 ) {
     when {
@@ -102,6 +106,7 @@ internal fun UpcomingPaymentsScreen(
         else -> {
             UpcomingTimeline(
                 state = listState,
+                openExpenseId = openExpenseId,
                 onClickItem = { expenseId ->
                     upcomingPaymentsViewModel.onExpenseWithIdClicked(expenseId) {
                         onExpenseClick(expenseId)
@@ -133,6 +138,7 @@ private val minBottomSpace
 @Composable
 private fun UpcomingTimeline(
     state: UpcomingListState,
+    openExpenseId: Int?,
     onClickItem: (Int) -> Unit,
     onLongClickItem: (Int) -> Unit,
     onPaidChange: (UpcomingPaymentData, Boolean) -> Unit,
@@ -163,6 +169,7 @@ private fun UpcomingTimeline(
                 Box {
                     TimelineRows(
                         state = state,
+                        openExpenseId = openExpenseId,
                         onClickItem = onClickItem,
                         onLongClickItem = onLongClickItem,
                         onPaidChange = onPaidChange,
@@ -249,6 +256,7 @@ private fun Constraints.constrainHeight(height: Int) = height.coerceIn(minHeight
 @Composable
 private fun TimelineRows(
     state: UpcomingListState,
+    openExpenseId: Int?,
     onClickItem: (Int) -> Unit,
     onLongClickItem: (Int) -> Unit,
     onPaidChange: (UpcomingPaymentData, Boolean) -> Unit,
@@ -303,6 +311,7 @@ private fun TimelineRows(
                             payment = item.payment,
                             isFirst = item.isFirst,
                             isLast = item.isLast,
+                            isOpen = item.payment.id == openExpenseId,
                             onClick = { onClickItem(item.payment.id) },
                             onLongClick = { onLongClickItem(item.payment.id) },
                             onPaidChange = { onPaidChange(item.payment, it) },
@@ -476,6 +485,7 @@ private fun UpcomingPaymentsPreviewContent(themeMode: ThemeMode) {
         Surface(modifier = Modifier.fillMaxSize()) {
             UpcomingTimeline(
                 state = rememberUpcomingListState(previewUpcomingPayments),
+                openExpenseId = 1,
                 onClickItem = {},
                 onLongClickItem = {},
                 onPaidChange = { _, _ -> },

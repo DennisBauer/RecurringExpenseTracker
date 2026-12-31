@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -20,10 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import de.dbauer.expensetracker.shared.data.BottomNavigation
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
@@ -69,13 +73,34 @@ internal fun NavigationSideRail(
                     onClick = { onDestinationClick(item.route) },
                     icon = { Icon(imageVector = item.icon, contentDescription = null) },
                     label = {
-                        Text(text = stringResource(item.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = stringResource(item.name),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = railLabelSize(),
+                            // Relative to the font size, otherwise it would not shrink.
+                            letterSpacing =
+                                with(LocalTextStyle.current) {
+                                    (letterSpacing.value / fontSize.value).em
+                                },
+                        )
                     },
                     modifier = Modifier.width(railWidth),
                 )
             }
         }
     }
+}
+
+/** With a large font the labels shrink until they fit, but not below their size with a normal font. */
+@Composable
+private fun railLabelSize(): TextAutoSize {
+    val fontSize = LocalTextStyle.current.fontSize
+    val normalSize = with(LocalDensity.current) { fontSize.value.dp.toSp() }
+    return TextAutoSize.StepBased(
+        minFontSize = if (normalSize < fontSize) normalSize else fontSize,
+        maxFontSize = fontSize,
+    )
 }
 
 @Preview(widthDp = 80, heightDp = 640)

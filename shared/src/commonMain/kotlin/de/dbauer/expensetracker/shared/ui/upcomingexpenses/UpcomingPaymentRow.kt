@@ -25,6 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,11 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dbauer.expensetracker.shared.conditional
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.toDayMonthString
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.elements.TimelineMarker
+import de.dbauer.expensetracker.shared.ui.elements.markedAsOpen
+import de.dbauer.expensetracker.shared.ui.elements.openEntryColor
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import kotlinx.datetime.TimeZone
@@ -52,7 +59,11 @@ import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_unpaid
 import kotlin.time.Instant
 
-/** One payment of the timeline. The line connects it with the rows above and below. */
+/**
+ * One payment of the timeline. The line connects it with the rows above and below.
+ *
+ * @param isOpen if its expense is shown beside the list
+ */
 @Composable
 internal fun UpcomingPaymentRow(
     payment: UpcomingPaymentData,
@@ -62,7 +73,9 @@ internal fun UpcomingPaymentRow(
     onLongClick: () -> Unit,
     onPaidChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    isOpen: Boolean = false,
 ) {
+    val openColor = openEntryColor
     val color = if (payment.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +86,18 @@ internal fun UpcomingPaymentRow(
                     onLongClickLabel = stringResource(Res.string.expense_more_options),
                     onLongClick = onLongClick,
                     onClick = onClick,
-                ).padding(start = 16.dp, end = 4.dp)
+                ).markedAsOpen(isOpen)
+                .conditional(isOpen) {
+                    Modifier.drawBehind {
+                        val inset = 8.dp.toPx()
+                        drawRoundRect(
+                            color = openColor,
+                            topLeft = Offset(inset, 0f),
+                            size = Size(size.width - inset * 2, size.height),
+                            cornerRadius = CornerRadius(12.dp.toPx()),
+                        )
+                    }
+                }.padding(start = 16.dp, end = 4.dp)
                 .heightIn(min = 64.dp)
                 .height(IntrinsicSize.Min),
     ) {
@@ -212,6 +236,7 @@ private fun UpcomingPaymentRowPreviewContent(themeMode: ThemeMode) {
                         payment = it.payment,
                         isFirst = it.isFirst,
                         isLast = it.isLast,
+                        isOpen = it.payment.id == 1,
                         onClick = {},
                         onLongClick = {},
                         onPaidChange = {},
