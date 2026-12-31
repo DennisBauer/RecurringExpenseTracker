@@ -82,6 +82,13 @@ internal class AppNavigationState private constructor(
     val startTab: MainNavRoute get() = saved.startTab
     val selectedTab: MainNavRoute get() = saved.selectedTab
 
+    /** All of them, also the ones that aren't open. */
+    val tabs: List<MainNavRoute>
+        get() = mainDestinations.map { if (it.route.isSameTab(startTab)) startTab else it.route }
+
+    /** The last one is shown, and going back leads to the start tab. */
+    val openTabs: List<MainNavRoute> get() = listOf(startTab, selectedTab).distinct()
+
     /** The last one is on top. */
     val pages: List<OpenPage> get() = saved.pages
 
@@ -92,6 +99,8 @@ internal class AppNavigationState private constructor(
     /** The edit screen, also if the tags are open on top of it. */
     private val form: OpenPage? get() = pages.lastOrNull { it.route is EditExpensePane }
     private val formRoute: EditExpensePane? get() = form?.route as? EditExpensePane
+
+    val isFormOpen: Boolean get() = form != null
 
     val hasUnsavedInput: Boolean get() = form?.let { unsavedInput.isIn(it.id) } == true
 

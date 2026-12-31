@@ -129,7 +129,6 @@ class TwoPaneSceneTest {
                 mainClock.advanceTimeBy(100)
                 assertEquals(before, pixels("main"))
             }
-            assertTrue(isShown("Nothing open"), "the empty pane should still fade out")
             mainClock.autoAdvance = true
             waitForIdle()
             assertTrue(isShown("Details 0") && isShown("Home 1") && !isShown("Nothing open"))

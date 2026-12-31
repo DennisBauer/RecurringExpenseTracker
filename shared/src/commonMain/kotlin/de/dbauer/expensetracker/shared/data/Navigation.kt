@@ -1,8 +1,6 @@
 package de.dbauer.expensetracker.shared.data
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
@@ -28,21 +26,21 @@ data object SettingsPane : MainNavRoute
 @Serializable
 sealed interface PageRoute
 
+/** Opened from the settings. */
 @Serializable
-data object SettingsPaneAbout : PageRoute
+sealed interface SettingsPageRoute : PageRoute
 
 @Serializable
-data object SettingsPaneLibraries : PageRoute
+data object SettingsPaneAbout : SettingsPageRoute
 
 @Serializable
-data object SettingsPaneDefaultCurrency : PageRoute
+data object SettingsPaneLibraries : SettingsPageRoute
 
 @Serializable
-data object SettingsPaneSync : PageRoute
+data object SettingsPaneDefaultCurrency : SettingsPageRoute
 
-/** Start page of the content pane, nothing is open. */
 @Serializable
-object EmptyPane
+data object SettingsPaneSync : SettingsPageRoute
 
 @Serializable
 data class ExpenseDetailsPane(val expenseId: Int) : PageRoute
@@ -59,7 +57,3 @@ data object TagsPane : PageRoute
 
 @Serializable
 data object WhatsNew : PageRoute
-
-inline fun <reified T : Any> NavDestination?.isInRoute(vararg routes: T): Boolean {
-    return routes.any { route -> this?.hasRoute(route::class) == true }
-}

@@ -263,6 +263,26 @@ class AppNavigationStateTest {
     }
 
     @Test
+    fun `every tab can be the start tab`() {
+        mainDestinations.forEach { start ->
+            state = AppNavigationState(start.route)
+            assertEquals(start, state.selectedDestination)
+            assertEquals(listOf(start.route), state.openTabs)
+            (mainDestinations - start).forEach { other ->
+                state.navigateTo(
+                    when (other.route) {
+                        is HomePane -> NavigationTarget.Home
+                        UpcomingPane -> NavigationTarget.Upcoming
+                        SettingsPane -> NavigationTarget.Settings
+                    },
+                )
+                assertEquals(other, state.selectedDestination)
+                assertEquals(listOf(start.route, other.route), state.openTabs)
+            }
+        }
+    }
+
+    @Test
     fun `every opened page has its own id`() {
         val ids = mutableListOf<Int>()
         repeat(2) {

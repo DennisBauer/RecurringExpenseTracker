@@ -72,6 +72,7 @@ fun EditRecurringExpenseScreen(
     onDismiss: () -> Unit,
     onSaved: (expenseId: Int) -> Unit,
     onEditTagsClick: () -> Unit,
+    registerForm: (hasUnsavedInput: () -> Boolean) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     duplicateFromId: Int? = null,
@@ -91,6 +92,9 @@ fun EditRecurringExpenseScreen(
 
     val currentOnSaved by rememberUpdatedState(onSaved)
     LaunchedEffect(viewModel.savedExpenseId) { viewModel.savedExpenseId?.let { currentOnSaved(it) } }
+
+    val currentRegisterForm by rememberUpdatedState(registerForm)
+    LaunchedEffect(viewModel) { currentRegisterForm { viewModel.hasUnsavedChanges } }
 
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -318,6 +322,7 @@ private fun EditRecurringExpensePreview() {
                 onDismiss = {},
                 onSaved = {},
                 onEditTagsClick = {},
+                registerForm = {},
                 snackbarHostState = remember { SnackbarHostState() },
             )
         }

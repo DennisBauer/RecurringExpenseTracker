@@ -115,7 +115,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
-            implementation(libs.androidx.navigation.compose)
             implementation(libs.androidx.navigation3.ui)
 
             implementation(libs.compose.colorpicker)
@@ -162,7 +161,6 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
         }
     }
 }

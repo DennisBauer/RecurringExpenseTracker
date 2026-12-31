@@ -1,13 +1,11 @@
 package de.dbauer.expensetracker.shared.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,6 +28,9 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import androidx.navigation3.ui.defaultPopTransitionSpec
+import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
+import androidx.navigation3.ui.defaultTransitionSpec
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -40,7 +42,6 @@ import kotlinx.coroutines.launch
 private val mainPaneWidth = 412.dp
 private const val PANE_KEY = "pane"
 private const val EMPTY_PANE = "empty"
-private const val TRANSITION_MILLIS = 700
 
 /** Where an entry is shown. Entries without it are pages, which cover the main pane if there is only space for one. */
 internal enum class PaneRole {
@@ -149,24 +150,32 @@ private fun <T : Any> AnimatedPane(
     modifier: Modifier = Modifier,
     emptyPane: @Composable () -> Unit = {},
 ) {
-    val current = entries.lastOrNull()?.contentKey ?: EMPTY_PANE
-    val previous = entries.getOrNull(entries.lastIndex - 1)?.contentKey ?: EMPTY_PANE
+    val keys = listOf(EMPTY_PANE) + entries.map { it.contentKey }
+    val current = keys.last()
+    val previous = keys.getOrNull(keys.lastIndex - 1)
+    val lastKeys = remember { mutableStateOf(keys) }
+    val isPop =
+        remember(keys) {
+            val before = lastKeys.value
+            lastKeys.value = keys
+            keys.size < before.size && before.subList(0, keys.size) == keys
+        }
 
     val backState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(state = backState, isBackEnabled = isBackEnabled, onBackCompleted = onBack)
-    val gesture = backState.transitionState as? NavigationEventTransitionState.InProgress
+    val gesture = (backState.transitionState as? NavigationEventTransitionState.InProgress)?.latestEvent
 
     val transitionState = remember { SeekableTransitionState(current) }
-    if (gesture != null && isBackEnabled) {
-        val progress = gesture.latestEvent.progress
-        LaunchedEffect(progress, previous) { transitionState.seekTo(progress, previous) }
+    val transition = rememberTransition(transitionState)
+    if (gesture != null && isBackEnabled && previous != null) {
+        LaunchedEffect(gesture.progress, previous) { transitionState.seekTo(gesture.progress, previous) }
     } else {
         LaunchedEffect(current) {
             if (transitionState.currentState != current) {
                 transitionState.animateTo(current)
             } else if (transitionState.targetState != current) {
                 // The gesture was cancelled.
-                val millis = (transitionState.fraction * TRANSITION_MILLIS).toInt()
+                val millis = (transitionState.fraction * transition.totalDurationNanos / 1_000_000).toInt()
                 animate(transitionState.fraction, 0f, animationSpec = tween(millis)) { value, _ ->
                     launch { if (value > 0f) transitionState.seekTo(value) else transitionState.snapTo(current) }
                 }
@@ -176,10 +185,21 @@ private fun <T : Any> AnimatedPane(
 
     // A closed page is no longer part of the entries, but still visible until the animation ends.
     val visibleEntries = remember { mutableMapOf<Any, NavEntry<T>>() }
-    val transition = rememberTransition(transitionState)
     transition.AnimatedContent(
         modifier = modifier.fillMaxSize(),
-        transitionSpec = { fadeIn(tween(TRANSITION_MILLIS)) togetherWith fadeOut(tween(TRANSITION_MILLIS)) },
+        transitionSpec = {
+            // The same as Navigation uses for whole windows on this platform. They don't look at the scenes.
+            @Suppress("UNCHECKED_CAST")
+            val scope = this as AnimatedContentTransitionScope<Scene<T>>
+            val transform =
+                when {
+                    gesture != null -> defaultPredictivePopTransitionSpec<T>()(scope, gesture.swipeEdge)
+                    isPop -> defaultPopTransitionSpec<T>()(scope)
+                    else -> defaultTransitionSpec<T>()(scope)
+                }
+            // A closing page stays on top of the one below.
+            transform.apply { targetContentZIndex = keys.indexOf(targetState).toFloat() }
+        },
     ) { key ->
         val entry = entries.lastOrNull { it.contentKey == key } ?: visibleEntries[key]
         if (entry != null) {
@@ -190,9 +210,7 @@ private fun <T : Any> AnimatedPane(
     }
     SideEffect {
         entries.forEach { visibleEntries[it.contentKey] = it }
-        visibleEntries.keys.retainAll(
-            entries.map { it.contentKey }.toSet() +
-                setOf(transitionState.currentState, transitionState.targetState),
-        )
+        visibleEntries.keys
+            .retainAll(keys.toSet() + setOf(transitionState.currentState, transitionState.targetState))
     }
 }
