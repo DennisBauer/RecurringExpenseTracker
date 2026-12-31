@@ -15,6 +15,7 @@ interface IUserPreferencesRepository {
     }
 
     val gridMode: IPreference<Boolean>
+    val showTagAmounts: IPreference<Boolean>
     val biometricSecurity: IPreference<Boolean>
     val defaultCurrency: IPreference<String>
     val showConvertedCurrency: IPreference<Boolean>

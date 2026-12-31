@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,17 +36,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.TagRingEntry
+import de.dbauer.expensetracker.shared.ui.elements.ShrinkingText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.home_tag_none
 import recurringexpensetracker.shared.generated.resources.home_tag_other
 
-/** A tag of the legend with its share. Selects the tag, or opens the smaller ones. */
+/**
+ * A tag of the legend with its share or its monthly cost. Selects the tag, or opens the smaller ones.
+ *
+ * @param isAmountBelow whether the amount is below the title, so that both fit into a narrow legend
+ */
 @Composable
 internal fun LegendEntry(
     entry: TagRingEntry,
     isSelected: Boolean,
+    showAmount: Boolean,
+    isAmountBelow: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,19 +71,33 @@ internal fun LegendEntry(
                 .padding(horizontal = 8.dp),
     ) {
         TagDot(entry = entry, size = 14.dp)
-        Text(
-            text = entry.getTitle(),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = entry.percentText(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.getTitle(),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (showAmount && isAmountBelow) LegendValue(entry.monthlyCost.toCurrencyString())
+        }
+        when {
+            !showAmount -> LegendValue(entry.percentText())
+            !isAmountBelow -> LegendValue(entry.monthlyCost.toCurrencyString())
+        }
     }
+}
+
+@Composable
+private fun LegendValue(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    // A cut off amount would look like a smaller one.
+    ShrinkingText(
+        text = text,
+        style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+        modifier = modifier,
+    )
 }
 
 /** The smaller tags, which are only one entry in the ring. */

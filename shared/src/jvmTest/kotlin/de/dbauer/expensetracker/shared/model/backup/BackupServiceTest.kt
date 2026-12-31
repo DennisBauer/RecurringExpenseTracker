@@ -97,7 +97,8 @@ class BackupServiceTest {
             val exported = device.backupContent()
             assertEquals(sampleContent.expenses, exported.expenses)
             assertEquals(sampleContent.tags, exported.tags)
-            assertEquals(sampleContent.settings, exported.settings)
+            // The sample is older than this setting.
+            assertEquals(sampleContent.settings.copy(showTagAmounts = false), exported.settings)
 
             // And once more on another device.
             val other = device()
@@ -148,6 +149,29 @@ class BackupServiceTest {
                     .map { it.expense.currencyCode },
             )
             assertEquals(listOf("EUR", "USD"), dollarDevice.backupContent().expenses.map { it.currency })
+        }
+
+    @Test
+    fun tagAmountsAreRestoredButKeptIfTheBackupIsOlder() =
+        runTest {
+            val device = device()
+            device.preferences.showTagAmounts.save(true)
+            val backup = device.backup()
+
+            device.restore(BackupSamples.V1_PLAIN)
+            assertTrue(
+                device.preferences.showTagAmounts
+                    .get()
+                    .first(),
+            )
+
+            device.preferences.showTagAmounts.save(false)
+            device.restore(backup)
+            assertTrue(
+                device.preferences.showTagAmounts
+                    .get()
+                    .first(),
+            )
         }
 
     @Test
