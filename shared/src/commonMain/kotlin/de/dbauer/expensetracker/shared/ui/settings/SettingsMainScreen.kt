@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.ui.DefaultTab
+import de.dbauer.expensetracker.shared.ui.NavigationTarget
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.UpcomingHorizon
 import de.dbauer.expensetracker.shared.ui.elements.TimePickerDialog
@@ -85,7 +86,7 @@ import recurringexpensetracker.shared.generated.resources.tags_screen_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsMainScreen(
+internal fun SettingsMainScreen(
     onClickTags: () -> Unit,
     biometricsChecked: Boolean,
     canUseBiometric: Boolean,
@@ -99,6 +100,7 @@ fun SettingsMainScreen(
     onClickAbout: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    openTarget: NavigationTarget? = null,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
     Column(
@@ -110,7 +112,7 @@ fun SettingsMainScreen(
                 .centeredContent()
                 .padding(bottom = 16.dp),
     ) {
-        GeneralSettings(onClickTags = onClickTags)
+        GeneralSettings(onClickTags = onClickTags, isTagsOpen = openTarget == NavigationTarget.Tags)
         SettingsGroup(header = Res.string.settings_currency) {
             SettingsClickableElement(
                 title = stringResource(Res.string.settings_default_currency),
@@ -120,6 +122,7 @@ fun SettingsMainScreen(
                     },
                 onClick = onClickDefaultCurrency,
                 icon = Icons.Rounded.AttachMoney,
+                isOpen = openTarget == NavigationTarget.DefaultCurrency,
             )
             SettingsClickableElementWithToggle(
                 title = stringResource(Res.string.settings_show_converted_currency),
@@ -149,12 +152,13 @@ fun SettingsMainScreen(
         }
 
         BackupSettings(snackbarHostState = snackbarHostState)
-        SyncSettings(onClick = onClickSync)
+        SyncSettings(onClick = onClickSync, isOpen = openTarget == NavigationTarget.Sync)
         SettingsGroup(header = Res.string.settings_about) {
             SettingsClickableElement(
                 title = stringResource(Res.string.settings_about_app),
                 onClick = onClickAbout,
                 icon = Icons.Rounded.Info,
+                isOpen = openTarget == NavigationTarget.About,
             )
         }
     }
@@ -258,6 +262,7 @@ fun SettingsMainScreen(
 @Composable
 private fun GeneralSettings(
     onClickTags: () -> Unit,
+    isTagsOpen: Boolean,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
     val selectedTheme by viewModel.selectedThemeMode.collectAsState(ThemeMode.FollowSystem)
@@ -289,6 +294,7 @@ private fun GeneralSettings(
             value = tagCount?.toString().orEmpty(),
             onClick = onClickTags,
             icon = Icons.Rounded.Tag,
+            isOpen = isTagsOpen,
         )
     }
 }

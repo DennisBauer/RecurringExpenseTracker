@@ -1,6 +1,7 @@
 package de.dbauer.expensetracker.shared.ui
 
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import de.dbauer.expensetracker.shared.data.EditExpensePane
 import de.dbauer.expensetracker.shared.data.EmptyPane
@@ -9,6 +10,7 @@ import de.dbauer.expensetracker.shared.data.HomePane
 import de.dbauer.expensetracker.shared.data.SettingsPane
 import de.dbauer.expensetracker.shared.data.SettingsPaneAbout
 import de.dbauer.expensetracker.shared.data.SettingsPaneDefaultCurrency
+import de.dbauer.expensetracker.shared.data.SettingsPaneLibraries
 import de.dbauer.expensetracker.shared.data.SettingsPaneSync
 import de.dbauer.expensetracker.shared.data.TagsPane
 import de.dbauer.expensetracker.shared.data.UpcomingPane
@@ -153,4 +155,43 @@ internal fun NavController.closeFormOfDeletedExpense(expenseId: Int) {
     if (findEditEntry()?.toRoute<EditExpensePane>()?.expenseId != expenseId) return
     popBackStack<EditExpensePane>(inclusive = true)
     popBackStack(ExpenseDetailsPane(expenseId), inclusive = true)
+}
+
+/**
+ * What the content pane shows, to mark it in the main pane. Null for a new or duplicated expense, because it isn't in
+ * the lists yet, also if another page is open below the form.
+ */
+internal fun NavController.findOpenTarget(): NavigationTarget? {
+    // First, because the tags can be open on top of it.
+    findEditEntry()?.let { form ->
+        return form.toRoute<EditExpensePane>().expenseId?.let { NavigationTarget.ExpenseDetails(it) }
+    }
+    val entry = currentBackStackEntry ?: return null
+    return with(entry.destination) {
+        when {
+            hasRoute<ExpenseDetailsPane>() -> {
+                NavigationTarget.ExpenseDetails(entry.toRoute<ExpenseDetailsPane>().expenseId)
+            }
+
+            hasRoute<TagsPane>() -> {
+                NavigationTarget.Tags
+            }
+
+            hasRoute<SettingsPaneDefaultCurrency>() -> {
+                NavigationTarget.DefaultCurrency
+            }
+
+            hasRoute<SettingsPaneSync>() -> {
+                NavigationTarget.Sync
+            }
+
+            hasRoute<SettingsPaneAbout>() || hasRoute<SettingsPaneLibraries>() -> {
+                NavigationTarget.About
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
 }

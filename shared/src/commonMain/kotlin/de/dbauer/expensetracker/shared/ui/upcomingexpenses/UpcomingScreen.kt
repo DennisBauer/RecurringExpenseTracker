@@ -20,7 +20,10 @@ import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.upcoming_go_to_today
 import recurringexpensetracker.shared.generated.resources.upcoming_title
 
-/** @param banner below the top bar */
+/**
+ * @param banner below the top bar
+ * @param openExpenseId the expense that is shown beside the list
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UpcomingScreen(
@@ -29,6 +32,7 @@ internal fun UpcomingScreen(
     updateWidget: () -> Unit,
     banner: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    openExpenseId: Int? = null,
     viewModel: UpcomingPaymentsViewModel = koinViewModel<UpcomingPaymentsViewModel>(),
 ) {
     val upcomingPayments by viewModel.upcomingPayments.collectAsState()
@@ -57,6 +61,7 @@ internal fun UpcomingScreen(
             onExpenseClick = onExpenseClick,
             onExpenseLongClick = onExpenseLongClick,
             updateWidget = updateWidget,
+            openExpenseId = openExpenseId,
             modifier = Modifier.padding(paddingValues),
         )
     }

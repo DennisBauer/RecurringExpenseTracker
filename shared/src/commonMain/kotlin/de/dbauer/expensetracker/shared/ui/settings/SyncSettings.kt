@@ -27,6 +27,7 @@ import kotlin.time.Instant
 fun SyncSettings(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOpen: Boolean = false,
     viewModel: SyncViewModel = koinViewModel<SyncViewModel>(),
 ) {
     if (!viewModel.isSupported) return
@@ -38,6 +39,7 @@ fun SyncSettings(
             subtitle = syncSummary(state),
             onClick = onClick,
             icon = Icons.Rounded.Sync,
+            isOpen = isOpen,
         )
     }
 }

@@ -1,16 +1,19 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import de.dbauer.expensetracker.shared.conditional
+import de.dbauer.expensetracker.shared.ui.elements.markedAsOpen
+import de.dbauer.expensetracker.shared.ui.elements.openEntryColor
 
-/** [value] is the current setting at the end of the row, [subtitle] an explanation below the title. */
+/**
+ * [value] is the current setting at the end of the row, [subtitle] an explanation below the title.
+ *
+ * @param isOpen if the page of this setting is shown beside the settings
+ */
 @Composable
 fun SettingsClickableElement(
     title: String,
@@ -19,21 +22,18 @@ fun SettingsClickableElement(
     modifier: Modifier = Modifier,
     subtitle: String = "",
     value: String = "",
+    isOpen: Boolean = false,
 ) {
+    val openColor = openEntryColor
     SettingsRow(
         title = title,
         icon = icon,
         subtitle = subtitle,
-        modifier = modifier.clickable(onClick = onClick),
-    ) {
-        if (value.isNotEmpty()) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(max = 160.dp),
-            )
-        }
-    }
+        value = value,
+        modifier =
+            modifier
+                .conditional(isOpen) { Modifier.background(openColor) }
+                .clickable(onClick = onClick)
+                .markedAsOpen(isOpen),
+    )
 }

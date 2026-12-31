@@ -15,15 +15,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import de.dbauer.expensetracker.shared.ui.NavigationTarget
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.settings_title
 
+/** @param openTarget what is shown beside the settings */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     onClickTags: () -> Unit,
     onClickDefaultCurrency: () -> Unit,
     onClickSync: () -> Unit,
@@ -37,6 +39,7 @@ fun SettingsScreen(
     navigateToPermissionsSettings: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    openTarget: NavigationTarget? = null,
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(text = stringResource(Res.string.settings_title)) }) },
@@ -55,6 +58,7 @@ fun SettingsScreen(
             onClickSync = onClickSync,
             onClickAbout = onClickAbout,
             snackbarHostState = snackbarHostState,
+            openTarget = openTarget,
             modifier = Modifier.padding(paddingValues),
         )
     }
@@ -113,6 +117,7 @@ private fun SettingsScreenPreviewContent(
                 onClickSync = {},
                 onClickAbout = {},
                 snackbarHostState = remember { SnackbarHostState() },
+                openTarget = NavigationTarget.Tags,
             )
         }
     }

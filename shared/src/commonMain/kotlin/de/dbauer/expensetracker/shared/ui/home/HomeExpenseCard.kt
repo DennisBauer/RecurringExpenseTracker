@@ -37,6 +37,7 @@ import de.dbauer.expensetracker.shared.ui.elements.ExpenseCard
 import de.dbauer.expensetracker.shared.ui.elements.HorizontalLazyRowWithGradient
 import de.dbauer.expensetracker.shared.ui.elements.asText
 import de.dbauer.expensetracker.shared.ui.elements.contentColorForCustomBackground
+import de.dbauer.expensetracker.shared.ui.elements.openEntryColor
 import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.HomeExpense
@@ -55,9 +56,10 @@ internal fun HomeExpenseCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOpen: Boolean = false,
 ) {
     val expense = homeExpense.expense
-    ExpenseCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier) {
+    ExpenseCard(onClick = onClick, onLongClick = onLongClick, isOpen = isOpen, modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -76,7 +78,7 @@ internal fun HomeExpenseCard(
                     isStacked = LocalDensity.current.fontScale > MAX_FONT_SCALE_SIDE_BY_SIDE,
                     tags = {
                         HorizontalLazyRowWithGradient(
-                            gradientColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            gradientColor = gradientColor(isOpen),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             items(expense.tags, key = { it.id }) { TagLabel(it) }
@@ -95,9 +97,10 @@ internal fun HomeExpenseGridCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOpen: Boolean = false,
 ) {
     val expense = homeExpense.expense
-    ExpenseCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier) {
+    ExpenseCard(onClick = onClick, onLongClick = onLongClick, isOpen = isOpen, modifier = modifier) {
         Column(modifier = Modifier.padding(12.dp)) {
             ExpenseName(expense)
             if (expense.description.isNotBlank()) {
@@ -119,6 +122,7 @@ internal fun HomeExpenseGridCard(
                         if (expense.tags.isNotEmpty()) {
                             HorizontalAssignedTagColorsList(
                                 tags = expense.tags,
+                                gradientColor = gradientColor(isOpen),
                                 modifier = Modifier.clearAndSetSemantics { contentDescription = tagNames },
                             )
                         }
@@ -129,6 +133,11 @@ internal fun HomeExpenseGridCard(
         }
     }
 }
+
+/** The background of the card */
+@Composable
+private fun gradientColor(isOpen: Boolean): Color =
+    if (isOpen) openEntryColor else MaterialTheme.colorScheme.surfaceContainerHighest
 
 /** Large texts would leave no space for the tags in the same line. */
 private const val MAX_FONT_SCALE_SIDE_BY_SIDE = 1.3f
@@ -319,12 +328,13 @@ private fun HomeExpenseCardPreviewContent(themeMode: ThemeMode) {
     ExpenseTrackerThemePreview(themeMode = themeMode) {
         Surface {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
-                expenses.forEach {
-                    HomeExpenseCard(homeExpense = it, onClick = {}, onLongClick = {})
+                expenses.forEachIndexed { index, it ->
+                    HomeExpenseCard(homeExpense = it, onClick = {}, onLongClick = {}, isOpen = index == 0)
                     HomeExpenseGridCard(
                         homeExpense = it,
                         onClick = {},
                         onLongClick = {},
+                        isOpen = index == 0,
                         modifier = Modifier.width(186.dp),
                     )
                 }

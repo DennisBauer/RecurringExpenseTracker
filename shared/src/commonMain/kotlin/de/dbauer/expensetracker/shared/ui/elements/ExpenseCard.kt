@@ -12,13 +12,18 @@ import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.expense_more_options
 
-/** Opens an expense when clicked and more options with a long press. */
+/**
+ * Opens an expense when clicked and more options with a long press.
+ *
+ * @param isOpen if the expense is shown beside the list
+ */
 @Composable
 fun ExpenseCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.cardColors(),
+    isOpen: Boolean = false,
+    colors: CardColors = if (isOpen) openCardColors() else CardDefaults.cardColors(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -30,7 +35,7 @@ fun ExpenseCard(
                     onLongClickLabel = stringResource(Res.string.expense_more_options),
                     onLongClick = onLongClick,
                     onClick = onClick,
-                ),
+                ).markedAsOpen(isOpen),
         content = content,
     )
 }

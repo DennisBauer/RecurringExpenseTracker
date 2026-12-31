@@ -65,6 +65,7 @@ fun RecurringExpenseOverview(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomSafeArea: Dp = 0.dp,
     areTilesBesideRing: Boolean = false,
+    openExpenseId: Int? = null,
     recurringExpenseViewModel: RecurringExpenseViewModel = koinViewModel<RecurringExpenseViewModel>(),
 ) {
     if (recurringExpenseViewModel.isLoading) return
@@ -158,12 +159,14 @@ fun RecurringExpenseOverview(
             if (isGridMode) {
                 HomeExpenseGridCard(
                     homeExpense = homeExpense,
+                    isOpen = expenseId == openExpenseId,
                     onClick = openExpense,
                     onLongClick = { onExpenseLongClick(expenseId) },
                 )
             } else {
                 HomeExpenseCard(
                     homeExpense = homeExpense,
+                    isOpen = expenseId == openExpenseId,
                     onClick = openExpense,
                     onLongClick = { onExpenseLongClick(expenseId) },
                 )
