@@ -221,7 +221,7 @@ class EditRecurringExpenseViewModelTest {
             assertTrue(viewModel.openEarlierPayments.isNotEmpty())
 
             expenseRepository.updatePriceHistory(1) { it.withChange(synced) }
-            viewModel.saveWithEarlierPayments(arePaid = true) {}
+            viewModel.saveWithEarlierPayments(arePaid = true)
             advanceUntilIdle()
             val saved = expenseRepository.getRecurringExpenseById(1)
             assertEquals(PriceHistory(10f, listOf(synced)), saved?.priceHistory)
@@ -1049,10 +1049,10 @@ class EditRecurringExpenseViewModelTest {
             assertEquals(2, viewModel.openEarlierPayments.size)
             assertFalse(savedExpense().requireManualConfirmation)
 
-            var isSaved = false
-            viewModel.saveWithEarlierPayments(arePaid = true) { isSaved = true }
+            assertNull(viewModel.savedExpenseId)
+            viewModel.saveWithEarlierPayments(arePaid = true)
             advanceUntilIdle()
-            assertTrue(isSaved)
+            assertEquals(1, viewModel.savedExpenseId)
             assertTrue(savedExpense().requireManualConfirmation)
             assertEquals(
                 setOf(LocalDate(2026, 1, 10), LocalDate(2026, 2, 10)).map { it.epoch() }.toSet(),
@@ -1072,7 +1072,7 @@ class EditRecurringExpenseViewModelTest {
             // The payments of the question don't fit to this interval.
             viewModel.everyXRecurrenceState = "2"
 
-            viewModel.saveWithEarlierPayments(arePaid = true) {}
+            viewModel.saveWithEarlierPayments(arePaid = true)
             advanceUntilIdle()
             assertEquals(1, savedExpense().everyXRecurrence)
             assertEquals(2, expenseRepository.getPaymentRecordsForExpense(1).size)
@@ -1102,7 +1102,7 @@ class EditRecurringExpenseViewModelTest {
             viewModel.updateExpense {}
             advanceUntilIdle()
 
-            viewModel.saveWithEarlierPayments(arePaid = false) {}
+            viewModel.saveWithEarlierPayments(arePaid = false)
             advanceUntilIdle()
             assertTrue(savedExpense().requireManualConfirmation)
             assertTrue(expenseRepository.getPaymentRecordsForExpense(1).isEmpty())
@@ -1159,10 +1159,11 @@ class EditRecurringExpenseViewModelTest {
             advanceUntilIdle()
             assertEquals(1, viewModel.openEarlierPayments.size)
 
-            var savedCount = 0
-            repeat(2) { viewModel.saveWithEarlierPayments(arePaid = true) { savedCount++ } }
+            val insertCount = expenseRepository.insertCount
+            repeat(2) { viewModel.saveWithEarlierPayments(arePaid = true) }
             advanceUntilIdle()
-            assertEquals(1, savedCount)
+            assertEquals(insertCount + 1, expenseRepository.insertCount)
+            assertEquals(0, viewModel.savedExpenseId)
             assertEquals(
                 listOf(LocalDate(2026, 2, 10).epoch()),
                 expenseRepository.getPaymentRecordsForExpense(0),

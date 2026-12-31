@@ -24,9 +24,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,6 +88,7 @@ import recurringexpensetracker.shared.generated.resources.details_days_left
 import recurringexpensetracker.shared.generated.resources.details_first_price
 import recurringexpensetracker.shared.generated.resources.details_payments
 import recurringexpensetracker.shared.generated.resources.edit
+import recurringexpensetracker.shared.generated.resources.edit_expense_title
 import recurringexpensetracker.shared.generated.resources.expense_duplicate
 import recurringexpensetracker.shared.generated.resources.expense_more_options
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
@@ -113,7 +118,7 @@ fun ExpenseDetailsScreen(
     onPaymentChanged: () -> Unit,
     onSavePrice: (expenseId: Int, price: Float, startDate: LocalDate?, previousStartDate: LocalDate?) -> Unit,
     onDeletePriceChange: (expenseId: Int, change: PriceChange) -> Unit,
-    setTopAppBar: (@Composable () -> Unit) -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     windowWidth: WindowWidth = currentWindowWidth(),
     viewModel: ExpenseDetailsViewModel = koinViewModel { parametersOf(expenseId) },
@@ -123,53 +128,68 @@ fun ExpenseDetailsScreen(
         if (viewModel.isDeleted) currentOnClose()
     }
     val details = viewModel.details
-    if (details == null) {
-        Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize()) {
-            CircularProgressIndicator()
-        }
-    } else {
-        ExpenseDetailsContent(
-            details = details,
-            canUseNotifications = canUseNotifications,
-            hasEditButton = !windowWidth.hasRail,
-            onEdit = onEdit,
-            onPaidChange = { dateEpoch, isPaid -> viewModel.setPaid(dateEpoch, isPaid, onPaymentChanged) },
-            onSavePrice = { price, startDate, previousStartDate ->
-                onSavePrice(expenseId, price, startDate, previousStartDate)
-            },
-            onDeletePriceChange = { onDeletePriceChange(expenseId, it) },
-            modifier = modifier,
-        )
-    }
-    setTopAppBar {
-        TopAppBar(
-            title = {
-                Text(
-                    text = details?.expense?.name.orEmpty(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = onClose) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = details?.expense?.name.orEmpty(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
+                        )
+                    }
+                },
+                actions = {
+                    details?.expense?.let { expense ->
+                        if (windowWidth.hasRail) EditAction(onClick = onEdit)
+                        DetailsActions(
+                            isArchived = expense.archivedDate != null,
+                            onArchiveChange = { onArchiveChange(expense) },
+                            onDuplicate = onDuplicate,
+                            onDelete = { onDelete(expense) },
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        floatingActionButton = {
+            if (!windowWidth.hasRail) {
+                FloatingActionButton(onClick = onEdit) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(Res.string.edit_expense_title),
                     )
                 }
-            },
-            actions = {
-                details?.expense?.let { expense ->
-                    if (windowWidth.hasRail) EditAction(onClick = onEdit)
-                    DetailsActions(
-                        isArchived = expense.archivedDate != null,
-                        onArchiveChange = { onArchiveChange(expense) },
-                        onDuplicate = onDuplicate,
-                        onDelete = { onDelete(expense) },
-                    )
-                }
-            },
-        )
+            }
+        },
+        modifier = modifier,
+    ) { paddingValues ->
+        if (details == null) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+                CircularProgressIndicator()
+            }
+        } else {
+            ExpenseDetailsContent(
+                details = details,
+                canUseNotifications = canUseNotifications,
+                hasEditButton = !windowWidth.hasRail,
+                onEdit = onEdit,
+                onPaidChange = { dateEpoch, isPaid -> viewModel.setPaid(dateEpoch, isPaid, onPaymentChanged) },
+                onSavePrice = { price, startDate, previousStartDate ->
+                    onSavePrice(expenseId, price, startDate, previousStartDate)
+                },
+                onDeletePriceChange = { onDeletePriceChange(expenseId, it) },
+                modifier = Modifier.padding(paddingValues),
+            )
+        }
     }
 }
 

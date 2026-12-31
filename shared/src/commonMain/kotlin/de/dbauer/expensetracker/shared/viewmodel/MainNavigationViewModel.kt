@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker.shared.viewmodel
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +13,6 @@ class MainNavigationViewModel(
 ) : ViewModel() {
     var shouldShowWhatsNew by mutableStateOf(false)
         private set
-    var topAppBar by mutableStateOf<@Composable () -> Unit>({})
 
     init {
         viewModelScope.launch {

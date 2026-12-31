@@ -8,6 +8,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import de.dbauer.expensetracker.shared.data.BottomNavigation
+import de.dbauer.expensetracker.shared.data.EmptyPane
 import de.dbauer.expensetracker.shared.data.HomePane
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.data.SettingsPane
@@ -46,15 +47,18 @@ internal fun findMainDestination(
     return others.firstOrNull(isOnBackStack) ?: start.firstOrNull()
 }
 
-/** Closes all pages that are open on top of the current destination, so that it can be left or shown again. */
+/** Closes all pages of the content pane, so that only the main pane is left. */
 internal fun NavController.closePages() {
-    // Without saving them, otherwise they would be open again after returning.
-    findMainDestination()?.let { popBackStack(it.route::class, inclusive = false, saveState = false) }
+    popBackStack<EmptyPane>(inclusive = false, saveState = false)
+}
+
+/** Unlike navigateUp it does nothing on the start page, for example after tapping the back arrow twice. */
+internal fun NavController.closePage() {
+    if (previousBackStackEntry != null) popBackStack()
 }
 
 /** Every destination keeps its state, for example the scroll position. */
 internal fun NavController.switchTo(route: MainNavRoute) {
-    closePages()
     if (findMainDestination()?.route?.let { it::class } == route::class) return
     navigate(route) {
         // Avoids a large back stack when switching often.

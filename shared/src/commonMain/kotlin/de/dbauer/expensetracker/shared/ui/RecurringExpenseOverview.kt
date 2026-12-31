@@ -31,9 +31,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.model.TagRingEntry
 import de.dbauer.expensetracker.shared.ui.elements.EmptyText
 import de.dbauer.expensetracker.shared.ui.elements.MissingRateText
@@ -61,7 +58,7 @@ fun RecurringExpenseOverview(
     isGridMode: Boolean,
     isSearchActive: Boolean,
     showArchived: Boolean,
-    navController: NavController,
+    onExpenseClick: (expenseId: Int) -> Unit,
     onExpenseLongClick: (expenseId: Int) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
@@ -157,7 +154,7 @@ fun RecurringExpenseOverview(
 
         items(items = recurringExpenseViewModel.filteredExpenses) { homeExpense ->
             val expenseId = homeExpense.expense.id
-            val openExpense = { navController.navigate(ExpenseDetailsPane(expenseId)) }
+            val openExpense = { onExpenseClick(expenseId) }
             if (isGridMode) {
                 HomeExpenseGridCard(
                     homeExpense = homeExpense,
@@ -217,7 +214,7 @@ private fun RecurringExpenseOverviewPreview(
                 isGridMode = isGridMode,
                 isSearchActive = false,
                 showArchived = false,
-                navController = rememberNavController(),
+                onExpenseClick = {},
                 onExpenseLongClick = {},
             )
         }

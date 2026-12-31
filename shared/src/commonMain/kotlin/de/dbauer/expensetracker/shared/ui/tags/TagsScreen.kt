@@ -31,7 +31,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -87,7 +89,6 @@ import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_u
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TagsScreen(
-    setTopAppBar: (@Composable () -> Unit) -> Unit,
     onNavigateBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -121,11 +122,51 @@ fun TagsScreen(
         Unit
     }
 
-    tags?.let {
-        if (it.isEmpty()) {
-            EmptyTags(onAddTag = viewModel::onAddNewTag, modifier = modifier)
-        } else {
-            TagList(tags = it, onEditTag = viewModel::onEditTag, onDeleteTag = onDeleteTag, modifier = modifier)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(Res.string.tags_screen_title),
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateBack,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = viewModel::onAddNewTag,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(Res.string.tags_add_new),
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        modifier = modifier,
+    ) { paddingValues ->
+        val contentModifier = Modifier.padding(paddingValues)
+        tags?.let {
+            if (it.isEmpty()) {
+                EmptyTags(onAddTag = viewModel::onAddNewTag, modifier = contentModifier)
+            } else {
+                TagList(
+                    tags = it,
+                    onEditTag = viewModel::onEditTag,
+                    onDeleteTag = onDeleteTag,
+                    modifier = contentModifier,
+                )
+            }
         }
     }
     if (viewModel.showAddOrEditTagDialog) {
@@ -139,35 +180,6 @@ fun TagsScreen(
             onTagColorChange = viewModel::onTagColorChange,
             onConfirmAddNewTag = viewModel::onConfirmAddNewTag,
             onDismissAddNewTagDialog = viewModel::onDismissAddNewTagDialog,
-        )
-    }
-    setTopAppBar {
-        TopAppBar(
-            title = {
-                Text(
-                    text = stringResource(Res.string.tags_screen_title),
-                )
-            },
-            navigationIcon = {
-                IconButton(
-                    onClick = onNavigateBack,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
-                    )
-                }
-            },
-            actions = {
-                IconButton(
-                    onClick = viewModel::onAddNewTag,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(Res.string.tags_add_new),
-                    )
-                }
-            },
         )
     }
 }

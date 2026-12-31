@@ -172,6 +172,13 @@ class EditRecurringExpenseViewModel(
 
     var showDismissUnsavedChangesDialog by mutableStateOf(false)
 
+    /**
+     * Null until the expense is saved, then the form has to be closed. This is a state instead of a callback, because the
+     * screen can be recreated while saving, for example when the window is resized.
+     */
+    var savedExpenseId by mutableStateOf<Int?>(null)
+        private set
+
     var hasUnsavedChanges by mutableStateOf(false)
         private set
 
@@ -385,10 +392,7 @@ class EditRecurringExpenseViewModel(
         }
     }
 
-    fun saveWithEarlierPayments(
-        arePaid: Boolean,
-        onSaved: () -> Unit,
-    ) {
+    fun saveWithEarlierPayments(arePaid: Boolean) {
         val editedExpense = expenseWithOpenPayments
         if (isSaving || editedExpense == null) return
         isSaving = true
@@ -396,7 +400,6 @@ class EditRecurringExpenseViewModel(
         openEarlierPayments = emptyList()
         viewModelScope.launch {
             save(editedExpense, paidPaymentDates)
-            onSaved()
         }
     }
 
@@ -428,9 +431,10 @@ class EditRecurringExpenseViewModel(
         paidPaymentDates: List<Long>,
     ) {
         if (expenseId == null) {
-            expenseRepository.insert(editedExpense.expense, paidPaymentDates)
+            savedExpenseId = expenseRepository.insert(editedExpense.expense, paidPaymentDates)
         } else {
             expenseRepository.update(editedExpense.expense, paidPaymentDates, editedExpense.updatePrices)
+            savedExpenseId = expenseId
         }
     }
 

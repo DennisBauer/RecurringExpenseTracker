@@ -23,11 +23,11 @@ interface IExpenseRepository {
 
     suspend fun getRecurringExpenseById(id: Int): RecurringExpenseData?
 
-    /** Also marks the payments of [paidPaymentDates] as paid. Either everything is saved or nothing. */
+    /** Also marks the payments of [paidPaymentDates] as paid. Either everything is saved or nothing. Returns the id. */
     suspend fun insert(
         recurringExpense: RecurringExpenseData,
         paidPaymentDates: List<Long> = emptyList(),
-    )
+    ): Int
 
     /**
      * Also marks the payments of [paidPaymentDates] as paid. Either everything is saved or nothing.

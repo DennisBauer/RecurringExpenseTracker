@@ -35,7 +35,7 @@ import recurringexpensetracker.shared.generated.resources.settings_system_defaul
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDefaultCurrencyScreen(
-    onNavigateBack: () -> Unit,
+    onCurrencySelected: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel<SettingsViewModel>(),
 ) {
@@ -72,7 +72,7 @@ fun SettingsDefaultCurrencyScreen(
                     selected = viewModel.selectedCurrencyCode.isBlank(),
                     onSelectCurrency = {
                         viewModel.onCurrencySelected(null)
-                        onNavigateBack()
+                        onCurrencySelected()
                     },
                     isFirst = true,
                     isLast = currencies.isEmpty(),
@@ -84,7 +84,7 @@ fun SettingsDefaultCurrencyScreen(
                     selected = viewModel.selectedCurrencyCode == currency.code,
                     onSelectCurrency = {
                         viewModel.onCurrencySelected(currency)
-                        onNavigateBack()
+                        onCurrencySelected()
                     },
                     isFirst = false,
                     isLast = index == currencies.lastIndex,
@@ -148,7 +148,7 @@ private fun SettingsDefaultCurrencyScreenPreview() {
     ExpenseTrackerThemePreview {
         Surface(modifier = Modifier.fillMaxSize()) {
             SettingsDefaultCurrencyScreen(
-                onNavigateBack = {},
+                onCurrencySelected = {},
                 modifier = Modifier.fillMaxWidth(),
             )
         }

@@ -33,9 +33,6 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_button_ad
 
 private val railWidth = 80.dp
 
-/** Windows with less height, like phones in landscape, get less space between the buttons. */
-private val minSpaciousHeight = 480.dp
-
 /** Replaces the bottom bar and the add button in wide windows. */
 @Composable
 internal fun NavigationSideRail(
@@ -44,6 +41,7 @@ internal fun NavigationSideRail(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Otherwise there is less space between the buttons.
     val isSpacious = LocalWindowInfo.current.containerDpSize.height >= minSpaciousHeight
     NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         Column(

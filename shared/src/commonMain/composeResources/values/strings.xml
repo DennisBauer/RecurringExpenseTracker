@@ -353,4 +353,6 @@
     <string name="edit_expense_price_since">Since %1$s</string>
     <string name="edit_expense_price_until">Until %1$s</string>
     <string name="edit">Edit</string>
+    <string name="empty_pane_expense">Select an expense to see its details</string>
+    <string name="empty_pane_setting">Select a setting to see its details</string>
 </resources>
