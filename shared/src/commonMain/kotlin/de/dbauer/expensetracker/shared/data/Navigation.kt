@@ -19,42 +19,46 @@ sealed interface MainNavRoute
 data class HomePane(val showArchived: Boolean = false) : MainNavRoute
 
 @Serializable
-object UpcomingPane : MainNavRoute
+data object UpcomingPane : MainNavRoute
 
 @Serializable
-object SettingsPane : MainNavRoute
+data object SettingsPane : MainNavRoute
+
+/** Opened from the lists or the settings, beside or on top of them. */
+@Serializable
+sealed interface PageRoute
 
 @Serializable
-object SettingsPaneAbout
+data object SettingsPaneAbout : PageRoute
 
 @Serializable
-object SettingsPaneLibraries
+data object SettingsPaneLibraries : PageRoute
 
 @Serializable
-object SettingsPaneDefaultCurrency
+data object SettingsPaneDefaultCurrency : PageRoute
 
 @Serializable
-object SettingsPaneSync
+data object SettingsPaneSync : PageRoute
 
 /** Start page of the content pane, nothing is open. */
 @Serializable
 object EmptyPane
 
 @Serializable
-data class ExpenseDetailsPane(val expenseId: Int)
+data class ExpenseDetailsPane(val expenseId: Int) : PageRoute
 
 /** @property duplicateFromId the expense a new one is prefilled with, if [expenseId] is null */
 @Serializable
-class EditExpensePane(
+data class EditExpensePane(
     val expenseId: Int? = null,
     val duplicateFromId: Int? = null,
-)
+) : PageRoute
 
 @Serializable
-object TagsPane
+data object TagsPane : PageRoute
 
 @Serializable
-object WhatsNew
+data object WhatsNew : PageRoute
 
 inline fun <reified T : Any> NavDestination?.isInRoute(vararg routes: T): Boolean {
     return routes.any { route -> this?.hasRoute(route::class) == true }
