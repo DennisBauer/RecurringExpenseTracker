@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,8 +37,13 @@ import de.dbauer.expensetracker.shared.model.sync.SyncError
 import de.dbauer.expensetracker.shared.model.sync.SyncState
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_check_circle
+import recurringexpensetracker.shared.generated.resources.ic_error_outline
+import recurringexpensetracker.shared.generated.resources.ic_info
+import recurringexpensetracker.shared.generated.resources.ic_sync
 import recurringexpensetracker.shared.generated.resources.settings_backup_password
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_wrong
 import recurringexpensetracker.shared.generated.resources.sync_choose_file_again
@@ -247,13 +247,15 @@ private fun CardTitle(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector =
-                when {
-                    isSyncing -> Icons.Rounded.Sync
-                    isActive -> Icons.Rounded.CheckCircle
-                    state.isProblem -> Icons.Rounded.Error
-                    else -> Icons.Rounded.Info
-                },
+            painter =
+                painterResource(
+                    when {
+                        isSyncing -> Res.drawable.ic_sync
+                        isActive -> Res.drawable.ic_check_circle
+                        state.isProblem -> Res.drawable.ic_error_outline
+                        else -> Res.drawable.ic_info
+                    },
+                ),
             contentDescription = null,
             tint =
                 if (state.isProblem && !isSyncing) {

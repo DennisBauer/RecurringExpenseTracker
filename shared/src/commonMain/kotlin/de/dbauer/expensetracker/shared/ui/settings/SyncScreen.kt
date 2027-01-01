@@ -9,13 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,6 +39,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.dialog_ok
+import recurringexpensetracker.shared.generated.resources.ic_add
+import recurringexpensetracker.shared.generated.resources.ic_devices
+import recurringexpensetracker.shared.generated.resources.ic_folder_open
+import recurringexpensetracker.shared.generated.resources.ic_history
+import recurringexpensetracker.shared.generated.resources.ic_password
+import recurringexpensetracker.shared.generated.resources.ic_stop_circle
 import recurringexpensetracker.shared.generated.resources.save
 import recurringexpensetracker.shared.generated.resources.settings_backup_password
 import recurringexpensetracker.shared.generated.resources.settings_backup_password_empty
@@ -141,13 +140,13 @@ fun SyncScreen(
                     title = stringResource(Res.string.sync_set_up),
                     subtitle = stringResource(Res.string.sync_set_up_subtitle),
                     onClick = viewModel::onClickSetUp,
-                    icon = Icons.Rounded.Add,
+                    icon = Res.drawable.ic_add,
                 )
                 SettingsClickableElement(
                     title = stringResource(Res.string.sync_connect),
                     subtitle = stringResource(Res.string.sync_connect_subtitle),
                     onClick = picker::chooseExisting,
-                    icon = Icons.Rounded.FolderOpen,
+                    icon = Res.drawable.ic_folder_open,
                 )
             }
         } else {
@@ -173,20 +172,20 @@ fun SyncScreen(
                     subtitle = if (active.isEncrypted) "" else stringResource(Res.string.sync_password_off),
                     value = if (active.isEncrypted) stringResource(Res.string.sync_password_on) else "",
                     onClick = viewModel::onClickPassword,
-                    icon = Icons.Rounded.Password,
+                    icon = Res.drawable.ic_password,
                 )
                 SettingsClickableElement(
                     title = stringResource(Res.string.sync_guide),
                     subtitle = stringResource(Res.string.sync_guide_subtitle),
                     onClick = viewModel::onClickGuide,
-                    icon = Icons.Rounded.Devices,
+                    icon = Res.drawable.ic_devices,
                 )
             }
             SettingsClickableElement(
                 title = stringResource(Res.string.sync_safety_copies),
                 subtitle = stringResource(Res.string.sync_safety_copies_subtitle),
                 onClick = viewModel::onClickSafetyCopies,
-                icon = Icons.Rounded.History,
+                icon = Res.drawable.ic_history,
             )
         }
         if (state != SyncState.Off) {
@@ -194,7 +193,7 @@ fun SyncScreen(
                 SettingsClickableElement(
                     title = stringResource(Res.string.sync_stop),
                     onClick = viewModel::onClickStop,
-                    icon = Icons.Rounded.StopCircle,
+                    icon = Res.drawable.ic_stop_circle,
                 )
             }
         }

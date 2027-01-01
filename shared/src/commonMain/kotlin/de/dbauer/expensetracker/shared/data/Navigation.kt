@@ -1,13 +1,13 @@
 package de.dbauer.expensetracker.shared.data
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
 data class BottomNavigation(
     val route: MainNavRoute,
     val name: StringResource,
-    val icon: ImageVector,
+    val icon: DrawableResource,
 )
 
 @Serializable

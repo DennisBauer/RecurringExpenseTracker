@@ -12,11 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -56,6 +51,7 @@ import de.dbauer.expensetracker.shared.ui.ToggleGridModeButton
 import de.dbauer.expensetracker.shared.ui.WindowWidth
 import de.dbauer.expensetracker.shared.ui.currentWindowWidth
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
@@ -67,6 +63,10 @@ import recurringexpensetracker.shared.generated.resources.home_search_content_de
 import recurringexpensetracker.shared.generated.resources.home_search_placeholder
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_title
+import recurringexpensetracker.shared.generated.resources.ic_arrow_back
+import recurringexpensetracker.shared.generated.resources.ic_close
+import recurringexpensetracker.shared.generated.resources.ic_filter_list
+import recurringexpensetracker.shared.generated.resources.ic_search
 
 /** Wider than other content, because ring and tiles are next to each other. */
 private val maxHomeWidth = 720.dp
@@ -239,7 +239,7 @@ private fun HomeSearchBar(
                 onClick = onClose,
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    painter = painterResource(Res.drawable.ic_arrow_back),
                     contentDescription =
                         stringResource(Res.string.home_search_close_content_desc),
                 )
@@ -253,7 +253,7 @@ private fun HomeSearchBar(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        painter = painterResource(Res.drawable.ic_close),
                         contentDescription =
                             stringResource(Res.string.home_search_clear_content_desc),
                     )
@@ -315,7 +315,7 @@ private fun HomeTopBar(
                 onClick = onSearchClick,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Search,
+                    painter = painterResource(Res.drawable.ic_search),
                     contentDescription =
                         stringResource(Res.string.home_search_content_desc),
                 )
@@ -329,7 +329,7 @@ private fun HomeTopBar(
                 onCheckedChange = onFilterRowVisibilityChange,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.FilterList,
+                    painter = painterResource(Res.drawable.ic_filter_list),
                     contentDescription =
                         stringResource(Res.string.home_filter_content_desc),
                 )

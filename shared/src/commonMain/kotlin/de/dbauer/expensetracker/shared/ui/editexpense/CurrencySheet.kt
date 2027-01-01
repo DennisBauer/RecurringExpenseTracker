@@ -12,10 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,8 +33,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyOption
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_check
+import recurringexpensetracker.shared.generated.resources.ic_close
+import recurringexpensetracker.shared.generated.resources.ic_search
 import recurringexpensetracker.shared.generated.resources.settings_currency
 import recurringexpensetracker.shared.generated.resources.settings_currency_clear_search_content_desc
 import recurringexpensetracker.shared.generated.resources.settings_currency_search_placeholder
@@ -86,12 +86,14 @@ internal fun CurrencySheet(
                     scope.launch { listState.scrollToItem(0) }
                 },
                 placeholder = { Text(text = stringResource(Res.string.settings_currency_search_placeholder)) },
-                leadingIcon = { Icon(imageVector = Icons.Rounded.Search, contentDescription = null) },
+                leadingIcon = {
+                    Icon(painter = painterResource(Res.drawable.ic_search), contentDescription = null)
+                },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                painter = painterResource(Res.drawable.ic_close),
                                 contentDescription =
                                     stringResource(Res.string.settings_currency_clear_search_content_desc),
                             )
@@ -146,7 +148,7 @@ private fun CurrencyRow(
         )
         if (isSelected) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                painter = painterResource(Res.drawable.ic_check),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

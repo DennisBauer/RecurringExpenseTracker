@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -77,11 +75,13 @@ import de.dbauer.expensetracker.shared.ui.whatsnew.IWhatsNew
 import de.dbauer.expensetracker.shared.viewmodel.MainNavigationViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_button_add
+import recurringexpensetracker.shared.generated.resources.ic_add
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_archived
 import recurringexpensetracker.shared.generated.resources.snackbar_expense_unarchived
 import recurringexpensetracker.shared.generated.resources.snackbar_price_deleted
@@ -422,7 +422,7 @@ fun MainContent(
                 if (!windowWidth.hasRail && !isSettingsSelected) {
                     FloatingActionButton(onClick = { onNavigate(NavigationTarget.NewExpense) }) {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
+                            painter = painterResource(Res.drawable.ic_add),
                             contentDescription = stringResource(Res.string.edit_expense_button_add),
                         )
                     }

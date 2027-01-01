@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -39,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.cancel
@@ -49,6 +46,9 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_notificat
 import recurringexpensetracker.shared.generated.resources.edit_expense_notification_remove_reminder_content_desc
 import recurringexpensetracker.shared.generated.resources.edit_expense_reminder_days
 import recurringexpensetracker.shared.generated.resources.edit_expense_reminder_duplicate
+import recurringexpensetracker.shared.generated.resources.ic_add
+import recurringexpensetracker.shared.generated.resources.ic_close
+import recurringexpensetracker.shared.generated.resources.ic_notifications
 
 @Composable
 fun MultipleRemindersOption(
@@ -64,7 +64,7 @@ fun MultipleRemindersOption(
 
     Column(modifier = modifier) {
         SwitchRow(
-            icon = Icons.Outlined.Notifications,
+            icon = Res.drawable.ic_notifications,
             label = stringResource(Res.string.details_reminders),
             checked = expenseNotificationEnabledGlobally && notifyForExpense,
             onCheckedChange = onNotifyForExpenseChange,
@@ -99,7 +99,7 @@ fun MultipleRemindersOption(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             trailingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.Close,
+                                    painter = painterResource(Res.drawable.ic_close),
                                     contentDescription =
                                         stringResource(
                                             Res.string.edit_expense_notification_remove_reminder_content_desc,
@@ -116,7 +116,7 @@ fun MultipleRemindersOption(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
+                            painter = painterResource(Res.drawable.ic_add),
                             contentDescription = null,
                             modifier = Modifier.size(AssistChipDefaults.IconSize),
                         )

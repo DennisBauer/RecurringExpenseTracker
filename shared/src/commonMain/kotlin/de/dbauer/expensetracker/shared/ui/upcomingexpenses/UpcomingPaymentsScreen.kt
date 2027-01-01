@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,9 +67,11 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
 import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
 import recurringexpensetracker.shared.generated.resources.upcoming_empty_month
 import recurringexpensetracker.shared.generated.resources.upcoming_empty_title
@@ -377,7 +377,7 @@ private fun NoUpcomingPayments(modifier: Modifier = Modifier) {
             size = 232.dp,
         ) {
             Icon(
-                imageVector = Icons.Outlined.CalendarToday,
+                painter = painterResource(Res.drawable.ic_calendar_today),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(64.dp),

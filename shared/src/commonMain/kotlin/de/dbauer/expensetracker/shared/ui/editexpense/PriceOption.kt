@@ -14,8 +14,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,9 +37,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.data.CurrencyOption
 import de.dbauer.expensetracker.shared.toLocalString
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_price
+import recurringexpensetracker.shared.generated.resources.ic_arrow_drop_down
 import recurringexpensetracker.shared.generated.resources.settings_choose_currency
 import recurringexpensetracker.shared.generated.resources.settings_currency
 
@@ -85,7 +85,7 @@ fun PriceOption(
             },
             trailingIcon = {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
+                    painter = painterResource(Res.drawable.ic_arrow_drop_down),
                     contentDescription = stringResource(Res.string.settings_choose_currency),
                 )
             },

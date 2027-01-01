@@ -12,10 +12,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,6 +45,7 @@ import de.dbauer.expensetracker.shared.ui.elements.PriceChangeHint
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.EditRecurringExpenseViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -60,6 +57,9 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_earlier_p
 import recurringexpensetracker.shared.generated.resources.edit_expense_end_date
 import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment
 import recurringexpensetracker.shared.generated.resources.edit_expense_title
+import recurringexpensetracker.shared.generated.resources.ic_arrow_back
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
+import recurringexpensetracker.shared.generated.resources.ic_flag
 import recurringexpensetracker.shared.generated.resources.save
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
@@ -128,7 +128,7 @@ fun EditRecurringExpenseScreen(
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(Res.drawable.ic_arrow_back),
                             contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
                         )
                     }
@@ -228,13 +228,13 @@ fun EditRecurringExpenseScreen(
                         modifier = Modifier.bringIntoViewRequester(recurrenceRequester),
                     )
                     DateRow(
-                        icon = Icons.Outlined.CalendarToday,
+                        icon = Res.drawable.ic_calendar_today,
                         label = stringResource(Res.string.edit_expense_first_payment),
                         date = viewModel.firstPaymentDate,
                         onSelectDate = { viewModel.firstPaymentDate = it },
                     )
                     DateRow(
-                        icon = Icons.Outlined.Flag,
+                        icon = Res.drawable.ic_flag,
                         label = stringResource(Res.string.edit_expense_end_date),
                         date = viewModel.endDate,
                         onSelectDate = { viewModel.endDate = it },

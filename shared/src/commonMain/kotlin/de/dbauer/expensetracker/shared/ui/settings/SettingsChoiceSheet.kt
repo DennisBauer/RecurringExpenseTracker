@@ -12,8 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_check
 
 /** Lets the user pick one of [options]. [onSelect] is called once the sheet is closed and has to dismiss it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,7 +125,7 @@ internal fun SettingsChoiceRow(
         )
         if (isSelected) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                painter = painterResource(Res.drawable.ic_check),
                 contentDescription = null,
                 tint = colors.onPrimaryContainer,
             )

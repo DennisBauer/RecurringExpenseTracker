@@ -12,12 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,9 +43,15 @@ import de.dbauer.expensetracker.shared.ui.elements.tagChipColorDefaults
 import de.dbauer.expensetracker.shared.ui.tags.AddTagDialog
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.TagsScreenViewModel
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_add
+import recurringexpensetracker.shared.generated.resources.ic_check
+import recurringexpensetracker.shared.generated.resources.ic_edit
+import recurringexpensetracker.shared.generated.resources.ic_info
+import recurringexpensetracker.shared.generated.resources.ic_local_offer
 import recurringexpensetracker.shared.generated.resources.tags_add_new
 import recurringexpensetracker.shared.generated.resources.tags_edit
 import recurringexpensetracker.shared.generated.resources.tags_screen_title
@@ -72,18 +72,18 @@ fun TagsOption(
 ) {
     EditCard(modifier = modifier) {
         EditRow(
-            icon = Icons.Outlined.LocalOffer,
+            icon = Res.drawable.ic_local_offer,
             trailing = {
                 Row(modifier = Modifier.offset(x = iconButtonOffset)) {
                     IconButton(onClick = onEditTagsClick) {
                         Icon(
-                            imageVector = Icons.Default.Edit,
+                            painter = painterResource(Res.drawable.ic_edit),
                             contentDescription = stringResource(Res.string.tags_edit),
                         )
                     }
                     IconButton(onClick = viewModel::onAddNewTag) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            painter = painterResource(Res.drawable.ic_add),
                             contentDescription = stringResource(Res.string.tags_add_new),
                         )
                     }
@@ -131,7 +131,7 @@ private fun SplitHint(
         modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
     ) {
         Icon(
-            imageVector = Icons.Outlined.Info,
+            painter = painterResource(Res.drawable.ic_info),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -180,7 +180,7 @@ private fun TagsList(
                             leadingIcon = {
                                 if (selected) {
                                     Icon(
-                                        Icons.Default.Check,
+                                        painter = painterResource(Res.drawable.ic_check),
                                         contentDescription = null,
                                         Modifier.size(InputChipDefaults.AvatarSize),
                                     )
@@ -213,7 +213,7 @@ private fun TagsList(
                         leadingIcon = {
                             if (selected) {
                                 Icon(
-                                    Icons.Default.Check,
+                                    painter = painterResource(Res.drawable.ic_check),
                                     contentDescription = null,
                                     Modifier.size(InputChipDefaults.AvatarSize),
                                 )

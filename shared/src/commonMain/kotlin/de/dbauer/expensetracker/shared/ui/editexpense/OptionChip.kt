@@ -2,8 +2,6 @@ package de.dbauer.expensetracker.shared.ui.editexpense
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -12,6 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.painterResource
+import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_check
 
 /** One of several choices, of which exactly one is selected. */
 @Composable
@@ -30,7 +31,7 @@ internal fun OptionChip(
             if (isSelected) {
                 {
                     Icon(
-                        imageVector = Icons.Rounded.Check,
+                        painter = painterResource(Res.drawable.ic_check),
                         contentDescription = null,
                         modifier = Modifier.size(FilterChipDefaults.IconSize),
                     )

@@ -14,11 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.ui.elements.SecondaryText
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** A large text beside the title would leave so little space that the title breaks inside of words. */
 private const val MIN_FONT_SCALE_VALUE_BELOW = 1.3f
@@ -31,7 +32,7 @@ private const val MIN_FONT_SCALE_VALUE_BELOW = 1.3f
 @Composable
 internal fun SettingsRow(
     title: String,
-    icon: ImageVector,
+    icon: DrawableResource,
     modifier: Modifier = Modifier,
     subtitle: String = "",
     value: String = "",
@@ -48,7 +49,7 @@ internal fun SettingsRow(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Payment
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,10 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.empty_pane_expense
 import recurringexpensetracker.shared.generated.resources.empty_pane_setting
+import recurringexpensetracker.shared.generated.resources.ic_credit_card
+import recurringexpensetracker.shared.generated.resources.ic_settings
 
 /** Shown beside a list or the settings as long as nothing is open. */
 @Composable
@@ -39,7 +39,10 @@ internal fun EmptyPaneContent(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
         Icon(
-            imageVector = if (isBesideSettings) Icons.Rounded.Settings else Icons.Rounded.Payment,
+            painter =
+                painterResource(
+                    if (isBesideSettings) Res.drawable.ic_settings else Res.drawable.ic_credit_card,
+                ),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(64.dp),

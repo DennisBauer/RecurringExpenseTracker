@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -45,6 +43,7 @@ import de.dbauer.expensetracker.shared.ui.home.getTitle
 import de.dbauer.expensetracker.shared.ui.home.getTotals
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
@@ -52,6 +51,7 @@ import recurringexpensetracker.shared.generated.resources.home_empty_archive
 import recurringexpensetracker.shared.generated.resources.home_empty_description
 import recurringexpensetracker.shared.generated.resources.home_empty_search
 import recurringexpensetracker.shared.generated.resources.home_empty_title
+import recurringexpensetracker.shared.generated.resources.ic_close
 
 @Composable
 fun RecurringExpenseOverview(
@@ -101,7 +101,9 @@ fun RecurringExpenseOverview(
                     selected = true,
                     onClick = recurringExpenseViewModel::clearTagSelection,
                     label = { Text(text = selectedEntry.getTitle()) },
-                    trailingIcon = { Icon(imageVector = Icons.Default.Close, contentDescription = null) },
+                    trailingIcon = {
+                        Icon(painter = painterResource(Res.drawable.ic_close), contentDescription = null)
+                    },
                     modifier = Modifier.wrapContentWidth(Alignment.Start),
                 )
             }

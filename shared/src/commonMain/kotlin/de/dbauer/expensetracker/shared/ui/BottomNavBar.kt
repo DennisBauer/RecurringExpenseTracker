@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import de.dbauer.expensetracker.shared.data.BottomNavigation
 import de.dbauer.expensetracker.shared.data.MainNavRoute
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -23,7 +24,7 @@ internal fun BottomNavBar(
                 onClick = { onDestinationClick(item.route) },
                 icon = {
                     Icon(
-                        imageVector = item.icon,
+                        painter = painterResource(item.icon),
                         contentDescription = null,
                     )
                 },

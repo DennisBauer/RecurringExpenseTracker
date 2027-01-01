@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -31,9 +29,11 @@ import androidx.compose.ui.unit.em
 import de.dbauer.expensetracker.shared.data.BottomNavigation
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_button_add
+import recurringexpensetracker.shared.generated.resources.ic_add
 
 private val railWidth = 80.dp
 
@@ -62,7 +62,7 @@ internal fun NavigationSideRail(
                 elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    painter = painterResource(Res.drawable.ic_add),
                     contentDescription = stringResource(Res.string.edit_expense_button_add),
                 )
             }
@@ -71,7 +71,7 @@ internal fun NavigationSideRail(
                 NavigationRailItem(
                     selected = item == selectedDestination,
                     onClick = { onDestinationClick(item.route) },
-                    icon = { Icon(imageVector = item.icon, contentDescription = null) },
+                    icon = { Icon(painter = painterResource(item.icon), contentDescription = null) },
                     label = {
                         Text(
                             text = stringResource(item.name),

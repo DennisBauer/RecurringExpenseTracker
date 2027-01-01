@@ -13,12 +13,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun IconCard(
-    icon: ImageVector,
+    icon: DrawableResource,
     colors: CardColors,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
@@ -34,7 +35,7 @@ internal fun IconCard(
                     .heightIn(min = 52.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Icon(imageVector = icon, contentDescription = null)
+            Icon(painter = painterResource(icon), contentDescription = null)
             content()
         }
     }
