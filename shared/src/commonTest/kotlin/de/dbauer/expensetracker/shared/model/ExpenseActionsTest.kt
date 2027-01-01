@@ -6,6 +6,7 @@ import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -13,14 +14,13 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
-import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ExpenseActionsTest {
     private val today = LocalDate(2026, 3, 10)
-    private val now = today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault())
+    private val now = today.atTime(12, 0).toSystemInstant()
     private val repository = FakeExpenseRepository()
     private val actions = ExpenseActions(repository) { now }
 

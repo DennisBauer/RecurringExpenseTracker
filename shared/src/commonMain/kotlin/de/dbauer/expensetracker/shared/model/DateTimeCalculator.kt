@@ -1,13 +1,18 @@
 package de.dbauer.expensetracker.shared.model
 
 import androidx.annotation.VisibleForTesting
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.datetime.DateTimeArithmeticException
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -75,7 +80,7 @@ object DateTimeCalculator {
     fun getCurrentLocalDate(
         @VisibleForTesting
         now: Instant = Clock.System.now(),
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        timeZone: TimeZone = systemTimeZone(),
     ): LocalDate {
         return now.toLocalDateTime(timeZone).date
     }
@@ -86,9 +91,29 @@ object DateTimeCalculator {
      */
     fun getEndDateCutoff(
         now: Instant,
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        timeZone: TimeZone = systemTimeZone(),
     ): Instant {
         return getCurrentLocalDate(now, timeZone).atStartOfDayIn(TimeZone.UTC)
+    }
+
+    /**
+     * The next moment after [now] when the clock shows [time]. If the clock skips it, for example at the beginning of
+     * summer time, it is later by the skipped time. If the clock shows it twice, it is the first one.
+     */
+    fun getNextTimeOfDay(
+        time: LocalTime,
+        now: Instant,
+        timeZone: TimeZone,
+    ): Instant {
+        val today = getCurrentLocalDate(now, timeZone)
+        return today
+            .atTime(time)
+            .toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE)
+            .takeIf { it > now }
+            ?: today.plus(1, DateTimeUnit.DAY).atTime(time).toInstant(
+                timeZone,
+                TransitionHandler.USE_OFFSET_BEFORE,
+            )
     }
 
     /**

@@ -20,6 +20,7 @@ import de.dbauer.expensetracker.shared.model.database.SafetyCopyEntry
 import de.dbauer.expensetracker.shared.model.database.SafetyCopyReason
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
+import de.dbauer.expensetracker.shared.systemTimeZone
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -34,7 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -851,7 +851,7 @@ class SyncService(
 
     /** Of the copies made before ordinary changes, the first one of each day is enough. */
     private suspend fun hasCopyOfToday(): Boolean {
-        val timeZone = TimeZone.currentSystemDefault()
+        val timeZone = systemTimeZone()
         val today = now().toLocalDateTime(timeZone).date
         return dao.getSafetyCopies().any {
             it.reason == SafetyCopyReason.CHANGES &&

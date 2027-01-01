@@ -6,23 +6,19 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import de.dbauer.expensetracker.shared.data.HomePane
+import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.notification.ExpenseNotificationManager
 import de.dbauer.expensetracker.shared.model.notification.NotificationData
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.getString
 import org.koin.java.KoinJavaComponent.inject
 import recurringexpensetracker.shared.generated.resources.Res
@@ -124,14 +120,9 @@ internal class NotificationLoopReceiver : AlarmLoopReceiver() {
             return false
         }
 
-        val timeZone = TimeZone.currentSystemDefault()
+        val timeZone = systemTimeZone()
         val scheduleLocalTime = LocalTime(schedulingTimeInt / 60, schedulingTimeInt % 60)
-        val now = Clock.System.now()
-        val today = now.toLocalDateTime(timeZone).date
-        var scheduleTime = LocalDateTime(today, scheduleLocalTime).toInstant(timeZone)
-        if (scheduleTime <= now) {
-            scheduleTime = LocalDateTime(today.plus(1, DateTimeUnit.DAY), scheduleLocalTime).toInstant(timeZone)
-        }
+        val scheduleTime = DateTimeCalculator.getNextTimeOfDay(scheduleLocalTime, Clock.System.now(), timeZone)
         loop(context, scheduleTime.toEpochMilliseconds())
         return true
     }

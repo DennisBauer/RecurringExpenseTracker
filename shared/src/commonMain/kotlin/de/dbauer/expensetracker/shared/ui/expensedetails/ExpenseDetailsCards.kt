@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
 import de.dbauer.expensetracker.shared.model.ExpensePayment
 import de.dbauer.expensetracker.shared.model.ExpensePayments
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.toCurrencyString
 import de.dbauer.expensetracker.shared.toLocaleString
 import de.dbauer.expensetracker.shared.ui.elements.IconCard
@@ -54,7 +55,6 @@ import de.dbauer.expensetracker.shared.viewmodel.DetailsPrice
 import de.dbauer.expensetracker.shared.viewmodel.ExpenseDetails
 import de.dbauer.expensetracker.shared.viewmodel.ExpenseShare
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
@@ -123,7 +123,7 @@ internal fun NextPaymentCard(
                     archivedDate != null -> {
                         stringResource(
                             Res.string.details_archived_on,
-                            archivedDate.toLocalDateTime(TimeZone.currentSystemDefault()).date.asText(),
+                            archivedDate.toLocalDateTime(systemTimeZone()).date.asText(),
                         )
                     }
 

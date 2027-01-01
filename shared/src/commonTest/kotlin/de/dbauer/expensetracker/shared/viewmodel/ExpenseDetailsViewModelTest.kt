@@ -11,6 +11,7 @@ import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.model.TestExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -23,7 +24,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
-import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 class ExpenseDetailsViewModelTest {
     private val repository = FakeExpenseRepository()
     private val preferences = FakeUserPreferencesRepository()
-    private val now = LocalDate(2026, 3, 10).atTime(12, 0).toInstant(TimeZone.currentSystemDefault())
+    private val now = LocalDate(2026, 3, 10).atTime(12, 0).toSystemInstant()
     private var viewModel: ExpenseDetailsViewModel? = null
 
     @BeforeTest

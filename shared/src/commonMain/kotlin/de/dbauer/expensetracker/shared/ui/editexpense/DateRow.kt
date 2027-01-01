@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.toLocaleString
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -119,7 +120,7 @@ private fun Instant?.orToday(): Long {
     return this?.toEpochMilliseconds()
         ?: Clock.System
             .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(systemTimeZone())
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
 }

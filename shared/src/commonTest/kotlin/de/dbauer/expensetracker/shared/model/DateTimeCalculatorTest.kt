@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.model
 
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -23,7 +24,7 @@ class DateTimeCalculatorTest {
         for (hour in 0..23) {
             val actual =
                 DateTimeCalculator.getCurrentLocalDate(
-                    now = LocalDateTime(2024, 7, 21, hour, 0, 7, 10).toInstant(TimeZone.currentSystemDefault()),
+                    now = LocalDateTime(2024, 7, 21, hour, 0, 7, 10).toSystemInstant(),
                 )
 
             assertEquals(expected, actual, "Failed the data calculation didn't work using hour $hour")

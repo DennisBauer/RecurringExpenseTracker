@@ -12,6 +12,7 @@ import de.dbauer.expensetracker.shared.data.Tag
 import de.dbauer.expensetracker.shared.model.FakeCurrencyProvider
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -30,7 +31,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
-import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -1400,7 +1400,7 @@ class EditRecurringExpenseViewModelTest {
             expenseRepository = expenseRepository,
             currencyProvider = currencyProvider,
             userPreferencesRepository = userPreferencesRepository,
-            now = { getToday().atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
+            now = { getToday().atTime(12, 0).toSystemInstant() },
         )
 
     private val expenseToDuplicate =
@@ -1425,6 +1425,6 @@ class EditRecurringExpenseViewModelTest {
             currencyProvider = currencyProvider,
             userPreferencesRepository = userPreferencesRepository,
             duplicateFromId = 1,
-            now = { today.atTime(12, 0).toInstant(TimeZone.currentSystemDefault()) },
+            now = { today.atTime(12, 0).toSystemInstant() },
         )
 }

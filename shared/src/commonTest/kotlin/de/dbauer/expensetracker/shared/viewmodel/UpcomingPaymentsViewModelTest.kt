@@ -18,6 +18,7 @@ import de.dbauer.expensetracker.shared.model.database.RecurringExpenseWithTagsEn
 import de.dbauer.expensetracker.shared.model.database.toRecurringExpenseData
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.toCurrencyString
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -1205,7 +1206,7 @@ class UpcomingPaymentsViewModelTest {
     fun `payments change with the day and the paid marks and the currency`() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-            var now = LocalDateTime(2025, 6, 10, 12, 0).toInstant(TimeZone.currentSystemDefault())
+            var now = LocalDateTime(2025, 6, 10, 12, 0).toSystemInstant()
             val preferences = FakeUserPreferencesRepository().apply { defaultCurrency.save("EUR") }
             val expense =
                 getTestExpense(

@@ -39,6 +39,7 @@ import de.dbauer.expensetracker.shared.asString
 import de.dbauer.expensetracker.shared.model.backup.RestorableBackup
 import de.dbauer.expensetracker.shared.model.backup.rememberBackupSourcePicker
 import de.dbauer.expensetracker.shared.model.backup.rememberBackupTargetPicker
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.toLocaleString
 import de.dbauer.expensetracker.shared.viewmodel.BackupDialog
 import de.dbauer.expensetracker.shared.viewmodel.BackupEvent
@@ -231,7 +232,7 @@ private fun ConfirmRestoreDialog(
     ) {
         backup.createdAt?.let { createdAt ->
             // toLocaleString() formats the day in UTC, so pass on the local day as such.
-            val localDay = createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            val localDay = createdAt.toLocalDateTime(systemTimeZone()).date
             Text(
                 text =
                     stringResource(

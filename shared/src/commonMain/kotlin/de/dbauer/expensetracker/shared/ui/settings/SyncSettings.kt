@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dbauer.expensetracker.shared.model.sync.SyncState
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.toLocaleString
 import de.dbauer.expensetracker.shared.viewmodel.SyncViewModel
 import kotlinx.datetime.TimeZone
@@ -66,7 +67,7 @@ internal fun lastSyncedText(lastSyncAt: Instant): String =
     stringResource(Res.string.sync_last_synced, lastSyncAt.toDisplayString())
 
 internal fun Instant.toDisplayString(): String {
-    val local = toLocalDateTime(TimeZone.currentSystemDefault())
+    val local = toLocalDateTime(systemTimeZone())
     // toLocaleString() formats the day in UTC, so pass on the local day as such.
     val day = local.date.atStartOfDayIn(TimeZone.UTC).toLocaleString()
     return "$day ${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
