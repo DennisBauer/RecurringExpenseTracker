@@ -3,9 +3,9 @@ package de.dbauer.expensetracker.widget
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,18 +27,15 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import de.dbauer.expensetracker.security.BiometricPromptManager
-import de.dbauer.expensetracker.security.BiometricPromptManager.BiometricResult
+import de.dbauer.expensetracker.security.BiometricResult
+import de.dbauer.expensetracker.security.rememberBiometricPrompt
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerTheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.android.ext.android.get
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.biometric_prompt_manager_title
-import recurringexpensetracker.shared.generated.resources.cancel
 import recurringexpensetracker.shared.generated.resources.dialog_ok
 import recurringexpensetracker.shared.generated.resources.widget_configuration_biometric
 import recurringexpensetracker.shared.generated.resources.widget_configuration_biometric_deactivate
@@ -46,10 +43,9 @@ import recurringexpensetracker.shared.generated.resources.widget_configuration_t
 import recurringexpensetracker.shared.generated.resources.widget_grid_mode
 import recurringexpensetracker.shared.generated.resources.widget_transparent_background
 
-class ConfigureWidgetActivity : AppCompatActivity() {
+class ConfigureWidgetActivity : ComponentActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val userPreferencesRepository = get<IUserPreferencesRepository>()
-    private val biometricPromptManager: BiometricPromptManager by lazy { BiometricPromptManager(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -68,28 +64,18 @@ class ConfigureWidgetActivity : AppCompatActivity() {
             return
         }
 
-        lifecycleScope.launch {
-            biometricPromptManager.promptResult.collectLatest {
-                when (it) {
-                    is BiometricResult.AuthenticationSuccess -> {
-                        launch {
+        setContent {
+            val showBiometricPrompt =
+                rememberBiometricPrompt { result ->
+                    if (result is BiometricResult.AuthenticationSuccess) {
+                        lifecycleScope.launch {
                             userPreferencesRepository.biometricSecurity.save(false)
                         }
-                    }
-
-                    else -> {
-                        val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                        setResult(RESULT_CANCELED, resultValue)
+                    } else {
+                        // The result is already set to canceled.
                         finish()
-                        return@collectLatest
                     }
                 }
-            }
-        }
-
-        setContent {
-            val biometricPromptTitle = stringResource(Res.string.biometric_prompt_manager_title)
-            val biometricCancel = stringResource(Res.string.cancel)
             ExpenseTrackerTheme {
                 ConfigurationContent(
                     isBiometricEnabled =
@@ -101,12 +87,7 @@ class ConfigureWidgetActivity : AppCompatActivity() {
                         userPreferencesRepository.widgetBackgroundTransparent
                             .collectAsStateWithLifecycle()
                             .value,
-                    onShowBiometricPrompt = {
-                        biometricPromptManager.showBiometricPrompt(
-                            biometricPromptTitle,
-                            biometricCancel,
-                        )
-                    },
+                    onShowBiometricPrompt = showBiometricPrompt,
                     onGridModeChange = {
                         lifecycleScope.launch(Dispatchers.IO) {
                             userPreferencesRepository.gridMode.save(it)

@@ -7,4 +7,7 @@ import androidx.lifecycle.ViewModel
 
 class MainActivityViewModel : ViewModel() {
     var isUnlocked by mutableStateOf(false)
+
+    /** The prompt stays open when the device is rotated. Asking again would cancel it. */
+    var isPromptOpen = false
 }

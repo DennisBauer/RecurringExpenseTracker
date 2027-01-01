@@ -1,6 +1,5 @@
 package de.dbauer.expensetracker
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -8,11 +7,13 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +21,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -35,15 +34,12 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import de.dbauer.expensetracker.model.notification.NotificationLoopReceiver
 import de.dbauer.expensetracker.model.notification.startAlarmLooper
-import de.dbauer.expensetracker.security.BiometricPromptManager
-import de.dbauer.expensetracker.security.BiometricPromptManager.BiometricResult
-import de.dbauer.expensetracker.shared.asString
+import de.dbauer.expensetracker.security.BiometricResult
+import de.dbauer.expensetracker.security.allowedAuthenticators
+import de.dbauer.expensetracker.security.canUseBiometric
+import de.dbauer.expensetracker.security.rememberBiometricPrompt
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.notification.ExpenseNotificationManager
@@ -55,7 +51,6 @@ import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerTheme
 import de.dbauer.expensetracker.viewmodel.MainActivityViewModel
 import de.dbauer.expensetracker.widget.UpcomingPaymentsWidget
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -63,90 +58,19 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
 import org.koin.android.ext.android.get
 import recurringexpensetracker.shared.generated.resources.Res
-import recurringexpensetracker.shared.generated.resources.biometric_prompt_manager_title
 import recurringexpensetracker.shared.generated.resources.biometric_prompt_manager_unlock
-import recurringexpensetracker.shared.generated.resources.cancel
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
     private val userPreferencesRepository = get<IUserPreferencesRepository>()
     private val expenseNotificationManager = get<ExpenseNotificationManager>()
     private val syncCoordinator = get<SyncCoordinator>()
     private val mainActivityViewModel: MainActivityViewModel by viewModels()
 
-    private val biometricPromptManager: BiometricPromptManager by lazy { BiometricPromptManager(this) }
-
-    private val biometricSetup =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            lifecycleScope.launch {
-                if (it.resultCode == FINISH_TASK_WITH_ACTIVITY) {
-                    triggerAuthPrompt()
-                } else if (it.resultCode == RESULT_CANCELED) {
-                    userPreferencesRepository.biometricSecurity.save(false)
-                }
-            }
-        }
-
-    @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        lifecycleScope.launch {
-            biometricPromptManager.promptResult.collectLatest {
-                when (it) {
-                    is BiometricResult.AuthenticationError -> {
-                        Log.e(TAG, it.error)
-                    }
-
-                    BiometricResult.AuthenticationFailed -> {
-                        Log.e(TAG, "Authentication failed")
-                    }
-
-                    BiometricResult.AuthenticationNotSet -> {
-                        // open directly the setup settings for biometrics
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            biometricSetup.launch(
-                                Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
-                                    putExtra(
-                                        Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
-                                        biometricPromptManager.authenticators,
-                                    )
-                                },
-                            )
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                            // open old setup settings dialog
-                            @Suppress("DEPRECATION")
-                            biometricSetup.launch(Intent(Settings.ACTION_FINGERPRINT_ENROLL))
-                        } else {
-                            // open security settings
-                            try {
-                                startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
-                            } catch (_: ActivityNotFoundException) {
-                            } finally {
-                                launch {
-                                    userPreferencesRepository.biometricSecurity.save(false)
-                                }
-                            }
-                        }
-                    }
-
-                    BiometricResult.AuthenticationSuccess -> {
-                        Log.i(TAG, "Authentication Success")
-                        mainActivityViewModel.isUnlocked = true
-                    }
-
-                    BiometricResult.FeatureUnavailable -> {
-                        Log.i(TAG, "Authentication unavailable")
-                    }
-
-                    BiometricResult.HardwareUnavailable -> {
-                        Log.i(TAG, "Hardware not available")
-                    }
-                }
-            }
-        }
-
-        val canUseBiometric = biometricPromptManager.canUseAuthenticator()
+        val canUseBiometric = canUseBiometric(this)
         val startRoute: MainNavRoute =
             IntentCompat
                 .getSerializableExtra(intent, EXTRA_START_ROUTE, String::class.java)
@@ -189,13 +113,8 @@ class MainActivity : AppCompatActivity() {
             val isGridMode by userPreferencesRepository.gridMode.collectAsStateWithLifecycle()
             val biometricSecurity by userPreferencesRepository.biometricSecurity.collectAsStateWithLifecycle()
 
-            var notificationPermissionGranted by rememberSaveable { mutableStateOf(true) }
-            var notificationPermissionState: PermissionState? = null
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationPermissionState =
-                    rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS)
-                notificationPermissionGranted = notificationPermissionState.status.isGranted
-            }
+            val notificationPermission = rememberNotificationPermission()
+            val showBiometricPrompt = rememberUnlockPrompt()
 
             // Use theme based on user setting
             val selectedTheme by userPreferencesRepository.themeMode.collectAsStateWithLifecycle()
@@ -219,19 +138,15 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     if (biometricSecurity && !mainActivityViewModel.isUnlocked) {
                         LaunchedEffect(Unit) {
-                            triggerAuthPrompt()
+                            if (!mainActivityViewModel.isPromptOpen) {
+                                showBiometricPrompt()
+                            }
                         }
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Button(
-                                onClick = {
-                                    lifecycleScope.launch {
-                                        triggerAuthPrompt()
-                                    }
-                                },
-                            ) {
+                            Button(onClick = showBiometricPrompt) {
                                 Text(text = stringResource(Res.string.biometric_prompt_manager_unlock))
                             }
                         }
@@ -241,7 +156,7 @@ class MainActivity : AppCompatActivity() {
                             biometricSecurity = biometricSecurity,
                             canUseBiometric = canUseBiometric,
                             canUseNotifications = true,
-                            hasNotificationPermission = notificationPermissionGranted,
+                            hasNotificationPermission = notificationPermission.isGranted,
                             toggleGridMode = {
                                 lifecycleScope.launch {
                                     userPreferencesRepository.gridMode.save(!isGridMode)
@@ -252,9 +167,7 @@ class MainActivity : AppCompatActivity() {
                                     userPreferencesRepository.biometricSecurity.save(it)
                                 }
                             },
-                            requestNotificationPermission = {
-                                notificationPermissionState?.launchPermissionRequest()
-                            },
+                            requestNotificationPermission = notificationPermission.request,
                             navigateToPermissionsSettings = {
                                 navigateToNotificationPermissionSettings()
                             },
@@ -276,11 +189,82 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun triggerAuthPrompt() {
-        biometricPromptManager.showBiometricPrompt(
-            title = Res.string.biometric_prompt_manager_title.asString(),
-            cancel = Res.string.cancel.asString(),
-        )
+    /** Returns a function that asks the user to unlock the app, or to set up a lock if the device has none. */
+    @Composable
+    private fun rememberUnlockPrompt(): () -> Unit {
+        // The setup and the prompt need each other.
+        lateinit var showPrompt: () -> Unit
+        val setup =
+            rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (it.resultCode == FINISH_TASK_WITH_ACTIVITY) {
+                    showPrompt()
+                } else if (it.resultCode == RESULT_CANCELED) {
+                    turnOffBiometricSecurity()
+                }
+            }
+        val biometricPrompt =
+            rememberBiometricPrompt { result ->
+                mainActivityViewModel.isPromptOpen = result is BiometricResult.AuthenticationFailed
+                when (result) {
+                    is BiometricResult.AuthenticationError -> {
+                        Log.e(TAG, result.error)
+                    }
+
+                    BiometricResult.AuthenticationFailed -> {
+                        Log.e(TAG, "Authentication failed")
+                    }
+
+                    BiometricResult.AuthenticationNotSet -> {
+                        openBiometricSetup(setup)
+                    }
+
+                    BiometricResult.AuthenticationSuccess -> {
+                        Log.i(TAG, "Authentication Success")
+                        mainActivityViewModel.isUnlocked = true
+                    }
+
+                    BiometricResult.FeatureUnavailable -> {
+                        Log.i(TAG, "Authentication unavailable")
+                    }
+
+                    BiometricResult.HardwareUnavailable -> {
+                        Log.i(TAG, "Hardware not available")
+                    }
+                }
+            }
+        showPrompt = {
+            mainActivityViewModel.isPromptOpen = true
+            biometricPrompt()
+        }
+        return showPrompt
+    }
+
+    private fun openBiometricSetup(setup: ActivityResultLauncher<Intent>) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            setup.launch(
+                Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
+                    putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, allowedAuthenticators)
+                },
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // open old setup settings dialog
+            @Suppress("DEPRECATION")
+            setup.launch(Intent(Settings.ACTION_FINGERPRINT_ENROLL))
+        } else {
+            // open security settings
+            try {
+                startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+            } finally {
+                turnOffBiometricSecurity()
+            }
+        }
+    }
+
+    private fun turnOffBiometricSecurity() {
+        lifecycleScope.launch {
+            userPreferencesRepository.biometricSecurity.save(false)
+        }
     }
 
     private fun navigateToNotificationPermissionSettings() {
@@ -290,11 +274,6 @@ class MainActivity : AppCompatActivity() {
                 putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             },
         )
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        biometricPromptManager.onDestroy()
     }
 
     companion object {
