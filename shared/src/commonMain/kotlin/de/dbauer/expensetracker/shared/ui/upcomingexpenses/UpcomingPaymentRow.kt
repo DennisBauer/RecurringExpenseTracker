@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,9 +48,12 @@ import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.expense_more_options
+import recurringexpensetracker.shared.generated.resources.ic_check_circle
+import recurringexpensetracker.shared.generated.resources.ic_undo
 import recurringexpensetracker.shared.generated.resources.tags_screen_title
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_paid
 import recurringexpensetracker.shared.generated.resources.upcoming_mark_as_unpaid
@@ -124,12 +124,14 @@ internal fun UpcomingPaymentRow(
             if (payment.requiresConfirmation) {
                 IconButton(onClick = { onPaidChange(!payment.isPaid) }) {
                     Icon(
-                        imageVector =
-                            if (payment.isPaid) {
-                                Icons.AutoMirrored.Rounded.Undo
-                            } else {
-                                Icons.Rounded.CheckCircleOutline
-                            },
+                        painter =
+                            painterResource(
+                                if (payment.isPaid) {
+                                    Res.drawable.ic_undo
+                                } else {
+                                    Res.drawable.ic_check_circle
+                                },
+                            ),
                         contentDescription =
                             stringResource(
                                 if (payment.isPaid) {

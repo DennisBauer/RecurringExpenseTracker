@@ -1,13 +1,12 @@
 package de.dbauer.expensetracker.shared.ui.editexpense
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.details_manual_confirmation
 import recurringexpensetracker.shared.generated.resources.edit_expense_require_manual_confirmation_description
+import recurringexpensetracker.shared.generated.resources.ic_check_circle
 
 @Composable
 fun ManualConfirmationOption(
@@ -16,7 +15,7 @@ fun ManualConfirmationOption(
     modifier: Modifier = Modifier,
 ) {
     SwitchRow(
-        icon = Icons.Outlined.CheckCircle,
+        icon = Res.drawable.ic_check_circle,
         label = stringResource(Res.string.details_manual_confirmation),
         description =
             if (requireManualConfirmation) {

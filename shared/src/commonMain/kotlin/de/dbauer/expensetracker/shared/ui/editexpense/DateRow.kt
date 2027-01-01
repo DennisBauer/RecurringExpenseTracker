@@ -2,8 +2,6 @@ package de.dbauer.expensetracker.shared.ui.editexpense
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,23 +18,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.toLocaleString
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.dialog_ok
 import recurringexpensetracker.shared.generated.resources.edit_expense_clear_date
 import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment_placeholder
+import recurringexpensetracker.shared.generated.resources.ic_close
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
 internal fun DateRow(
-    icon: ImageVector,
+    icon: DrawableResource,
     label: String,
     date: Instant?,
     onSelectDate: (Instant?) -> Unit,
@@ -54,7 +54,7 @@ internal fun DateRow(
                     modifier = Modifier.offset(x = iconButtonOffset),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        painter = painterResource(Res.drawable.ic_close),
                         contentDescription = stringResource(Res.string.edit_expense_clear_date),
                     )
                 }

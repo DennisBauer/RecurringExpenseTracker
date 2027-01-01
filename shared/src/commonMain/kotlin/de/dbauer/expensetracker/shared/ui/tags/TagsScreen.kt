@@ -20,11 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,12 +66,17 @@ import de.dbauer.expensetracker.shared.viewmodel.TagWithUsage
 import de.dbauer.expensetracker.shared.viewmodel.TagsScreenViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.delete
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
+import recurringexpensetracker.shared.generated.resources.ic_add
+import recurringexpensetracker.shared.generated.resources.ic_arrow_back
+import recurringexpensetracker.shared.generated.resources.ic_delete
+import recurringexpensetracker.shared.generated.resources.ic_local_offer
 import recurringexpensetracker.shared.generated.resources.tags_add_new
 import recurringexpensetracker.shared.generated.resources.tags_delete_undo
 import recurringexpensetracker.shared.generated.resources.tags_deleted
@@ -135,7 +135,7 @@ fun TagsScreen(
                         onClick = onNavigateBack,
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(Res.drawable.ic_arrow_back),
                             contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
                         )
                     }
@@ -145,7 +145,7 @@ fun TagsScreen(
                         onClick = viewModel::onAddNewTag,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Add,
+                            painter = painterResource(Res.drawable.ic_add),
                             contentDescription = stringResource(Res.string.tags_add_new),
                         )
                     }
@@ -201,7 +201,7 @@ private fun EmptyTags(
                     .padding(top = this.maxHeight * 0.2f, bottom = 16.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.LocalOffer,
+                painter = painterResource(Res.drawable.ic_local_offer),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(64.dp),
@@ -365,7 +365,7 @@ private fun DismissBackground(
                 .padding(horizontal = 16.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.Delete,
+            painter = painterResource(Res.drawable.ic_delete),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onError,
         )

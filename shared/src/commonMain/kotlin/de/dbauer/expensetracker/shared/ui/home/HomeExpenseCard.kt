@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,10 +41,13 @@ import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.HomeExpense
 import de.dbauer.expensetracker.shared.viewmodel.HomePaymentInfo
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.details_archived_on
 import recurringexpensetracker.shared.generated.resources.home_counts_as
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
+import recurringexpensetracker.shared.generated.resources.ic_warning_amber
 import recurringexpensetracker.shared.generated.resources.tags_screen_title
 
 @Composable
@@ -194,7 +194,10 @@ private fun PaymentText(
     ) {
         if (isOverdue || hasCalendarIcon) {
             Icon(
-                imageVector = if (isOverdue) Icons.Outlined.WarningAmber else Icons.Outlined.CalendarToday,
+                painter =
+                    painterResource(
+                        if (isOverdue) Res.drawable.ic_warning_amber else Res.drawable.ic_calendar_today,
+                    ),
                 contentDescription = null,
                 tint = if (isOverdue) errorColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),

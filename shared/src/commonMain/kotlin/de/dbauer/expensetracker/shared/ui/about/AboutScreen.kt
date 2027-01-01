@@ -8,12 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,11 +24,17 @@ import de.dbauer.expensetracker.shared.ui.elements.centeredContent
 import de.dbauer.expensetracker.shared.ui.settings.SettingsGroup
 import de.dbauer.expensetracker.shared.ui.settings.SettingsRow
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.github
+import recurringexpensetracker.shared.generated.resources.ic_favorite_border
+import recurringexpensetracker.shared.generated.resources.ic_info
 import recurringexpensetracker.shared.generated.resources.ic_launcher
+import recurringexpensetracker.shared.generated.resources.ic_lightbulb
+import recurringexpensetracker.shared.generated.resources.ic_menu_book
+import recurringexpensetracker.shared.generated.resources.ic_person
 import recurringexpensetracker.shared.generated.resources.liberapay
 import recurringexpensetracker.shared.generated.resources.settings_about_libraries
 import recurringexpensetracker.shared.generated.resources.settings_about_made_by
@@ -71,25 +70,25 @@ fun AboutScreen(
             AboutRow(
                 title = stringResource(Res.string.settings_about_version),
                 subtitle = getAppVersion(),
-                icon = Icons.Rounded.Info,
+                icon = Res.drawable.ic_info,
                 onClick = { uriHandler.openUri("https://github.com/dennisbauer/RecurringExpenseTracker") },
                 logo = { GitHubLogo() },
             )
             AboutRow(
                 title = stringResource(Res.string.settings_about_made_by) + " DennisBauer",
-                icon = Icons.Rounded.Person,
+                icon = Res.drawable.ic_person,
                 onClick = { uriHandler.openUri("https://github.com/DennisBauer") },
                 logo = { GitHubLogo() },
             )
             AboutRow(
                 title = stringResource(Res.string.settings_about_suggest_or_report),
-                icon = Icons.Rounded.Lightbulb,
+                icon = Res.drawable.ic_lightbulb,
                 onClick = { uriHandler.openUri("https://github.com/DennisBauer/RecurringExpenseTracker/issues") },
                 logo = { GitHubLogo() },
             )
             AboutRow(
                 title = stringResource(Res.string.settings_about_support),
-                icon = Icons.Rounded.Favorite,
+                icon = Res.drawable.ic_favorite_border,
                 onClick = { uriHandler.openUri("https://liberapay.com/DennisBauer") },
                 logo = {
                     Image(
@@ -101,7 +100,7 @@ fun AboutScreen(
             )
             AboutRow(
                 title = stringResource(Res.string.settings_about_libraries),
-                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                icon = Res.drawable.ic_menu_book,
                 onClick = onLibrariesClick,
             )
         }
@@ -111,7 +110,7 @@ fun AboutScreen(
 @Composable
 private fun AboutRow(
     title: String,
-    icon: ImageVector,
+    icon: DrawableResource,
     onClick: () -> Unit,
     subtitle: String = "",
     logo: @Composable () -> Unit = {},

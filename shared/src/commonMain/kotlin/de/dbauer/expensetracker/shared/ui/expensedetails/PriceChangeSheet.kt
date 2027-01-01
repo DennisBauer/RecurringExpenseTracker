@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +43,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.delete
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
 import recurringexpensetracker.shared.generated.resources.price_change_date_taken
 import recurringexpensetracker.shared.generated.resources.price_change_start_date
 import recurringexpensetracker.shared.generated.resources.save
@@ -130,7 +129,7 @@ internal fun PriceChangeSheet(
             )
             startEpoch?.let { epoch ->
                 DateRow(
-                    icon = Icons.Outlined.CalendarToday,
+                    icon = Res.drawable.ic_calendar_today,
                     label = stringResource(Res.string.price_change_start_date),
                     date = Instant.fromEpochMilliseconds(epoch),
                     onSelectDate = { date -> date?.let { startEpoch = it.toEpochMilliseconds() } },

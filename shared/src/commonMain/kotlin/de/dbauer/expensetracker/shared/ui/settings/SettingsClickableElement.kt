@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import de.dbauer.expensetracker.shared.conditional
 import de.dbauer.expensetracker.shared.ui.elements.markedAsOpen
 import de.dbauer.expensetracker.shared.ui.elements.openEntryColor
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * [value] is the current setting at the end of the row, [subtitle] an explanation below the title.
@@ -17,7 +17,7 @@ import de.dbauer.expensetracker.shared.ui.elements.openEntryColor
 @Composable
 fun SettingsClickableElement(
     title: String,
-    icon: ImageVector,
+    icon: DrawableResource,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String = "",

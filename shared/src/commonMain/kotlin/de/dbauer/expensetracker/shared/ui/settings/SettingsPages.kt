@@ -2,10 +2,6 @@ package de.dbauer.expensetracker.shared.ui.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,9 +32,13 @@ import de.dbauer.expensetracker.shared.ui.about.AboutLibrariesScreen
 import de.dbauer.expensetracker.shared.ui.about.AboutScreen
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_arrow_back
+import recurringexpensetracker.shared.generated.resources.ic_close
+import recurringexpensetracker.shared.generated.resources.ic_search
 import recurringexpensetracker.shared.generated.resources.settings_about_app
 import recurringexpensetracker.shared.generated.resources.settings_about_libraries
 import recurringexpensetracker.shared.generated.resources.settings_currency_clear_search_content_desc
@@ -117,7 +117,7 @@ private fun SettingsPageFrame(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(Res.drawable.ic_arrow_back),
                             contentDescription = stringResource(Res.string.top_app_bar_navigate_up_content_desc),
                         )
                     }
@@ -187,7 +187,7 @@ private fun DefaultCurrencyPage(
                         }
                     }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(Res.drawable.ic_arrow_back),
                             contentDescription =
                                 if (searchActive) {
                                     stringResource(Res.string.settings_currency_close_search_content_desc)
@@ -201,7 +201,7 @@ private fun DefaultCurrencyPage(
                     if (!searchActive) {
                         IconButton(onClick = { searchActive = true }) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                painter = painterResource(Res.drawable.ic_search),
                                 contentDescription =
                                     stringResource(
                                         Res.string.settings_currency_search_content_desc,
@@ -211,7 +211,7 @@ private fun DefaultCurrencyPage(
                     } else if (viewModel.currencySearchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.clearCurrencySearch() }) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                painter = painterResource(Res.drawable.ic_close),
                                 contentDescription =
                                     stringResource(
                                         Res.string.settings_currency_clear_search_content_desc,

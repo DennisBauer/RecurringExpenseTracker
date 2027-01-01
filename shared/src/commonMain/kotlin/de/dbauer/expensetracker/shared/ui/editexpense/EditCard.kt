@@ -15,8 +15,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,14 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_invalid_input
+import recurringexpensetracker.shared.generated.resources.ic_error_outline
 
 /** Groups inputs that belong together. */
 @Composable
@@ -50,7 +50,7 @@ internal fun EditCard(
 
 @Composable
 internal fun EditRow(
-    icon: ImageVector,
+    icon: DrawableResource,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -61,7 +61,7 @@ internal fun EditRow(
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -76,7 +76,7 @@ internal val iconButtonOffset = 12.dp
 /** The whole row toggles the switch. */
 @Composable
 internal fun SwitchRow(
-    icon: ImageVector,
+    icon: DrawableResource,
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -109,7 +109,7 @@ internal fun SwitchRow(
 /** A text field without its own background. The label is part of it, so that it can be tapped as well. */
 @Composable
 internal fun TextFieldRow(
-    icon: ImageVector,
+    icon: DrawableResource,
     label: String,
     state: TextFieldState,
     placeholder: String,
@@ -125,7 +125,13 @@ internal fun TextFieldRow(
     EditRow(
         icon = icon,
         trailing = {
-            if (isError) Icon(imageVector = Icons.Rounded.Error, contentDescription = null, tint = colors.error)
+            if (isError) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_error_outline),
+                    contentDescription = null,
+                    tint = colors.error,
+                )
+            }
         },
     ) {
         BasicTextField(

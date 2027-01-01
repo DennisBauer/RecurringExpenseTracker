@@ -16,16 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.dbauer.expensetracker.shared.model.DateTimeCalculator
@@ -56,6 +45,8 @@ import de.dbauer.expensetracker.shared.viewmodel.ExpenseDetails
 import de.dbauer.expensetracker.shared.viewmodel.ExpenseShare
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.details_archived_on
@@ -79,6 +70,14 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_notificat
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.ic_account_balance_wallet
+import recurringexpensetracker.shared.generated.resources.ic_add
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
+import recurringexpensetracker.shared.generated.resources.ic_check_circle
+import recurringexpensetracker.shared.generated.resources.ic_flag
+import recurringexpensetracker.shared.generated.resources.ic_notifications
+import recurringexpensetracker.shared.generated.resources.ic_schedule
+import recurringexpensetracker.shared.generated.resources.ic_undo
 import recurringexpensetracker.shared.generated.resources.price_change_add
 import recurringexpensetracker.shared.generated.resources.price_change_from
 import recurringexpensetracker.shared.generated.resources.summary_missing_exchange_rate
@@ -116,7 +115,7 @@ internal fun NextPaymentCard(
         } else {
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         }
-    IconCard(icon = Icons.Outlined.CalendarToday, colors = colors, modifier = modifier) {
+    IconCard(icon = Res.drawable.ic_calendar_today, colors = colors, modifier = modifier) {
         Text(
             text =
                 when {
@@ -157,7 +156,7 @@ internal fun PaidTiles(
         val tileModifier = Modifier.weight(1f).fillMaxHeight()
         details.paidSum?.let { paidSum ->
             Tile(
-                icon = Icons.Outlined.AccountBalanceWallet,
+                icon = Res.drawable.ic_account_balance_wallet,
                 label = stringResource(Res.string.details_paid_so_far),
                 value = paidSum.original.toCurrencyString(),
                 modifier = tileModifier,
@@ -172,7 +171,7 @@ internal fun PaidTiles(
             }
         }
         Tile(
-            icon = Icons.Outlined.Schedule,
+            icon = Res.drawable.ic_schedule,
             label =
                 stringResource(
                     if (payments.firstPayment > details.today) {
@@ -283,7 +282,7 @@ internal fun PriceHistoryCard(
                 )
                 IconButton(onClick = onAdd) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        painter = painterResource(Res.drawable.ic_add),
                         contentDescription = stringResource(Res.string.price_change_add),
                     )
                 }
@@ -350,7 +349,7 @@ internal fun SettingsCard(
                 val remaining = details.payments?.remaining
                 val remainingSum = details.remainingSum
                 SettingsRow(
-                    icon = Icons.Outlined.Flag,
+                    icon = Res.drawable.ic_flag,
                     label = stringResource(Res.string.details_end_date),
                     value = endDate.toLocaleString(),
                     hint =
@@ -366,7 +365,7 @@ internal fun SettingsCard(
             }
             if (canUseNotifications) {
                 SettingsRow(
-                    icon = Icons.Outlined.Notifications,
+                    icon = Res.drawable.ic_notifications,
                     label = stringResource(Res.string.details_reminders),
                     value =
                         if (details.reminderDays.isEmpty()) {
@@ -380,7 +379,7 @@ internal fun SettingsCard(
                 )
             }
             SettingsRow(
-                icon = Icons.Outlined.CheckCircle,
+                icon = Res.drawable.ic_check_circle,
                 label = stringResource(Res.string.details_manual_confirmation),
                 value = if (details.expense.requireManualConfirmation) on else off,
             )
@@ -390,7 +389,7 @@ internal fun SettingsCard(
 
 @Composable
 private fun SettingsRow(
-    icon: ImageVector,
+    icon: DrawableResource,
     label: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -402,7 +401,7 @@ private fun SettingsRow(
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -455,12 +454,14 @@ internal fun PaymentRow(
         if (requiresConfirmation) {
             IconButton(onClick = { onPaidChange(!payment.isPaid) }) {
                 Icon(
-                    imageVector =
-                        if (payment.isPaid) {
-                            Icons.AutoMirrored.Rounded.Undo
-                        } else {
-                            Icons.Rounded.CheckCircleOutline
-                        },
+                    painter =
+                        painterResource(
+                            if (payment.isPaid) {
+                                Res.drawable.ic_undo
+                            } else {
+                                Res.drawable.ic_check_circle
+                            },
+                        ),
                     contentDescription =
                         stringResource(
                             if (payment.isPaid) {
@@ -478,7 +479,7 @@ internal fun PaymentRow(
 
 @Composable
 private fun Tile(
-    icon: ImageVector,
+    icon: DrawableResource,
     label: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -494,7 +495,7 @@ private fun Tile(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),

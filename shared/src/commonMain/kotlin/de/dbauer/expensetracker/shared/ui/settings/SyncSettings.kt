@@ -1,7 +1,5 @@
 package de.dbauer.expensetracker.shared.ui.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -16,6 +14,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
+import recurringexpensetracker.shared.generated.resources.ic_sync
 import recurringexpensetracker.shared.generated.resources.sync_header
 import recurringexpensetracker.shared.generated.resources.sync_last_synced
 import recurringexpensetracker.shared.generated.resources.sync_needs_attention
@@ -39,7 +38,7 @@ fun SyncSettings(
             title = stringResource(Res.string.sync_title),
             subtitle = syncSummary(state),
             onClick = onClick,
-            icon = Icons.Rounded.Sync,
+            icon = Res.drawable.ic_sync,
             isOpen = isOpen,
         )
     }

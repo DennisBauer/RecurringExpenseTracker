@@ -22,8 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,9 +46,11 @@ import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import de.dbauer.expensetracker.shared.conditional
 import de.dbauer.expensetracker.shared.ui.customizations.tagColorFamilies
 import de.dbauer.expensetracker.shared.ui.elements.HorizontalLazyRowWithGradient
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.cancel
+import recurringexpensetracker.shared.generated.resources.ic_error_outline
 import recurringexpensetracker.shared.generated.resources.save
 import recurringexpensetracker.shared.generated.resources.tags_add_new
 import recurringexpensetracker.shared.generated.resources.tags_color
@@ -108,7 +108,7 @@ fun AddTagDialog(
                     if (tagTitleError) {
                         {
                             Icon(
-                                imageVector = Icons.Rounded.Error,
+                                painter = painterResource(Res.drawable.ic_error_outline),
                                 contentDescription = "",
                                 tint = MaterialTheme.colorScheme.error,
                             )

@@ -8,18 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AttachMoney
-import androidx.compose.material.icons.rounded.CurrencyExchange
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.HourglassEmpty
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Rocket
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
@@ -51,6 +39,17 @@ import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.bottom_nav_home
 import recurringexpensetracker.shared.generated.resources.bottom_nav_upcoming
 import recurringexpensetracker.shared.generated.resources.dialog_ok
+import recurringexpensetracker.shared.generated.resources.ic_attach_money
+import recurringexpensetracker.shared.generated.resources.ic_currency_exchange
+import recurringexpensetracker.shared.generated.resources.ic_dark_mode
+import recurringexpensetracker.shared.generated.resources.ic_date_range
+import recurringexpensetracker.shared.generated.resources.ic_fingerprint
+import recurringexpensetracker.shared.generated.resources.ic_hourglass_empty
+import recurringexpensetracker.shared.generated.resources.ic_info
+import recurringexpensetracker.shared.generated.resources.ic_notifications
+import recurringexpensetracker.shared.generated.resources.ic_rocket
+import recurringexpensetracker.shared.generated.resources.ic_schedule
+import recurringexpensetracker.shared.generated.resources.ic_tag
 import recurringexpensetracker.shared.generated.resources.settings_about
 import recurringexpensetracker.shared.generated.resources.settings_about_app
 import recurringexpensetracker.shared.generated.resources.settings_currency
@@ -121,13 +120,13 @@ internal fun SettingsMainScreen(
                         stringResource(Res.string.settings_system_default)
                     },
                 onClick = onClickDefaultCurrency,
-                icon = Icons.Rounded.AttachMoney,
+                icon = Res.drawable.ic_attach_money,
                 isOpen = openTarget == NavigationTarget.DefaultCurrency,
             )
             SettingsClickableElementWithToggle(
                 title = stringResource(Res.string.settings_show_converted_currency),
                 checked = viewModel.showConvertedCurrency.collectAsStateWithLifecycle().value,
-                icon = Icons.Rounded.CurrencyExchange,
+                icon = Res.drawable.ic_currency_exchange,
                 onCheckedChange = viewModel::onShowConvertedCurrency,
             )
         }
@@ -138,7 +137,7 @@ internal fun SettingsMainScreen(
                     title = stringResource(Res.string.settings_security_biometric_lock),
                     checked = biometricsChecked,
                     onCheckedChange = onBiometricCheckedChange,
-                    icon = Icons.Rounded.Fingerprint,
+                    icon = Res.drawable.ic_fingerprint,
                 )
             }
         }
@@ -157,7 +156,7 @@ internal fun SettingsMainScreen(
             SettingsClickableElement(
                 title = stringResource(Res.string.settings_about_app),
                 onClick = onClickAbout,
-                icon = Icons.Rounded.Info,
+                icon = Res.drawable.ic_info,
                 isOpen = openTarget == NavigationTarget.About,
             )
         }
@@ -277,25 +276,25 @@ private fun GeneralSettings(
             title = stringResource(Res.string.settings_theme_mode),
             value = stringResource(selectedTheme.labelRes()),
             onClick = viewModel::onClickThemeSelection,
-            icon = Icons.Rounded.DarkMode,
+            icon = Res.drawable.ic_dark_mode,
         )
         SettingsClickableElement(
             title = stringResource(Res.string.settings_default_tab),
             value = stringResource(defaultTab.labelRes()),
             onClick = viewModel::onClickDefaultTabSelection,
-            icon = Icons.Rounded.Rocket,
+            icon = Res.drawable.ic_rocket,
         )
         SettingsClickableElement(
             title = stringResource(Res.string.settings_upcoming_horizon),
             value = stringResource(upcomingHorizon.labelRes()),
             onClick = viewModel::onClickUpcomingHorizonSelection,
-            icon = Icons.Rounded.HourglassEmpty,
+            icon = Res.drawable.ic_hourglass_empty,
         )
         SettingsClickableElement(
             title = stringResource(Res.string.tags_screen_title),
             value = tagCount?.toString().orEmpty(),
             onClick = onClickTags,
-            icon = Icons.Rounded.Tag,
+            icon = Res.drawable.ic_tag,
             isOpen = isTagsOpen,
         )
     }
@@ -323,7 +322,7 @@ private fun NotificationSettings(
                     requestNotificationPermission()
                 }
             },
-            icon = Icons.Rounded.Notifications,
+            icon = Res.drawable.ic_notifications,
         )
         AnimatedVisibility(notificationsEnabled) {
             Column {
@@ -338,7 +337,7 @@ private fun NotificationSettings(
                     title = stringResource(Res.string.settings_notifications_schedule_time),
                     value = LocalTime(notificationTime / 60, notificationTime % 60).toString(),
                     onClick = viewModel::onUpcomingPaymentNotificationTimeSelection,
-                    icon = Icons.Rounded.Schedule,
+                    icon = Res.drawable.ic_schedule,
                 )
                 SettingsClickableElement(
                     title = stringResource(Res.string.settings_notifications_schedule_days),
@@ -348,7 +347,7 @@ private fun NotificationSettings(
                             daysInAdvance,
                         ),
                     onClick = viewModel::onUpcomingPaymentNotificationDaysAdvanceSelection,
-                    icon = Icons.Rounded.DateRange,
+                    icon = Res.drawable.ic_date_range,
                 )
             }
         }

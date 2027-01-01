@@ -17,12 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -91,6 +85,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -107,6 +102,11 @@ import recurringexpensetracker.shared.generated.resources.expense_more_options
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.ic_archive
+import recurringexpensetracker.shared.generated.resources.ic_arrow_back
+import recurringexpensetracker.shared.generated.resources.ic_edit
+import recurringexpensetracker.shared.generated.resources.ic_more_vert
+import recurringexpensetracker.shared.generated.resources.ic_unarchive
 import recurringexpensetracker.shared.generated.resources.price_change_add
 import recurringexpensetracker.shared.generated.resources.price_change_edit
 import recurringexpensetracker.shared.generated.resources.tags_show_more
@@ -188,7 +188,7 @@ fun ExpenseDetailsScreen(
                     navigationIcon = {
                         IconButton(onClick = onClose) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                painter = painterResource(Res.drawable.ic_arrow_back),
                                 contentDescription =
                                     stringResource(
                                         Res.string.top_app_bar_navigate_up_content_desc,
@@ -215,7 +215,7 @@ fun ExpenseDetailsScreen(
             if (!windowWidth.hasRail) {
                 FloatingActionButton(onClick = onEdit) {
                     Icon(
-                        imageVector = Icons.Rounded.Edit,
+                        painter = painterResource(Res.drawable.ic_edit),
                         contentDescription = stringResource(Res.string.edit_expense_title),
                     )
                 }
@@ -254,14 +254,18 @@ private fun EditAction(
     if (!hasText) {
         IconButton(onClick = onClick, modifier = modifier) {
             Icon(
-                imageVector = Icons.Rounded.Edit,
+                painter = painterResource(Res.drawable.ic_edit),
                 contentDescription = stringResource(Res.string.edit_expense_title),
             )
         }
         return
     }
     TextButton(onClick = onClick, modifier = modifier) {
-        Icon(imageVector = Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(
+            painter = painterResource(Res.drawable.ic_edit),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
         Text(text = stringResource(Res.string.edit), modifier = Modifier.padding(start = 8.dp))
     }
 }
@@ -278,14 +282,14 @@ private fun DetailsActions(
     Row(modifier = modifier) {
         IconButton(onClick = onArchiveChange) {
             Icon(
-                imageVector = if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                painter = painterResource(if (isArchived) Res.drawable.ic_unarchive else Res.drawable.ic_archive),
                 contentDescription = stringResource(if (isArchived) Res.string.unarchive else Res.string.archive),
             )
         }
         Box {
             IconButton(onClick = { isMenuOpen = true }) {
                 Icon(
-                    imageVector = Icons.Filled.MoreVert,
+                    painter = painterResource(Res.drawable.ic_more_vert),
                     contentDescription = stringResource(Res.string.expense_more_options),
                 )
             }

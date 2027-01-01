@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +44,7 @@ import de.dbauer.expensetracker.shared.ui.elements.SegmentRing
 import de.dbauer.expensetracker.shared.ui.elements.ShrinkingText
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.home_empty_title
@@ -58,6 +56,8 @@ import recurringexpensetracker.shared.generated.resources.home_ring_show_percent
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_weekly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
+import recurringexpensetracker.shared.generated.resources.ic_swap_horiz
 
 private val ringSize = 176.dp
 private val headerSpacing = 12.dp
@@ -263,7 +263,7 @@ private fun TagRing(
             overflow = TextOverflow.Ellipsis,
         )
         Icon(
-            imageVector = Icons.Default.SwapHoriz,
+            painter = painterResource(Res.drawable.ic_swap_horiz),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp).size(18.dp),
@@ -336,7 +336,7 @@ private fun TotalTile(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CalendarToday,
+                    painter = painterResource(Res.drawable.ic_calendar_today),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),

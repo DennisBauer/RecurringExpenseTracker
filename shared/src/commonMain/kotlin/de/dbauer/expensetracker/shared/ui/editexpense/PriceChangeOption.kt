@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.edit_expense_first_payment_placeholder
@@ -33,6 +32,7 @@ import recurringexpensetracker.shared.generated.resources.edit_expense_price_all
 import recurringexpensetracker.shared.generated.resources.edit_expense_price_applies
 import recurringexpensetracker.shared.generated.resources.edit_expense_price_since
 import recurringexpensetracker.shared.generated.resources.edit_expense_price_until
+import recurringexpensetracker.shared.generated.resources.ic_arrow_drop_down
 import recurringexpensetracker.shared.generated.resources.price_change_from
 
 /** Asks which payments a new price is for. */
@@ -69,7 +69,7 @@ internal fun PriceChangeOption(
                     } else {
                         {
                             Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
+                                painter = painterResource(Res.drawable.ic_arrow_drop_down),
                                 contentDescription =
                                     stringResource(
                                         Res.string.edit_expense_first_payment_placeholder,

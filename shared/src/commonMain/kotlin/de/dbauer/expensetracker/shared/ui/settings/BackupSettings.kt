@@ -9,11 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,11 +43,16 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.cancel
 import recurringexpensetracker.shared.generated.resources.dialog_ok
+import recurringexpensetracker.shared.generated.resources.ic_backup
+import recurringexpensetracker.shared.generated.resources.ic_restore
+import recurringexpensetracker.shared.generated.resources.ic_visibility
+import recurringexpensetracker.shared.generated.resources.ic_visibility_off
 import recurringexpensetracker.shared.generated.resources.settings_backup
 import recurringexpensetracker.shared.generated.resources.settings_backup_create
 import recurringexpensetracker.shared.generated.resources.settings_backup_create_confirm
@@ -106,12 +106,12 @@ fun ColumnScope.BackupSettings(
         SettingsClickableElement(
             title = stringResource(Res.string.settings_backup_create),
             onClick = { viewModel.onClickCreate() },
-            icon = Icons.Rounded.Backup,
+            icon = Res.drawable.ic_backup,
         )
         SettingsClickableElement(
             title = stringResource(Res.string.settings_backup_restore),
             onClick = sourcePicker::launch,
-            icon = Icons.Rounded.Restore,
+            icon = Res.drawable.ic_restore,
         )
     }
 
@@ -322,8 +322,10 @@ internal fun PasswordField(
         trailingIcon = {
             IconButton(onClick = { isVisible = !isVisible }) {
                 Icon(
-                    imageVector =
-                        if (isVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    painter =
+                        painterResource(
+                            if (isVisible) Res.drawable.ic_visibility_off else Res.drawable.ic_visibility,
+                        ),
                     contentDescription =
                         stringResource(
                             if (isVisible) {

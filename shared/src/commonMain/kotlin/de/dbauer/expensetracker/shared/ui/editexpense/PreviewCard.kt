@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -24,11 +22,13 @@ import de.dbauer.expensetracker.shared.viewmodel.ExpensePreview
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.details_next_payment
 import recurringexpensetracker.shared.generated.resources.home_summary_monthly
 import recurringexpensetracker.shared.generated.resources.home_summary_yearly
+import recurringexpensetracker.shared.generated.resources.ic_calendar_today
 
 /** Shows what the current input means. */
 @Composable
@@ -49,7 +49,7 @@ internal fun PreviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(imageVector = Icons.Outlined.CalendarToday, contentDescription = null)
+                    Icon(painter = painterResource(Res.drawable.ic_calendar_today), contentDescription = null)
                     Text(
                         text = stringResource(Res.string.details_next_payment),
                         style = MaterialTheme.typography.titleMedium,
