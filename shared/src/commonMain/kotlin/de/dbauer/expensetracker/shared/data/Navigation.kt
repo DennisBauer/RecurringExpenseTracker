@@ -1,8 +1,6 @@
 package de.dbauer.expensetracker.shared.data
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
@@ -19,43 +17,43 @@ sealed interface MainNavRoute
 data class HomePane(val showArchived: Boolean = false) : MainNavRoute
 
 @Serializable
-object UpcomingPane : MainNavRoute
+data object UpcomingPane : MainNavRoute
 
 @Serializable
-object SettingsPane : MainNavRoute
+data object SettingsPane : MainNavRoute
+
+/** Opened from the lists or the settings, beside or on top of them. */
+@Serializable
+sealed interface PageRoute
+
+/** Opened from the settings. */
+@Serializable
+sealed interface SettingsPageRoute : PageRoute
 
 @Serializable
-object SettingsPaneAbout
+data object SettingsPaneAbout : SettingsPageRoute
 
 @Serializable
-object SettingsPaneLibraries
+data object SettingsPaneLibraries : SettingsPageRoute
 
 @Serializable
-object SettingsPaneDefaultCurrency
+data object SettingsPaneDefaultCurrency : SettingsPageRoute
 
 @Serializable
-object SettingsPaneSync
-
-/** Start page of the content pane, nothing is open. */
-@Serializable
-object EmptyPane
+data object SettingsPaneSync : SettingsPageRoute
 
 @Serializable
-data class ExpenseDetailsPane(val expenseId: Int)
+data class ExpenseDetailsPane(val expenseId: Int) : PageRoute
 
 /** @property duplicateFromId the expense a new one is prefilled with, if [expenseId] is null */
 @Serializable
-class EditExpensePane(
+data class EditExpensePane(
     val expenseId: Int? = null,
     val duplicateFromId: Int? = null,
-)
+) : PageRoute
 
 @Serializable
-object TagsPane
+data object TagsPane : PageRoute
 
 @Serializable
-object WhatsNew
-
-inline fun <reified T : Any> NavDestination?.isInRoute(vararg routes: T): Boolean {
-    return routes.any { route -> this?.hasRoute(route::class) == true }
-}
+data object WhatsNew : PageRoute

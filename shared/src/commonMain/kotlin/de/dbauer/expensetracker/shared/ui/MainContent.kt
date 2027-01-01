@@ -1,5 +1,6 @@
 package de.dbauer.expensetracker.shared.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,27 +43,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.createGraph
-import androidx.navigation.toRoute
 import de.dbauer.expensetracker.shared.conditional
 import de.dbauer.expensetracker.shared.data.EditExpensePane
-import de.dbauer.expensetracker.shared.data.EmptyPane
 import de.dbauer.expensetracker.shared.data.ExpenseDetailsPane
 import de.dbauer.expensetracker.shared.data.HomePane
 import de.dbauer.expensetracker.shared.data.MainNavRoute
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.data.SettingsPageRoute
 import de.dbauer.expensetracker.shared.data.SettingsPane
+import de.dbauer.expensetracker.shared.data.SettingsPaneLibraries
 import de.dbauer.expensetracker.shared.data.TagsPane
 import de.dbauer.expensetracker.shared.data.UpcomingPane
 import de.dbauer.expensetracker.shared.data.WhatsNew
-import de.dbauer.expensetracker.shared.data.isInRoute
 import de.dbauer.expensetracker.shared.model.ExpenseActions
 import de.dbauer.expensetracker.shared.model.ExpenseAutoArchiver
 import de.dbauer.expensetracker.shared.model.backup.IBackupService
@@ -73,11 +65,11 @@ import de.dbauer.expensetracker.shared.ui.editexpense.EditRecurringExpenseScreen
 import de.dbauer.expensetracker.shared.ui.editexpense.UnsavedChangesDialog
 import de.dbauer.expensetracker.shared.ui.expensedetails.ExpenseDetailsScreen
 import de.dbauer.expensetracker.shared.ui.home.HomeScreen
+import de.dbauer.expensetracker.shared.ui.settings.SettingsPage
 import de.dbauer.expensetracker.shared.ui.settings.SettingsScreen
 import de.dbauer.expensetracker.shared.ui.settings.SyncBanner
 import de.dbauer.expensetracker.shared.ui.settings.isTemporaryProblem
 import de.dbauer.expensetracker.shared.ui.settings.problemMessage
-import de.dbauer.expensetracker.shared.ui.settings.settingsPages
 import de.dbauer.expensetracker.shared.ui.tags.TagsScreen
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.ui.upcomingexpenses.UpcomingScreen
@@ -121,11 +113,7 @@ fun MainContent(
     mainNavigationViewModel: MainNavigationViewModel = koinViewModel<MainNavigationViewModel>(),
     whatsNew: IWhatsNew = koinInject<IWhatsNew>(),
 ) {
-    // The lists and the settings. Everything that is opened from there is in the content pane.
-    val mainNavController = rememberNavController()
-    val mainBackStackEntry by mainNavController.currentBackStackEntryAsState()
-    val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
+    val navigationState = rememberAppNavigationState(startRoute, mainNavigationViewModel.unsavedInput)
     val snackbarHostState = remember { SnackbarHostState() }
     val backupService = koinInject<IBackupService>()
     val syncService = koinInject<ISyncService>()
@@ -204,7 +192,7 @@ fun MainContent(
         DeleteExpenseDialog(
             onDismiss = { expenseToDelete = null },
             onConfirm = {
-                navController.closeFormOfDeletedExpense(expense.id)
+                navigationState.closeFormOfDeletedExpense(expense.id)
                 // An open details screen closes itself.
                 expenseActionScope.launch {
                     expenseActions.delete(expense)
@@ -216,21 +204,17 @@ fun MainContent(
 
     val windowWidth = currentWindowWidth()
     val hasTwoPanes = windowWidth == WindowWidth.TwoPanes
-    val isWhatsNewOpen = backStackEntry?.destination?.hasRoute<WhatsNew>() == true
+    val isWhatsNewOpen = navigationState.pages.lastOrNull()?.route == WhatsNew
     val hasRail = windowWidth.hasRail && !isWhatsNewOpen
-    val selectedDestination =
-        remember(mainBackStackEntry) {
-            // Without an entry the graph isn't set yet.
-            mainBackStackEntry?.let { mainNavController.findMainDestination() }
-        }
-    val isSettingsSelected = selectedDestination?.route == SettingsPane
+    val selectedDestination = navigationState.selectedDestination
+    val isSettingsSelected = selectedDestination.route == SettingsPane
     // Waits for the answer whether the input should be discarded.
     var waitingTarget by rememberSaveable(stateSaver = NavigationTargetSaver) { mutableStateOf(null) }
     val onNavigate: (NavigationTarget) -> Unit = { target ->
-        if (navController.hasUnsavedInput()) {
+        if (navigationState.hasUnsavedInput) {
             waitingTarget = target
         } else {
-            navigateTo(target, mainNavController, navController)
+            navigationState.navigateTo(target)
         }
     }
     val onDestinationClick: (MainNavRoute) -> Unit = { route ->
@@ -246,14 +230,14 @@ fun MainContent(
         UnsavedChangesDialog(
             onDiscard = {
                 waitingTarget = null
-                navigateTo(target, mainNavController, navController)
+                navigationState.navigateTo(target)
             },
             onDismiss = { waitingTarget = null },
         )
     }
-    LaunchedEffect(backStackEntry) {
+    LaunchedEffect(navigationState.isFormOpen) {
         // The form can close itself after saving, then there is nothing left to discard.
-        if (backStackEntry != null && navController.findEditEntry() == null) waitingTarget = null
+        if (!navigationState.isFormOpen) waitingTarget = null
     }
     expenseWithOptions?.let { expense ->
         ExpenseOptionsDialog(
@@ -266,11 +250,8 @@ fun MainContent(
         )
     }
 
-    // Marked in the list or the settings beside it. A state, because otherwise every new value would create the graph
-    // again.
-    val openTarget by rememberUpdatedState(
-        remember(backStackEntry, hasTwoPanes) { if (hasTwoPanes) navController.findOpenTarget() else null },
-    )
+    // Marked in the list or the settings beside it.
+    val openTarget = if (hasTwoPanes) navigationState.findOpenTarget() else null
 
     // Problems that solve themselves are only shown on the sync screen.
     val syncProblem = syncState.takeUnless { it.isTemporaryProblem }?.problemMessage()
@@ -291,68 +272,155 @@ fun MainContent(
             )
         }
     }
-    val mainGraphBuilder: NavGraphBuilder.() -> Unit = {
-        composable<HomePane> { backStackEntry ->
-            HomeScreen(
-                isGridMode = isGridMode,
-                toggleGridMode = toggleGridMode,
-                onExpenseClick = { onNavigate(NavigationTarget.ExpenseDetails(it)) },
-                onExpenseLongClick = openOptions,
-                banner = syncBanner,
-                openArchive = backStackEntry.toRoute<HomePane>().showArchived,
-                openExpenseId = openTarget.expenseId,
-            )
-            LaunchedEffect(mainNavigationViewModel.shouldShowWhatsNew) {
-                if (mainNavigationViewModel.shouldShowWhatsNew) {
-                    navController.navigate(WhatsNew)
-                    mainNavigationViewModel.onWhatsNewShown()
+    val tab: @Composable (MainNavRoute) -> Unit = { route ->
+        when (route) {
+            is HomePane -> {
+                HomeScreen(
+                    isGridMode = isGridMode,
+                    toggleGridMode = toggleGridMode,
+                    onExpenseClick = { onNavigate(NavigationTarget.ExpenseDetails(it)) },
+                    onExpenseLongClick = openOptions,
+                    banner = syncBanner,
+                    openArchive = route.showArchived,
+                    openExpenseId = openTarget.expenseId,
+                )
+                LaunchedEffect(mainNavigationViewModel.shouldShowWhatsNew) {
+                    if (mainNavigationViewModel.shouldShowWhatsNew) {
+                        navigationState.push(WhatsNew)
+                        mainNavigationViewModel.onWhatsNewShown()
+                    }
+                }
+            }
+
+            UpcomingPane -> {
+                UpcomingScreen(
+                    onExpenseClick = { onNavigate(NavigationTarget.ExpenseDetails(it)) },
+                    onExpenseLongClick = openOptions,
+                    updateWidget = updateWidget,
+                    banner = syncBanner,
+                    openExpenseId = openTarget.expenseId,
+                )
+            }
+
+            SettingsPane -> {
+                SettingsScreen(
+                    onClickTags = { onNavigate(NavigationTarget.Tags) },
+                    onClickDefaultCurrency = { onNavigate(NavigationTarget.DefaultCurrency) },
+                    onClickSync = { onNavigate(NavigationTarget.Sync) },
+                    onClickAbout = { onNavigate(NavigationTarget.About) },
+                    biometricsChecked = biometricSecurity,
+                    onBiometricCheckedChange = onBiometricSecurityChange,
+                    canUseBiometric = canUseBiometric,
+                    canUseNotifications = canUseNotifications,
+                    hasNotificationPermission = hasNotificationPermission,
+                    requestNotificationPermission = requestNotificationPermission,
+                    navigateToPermissionsSettings = navigateToPermissionsSettings,
+                    snackbarHostState = snackbarHostState,
+                    openTarget = openTarget,
+                )
+            }
+        }
+    }
+    val page: @Composable (OpenPage) -> Unit = { openPage ->
+        // Does nothing while the page is already closing.
+        val onClose = { navigationState.closePage(openPage.id) }
+        when (val route = openPage.route) {
+            is ExpenseDetailsPane -> {
+                ExpenseDetailsScreen(
+                    expenseId = route.expenseId,
+                    canUseNotifications = canUseNotifications,
+                    onClose = onClose,
+                    onEdit = { navigationState.navigateTo(NavigationTarget.EditExpense(route.expenseId)) },
+                    onDuplicate = {
+                        navigationState.navigateTo(NavigationTarget.DuplicateExpense(route.expenseId))
+                    },
+                    onArchiveChange = changeArchived,
+                    onDelete = { expenseToDelete = it },
+                    onPaymentChanged = updateWidget,
+                    onSavePrice = { id, price, startDate, previousStartDate ->
+                        expenseActionScope.launch {
+                            // An older "Undo" would bring back a price that no longer fits.
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            expenseActions.setPrice(id, price, startDate, previousStartDate)
+                            currentUpdateWidget()
+                        }
+                    },
+                    onDeletePriceChange = { id, change ->
+                        expenseActionScope.launch {
+                            offerUndo(
+                                priceDeletedMessage,
+                                expenseActions.deletePriceChange(id, change.startDate),
+                            )
+                        }
+                    },
+                    snackbarHostState = snackbarHostState,
+                )
+            }
+
+            is EditExpensePane -> {
+                EditRecurringExpenseScreen(
+                    expenseId = route.expenseId,
+                    duplicateFromId = route.duplicateFromId,
+                    canUseNotifications = canUseNotifications,
+                    onDismiss = {
+                        navigationState.closeForm(openPage.id)
+                        updateWidget()
+                    },
+                    onSaved = { savedExpenseId ->
+                        navigationState.closeSavedForm(
+                            id = openPage.id,
+                            expenseId = savedExpenseId,
+                            // Beside the settings an expense would look out of place.
+                            showDetails = hasTwoPanes && !isSettingsSelected,
+                        )
+                        updateWidget()
+                    },
+                    onEditTagsClick = { navigationState.push(TagsPane) },
+                    registerForm = { navigationState.registerForm(openPage.id, it) },
+                    snackbarHostState = snackbarHostState,
+                )
+            }
+
+            TagsPane -> {
+                TagsScreen(onNavigateBack = onClose, snackbarHostState = snackbarHostState)
+            }
+
+            is SettingsPageRoute -> {
+                SettingsPage(
+                    route = route,
+                    onNavigateBack = onClose,
+                    onLibrariesClick = { navigationState.push(SettingsPaneLibraries) },
+                    snackbarHostState = snackbarHostState,
+                    bottomBar = bottomBar,
+                    closeAfterCurrencySelection = !hasTwoPanes,
+                )
+            }
+
+            WhatsNew -> {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(title = { Text(text = stringResource(Res.string.whats_new_title)) })
+                    },
+                ) { paddingValues ->
+                    whatsNew.WhatsNewUI(
+                        onDismissRequest = {
+                            mainNavigationViewModel.onWhatsNewShown()
+                            onClose()
+                        },
+                        modifier = Modifier.padding(paddingValues),
+                    )
                 }
             }
         }
-        composable<UpcomingPane> {
-            UpcomingScreen(
-                onExpenseClick = { onNavigate(NavigationTarget.ExpenseDetails(it)) },
-                onExpenseLongClick = openOptions,
-                updateWidget = updateWidget,
-                banner = syncBanner,
-                openExpenseId = openTarget.expenseId,
-            )
-        }
-        composable<SettingsPane> {
-            SettingsScreen(
-                onClickTags = { onNavigate(NavigationTarget.Tags) },
-                onClickDefaultCurrency = { onNavigate(NavigationTarget.DefaultCurrency) },
-                onClickSync = { onNavigate(NavigationTarget.Sync) },
-                onClickAbout = { onNavigate(NavigationTarget.About) },
-                biometricsChecked = biometricSecurity,
-                onBiometricCheckedChange = onBiometricSecurityChange,
-                canUseBiometric = canUseBiometric,
-                canUseNotifications = canUseNotifications,
-                hasNotificationPermission = hasNotificationPermission,
-                requestNotificationPermission = requestNotificationPermission,
-                navigateToPermissionsSettings = navigateToPermissionsSettings,
-                snackbarHostState = snackbarHostState,
-                openTarget = openTarget,
-            )
-        }
     }
-    // Not left to the NavHost, because the rail needs the graph also while a restored page covers the main pane.
-    mainNavController.setViewModelStore(checkNotNull(LocalViewModelStoreOwner.current).viewModelStore)
-    val mainGraph =
-        remember(startRoute, mainGraphBuilder) {
-            mainNavController.createGraph(startDestination = startRoute, builder = mainGraphBuilder)
-        }
-    mainNavController.graph = mainGraph
 
-    val mainPane: @Composable () -> Unit = {
+    val mainPane: @Composable (@Composable () -> Unit) -> Unit = { content ->
         Scaffold(
             snackbarHost = { if (!hasTwoPanes) SnackbarHost(hostState = snackbarHostState) },
             bottomBar = bottomBar,
             floatingActionButton = {
-                if (!windowWidth.hasRail &&
-                    mainBackStackEntry?.destination?.isInRoute<MainNavRoute>(HomePane(), UpcomingPane) == true
-                ) {
-                    FloatingActionButton(onClick = { navController.navigate(EditExpensePane()) }) {
+                if (!windowWidth.hasRail && !isSettingsSelected) {
+                    FloatingActionButton(onClick = { onNavigate(NavigationTarget.NewExpense) }) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(Res.string.edit_expense_button_add),
@@ -364,9 +432,7 @@ fun MainContent(
             // The screens have their own top bar and keep the distance at the other sides.
             val bottomPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding())
             val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            NavHost(
-                navController = mainNavController,
-                graph = mainGraph,
+            Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
@@ -374,7 +440,18 @@ fun MainContent(
                         .conditional(!keyboardOpen) {
                             Modifier.padding(bottomPadding).consumeWindowInsets(bottomPadding)
                         },
-            )
+            ) {
+                content()
+            }
+        }
+    }
+
+    // Saved, so that it isn't opened again when the device is rotated.
+    var isExpenseOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openExpenseId) {
+        if (openExpenseId != null && !isExpenseOpened) {
+            isExpenseOpened = true
+            navigationState.push(ExpenseDetailsPane(openExpenseId))
         }
     }
 
@@ -388,10 +465,9 @@ fun MainContent(
         }
         // The rail already keeps the distance at the start.
         val railInsets = NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
-        TwoPaneLayout(
+        AppNavDisplay(
+            state = navigationState,
             hasTwoPanes = hasTwoPanes,
-            isMainPaneVisible = !isWhatsNewOpen,
-            isPageOpen = backStackEntry?.destination?.hasRoute<EmptyPane>() == false,
             mainPane = mainPane,
             emptyPane = {
                 Scaffold(snackbarHost = { SnackbarHost(hostState = snackbarHostState) }) { paddingValues ->
@@ -401,119 +477,10 @@ fun MainContent(
                     )
                 }
             },
+            tab = tab,
+            page = page,
             modifier = Modifier.weight(1f).conditional(hasRail) { Modifier.consumeWindowInsets(railInsets) },
-        ) { startPage ->
-            NavHost(
-                navController = navController,
-                startDestination = EmptyPane,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                composable<EmptyPane> { startPage() }
-                composable<ExpenseDetailsPane> { backStackEntry ->
-                    val expenseId = backStackEntry.toRoute<ExpenseDetailsPane>().expenseId
-                    ExpenseDetailsScreen(
-                        expenseId = expenseId,
-                        canUseNotifications = canUseNotifications,
-                        onClose = {
-                            // Not while it is already closing, because that would leave the list as well.
-                            if (navController.currentBackStackEntry == backStackEntry) {
-                                navController.closePage()
-                            }
-                        },
-                        onEdit = { navController.navigate(EditExpensePane(expenseId)) },
-                        onDuplicate = { navController.navigate(EditExpensePane(duplicateFromId = expenseId)) },
-                        onArchiveChange = changeArchived,
-                        onDelete = { expenseToDelete = it },
-                        onPaymentChanged = updateWidget,
-                        onSavePrice = { id, price, startDate, previousStartDate ->
-                            expenseActionScope.launch {
-                                // An older "Undo" would bring back a price that no longer fits.
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                expenseActions.setPrice(id, price, startDate, previousStartDate)
-                                currentUpdateWidget()
-                            }
-                        },
-                        onDeletePriceChange = { id, change ->
-                            expenseActionScope.launch {
-                                offerUndo(
-                                    priceDeletedMessage,
-                                    expenseActions.deletePriceChange(id, change.startDate),
-                                )
-                            }
-                        },
-                        snackbarHostState = snackbarHostState,
-                    )
-                }
-                composable<EditExpensePane> { backStackEntry ->
-                    val editExpensePane = backStackEntry.toRoute<EditExpensePane>()
-                    EditRecurringExpenseScreen(
-                        expenseId = editExpensePane.expenseId,
-                        duplicateFromId = editExpensePane.duplicateFromId,
-                        canUseNotifications = canUseNotifications,
-                        onDismiss = {
-                            if (navController.findEditEntry() == backStackEntry) {
-                                navController.popBackStack<EditExpensePane>(inclusive = true)
-                            }
-                            updateWidget()
-                        },
-                        onSaved = { savedExpenseId ->
-                            // Saving takes a moment, so the tags may already be open on top of this screen, or
-                            // it was already left and another form is open.
-                            if (navController.findEditEntry() == backStackEntry) {
-                                navController.closeSavedForm(
-                                    expenseId = savedExpenseId,
-                                    // Beside the settings an expense would look out of place.
-                                    showDetails = hasTwoPanes && !isSettingsSelected,
-                                )
-                            }
-                            updateWidget()
-                        },
-                        onEditTagsClick = {
-                            navController.navigate(TagsPane)
-                        },
-                        snackbarHostState = snackbarHostState,
-                    )
-                }
-                composable<TagsPane> {
-                    TagsScreen(
-                        onNavigateBack = {
-                            navController.closePage()
-                        },
-                        snackbarHostState = snackbarHostState,
-                    )
-                }
-                settingsPages(
-                    navController = navController,
-                    snackbarHostState = snackbarHostState,
-                    bottomBar = bottomBar,
-                    closeAfterCurrencySelection = !hasTwoPanes,
-                )
-                composable<WhatsNew> {
-                    Scaffold(
-                        topBar = {
-                            TopAppBar(title = { Text(text = stringResource(Res.string.whats_new_title)) })
-                        },
-                    ) { paddingValues ->
-                        whatsNew.WhatsNewUI(
-                            onDismissRequest = {
-                                mainNavigationViewModel.onWhatsNewShown()
-                                navController.closePage()
-                            },
-                            modifier = Modifier.padding(paddingValues),
-                        )
-                    }
-                }
-            }
-            // After the NavHost, because navigating needs its graph. Saved, so that it isn't opened again when the
-            // device is rotated.
-            var isExpenseOpened by rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(openExpenseId) {
-                if (openExpenseId != null && !isExpenseOpened) {
-                    isExpenseOpened = true
-                    navController.navigate(ExpenseDetailsPane(openExpenseId))
-                }
-            }
-        }
+        )
     }
 }
 

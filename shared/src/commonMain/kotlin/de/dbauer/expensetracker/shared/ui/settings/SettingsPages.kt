@@ -27,17 +27,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
+import de.dbauer.expensetracker.shared.data.SettingsPageRoute
 import de.dbauer.expensetracker.shared.data.SettingsPaneAbout
 import de.dbauer.expensetracker.shared.data.SettingsPaneDefaultCurrency
 import de.dbauer.expensetracker.shared.data.SettingsPaneLibraries
 import de.dbauer.expensetracker.shared.data.SettingsPaneSync
 import de.dbauer.expensetracker.shared.ui.about.AboutLibrariesScreen
 import de.dbauer.expensetracker.shared.ui.about.AboutScreen
-import de.dbauer.expensetracker.shared.ui.closePage
 import de.dbauer.expensetracker.shared.viewmodel.SettingsViewModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recurringexpensetracker.shared.generated.resources.Res
@@ -52,54 +50,59 @@ import recurringexpensetracker.shared.generated.resources.sync_title
 import recurringexpensetracker.shared.generated.resources.top_app_bar_navigate_up_content_desc
 
 /**
- * The pages that are opened from the settings.
+ * A page that is opened from the settings.
  *
  * @param bottomBar stays visible on these pages in narrow windows
  * @param closeAfterCurrencySelection false if the settings stay visible beside the page
  */
-internal fun NavGraphBuilder.settingsPages(
-    navController: NavController,
+@Composable
+internal fun SettingsPage(
+    route: SettingsPageRoute,
+    onNavigateBack: () -> Unit,
+    onLibrariesClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomBar: @Composable () -> Unit,
     closeAfterCurrencySelection: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    composable<SettingsPaneSync> {
-        SettingsPage(
-            title = stringResource(Res.string.sync_title),
-            onNavigateBack = navController::closePage,
+    val page: @Composable (StringResource, @Composable (Modifier) -> Unit) -> Unit = { title, content ->
+        SettingsPageFrame(
+            title = stringResource(title),
+            onNavigateBack = onNavigateBack,
             snackbarHostState = snackbarHostState,
             bottomBar = bottomBar,
-        ) { SyncScreen(snackbarHostState = snackbarHostState, modifier = it) }
-    }
-    composable<SettingsPaneAbout> {
-        SettingsPage(
-            title = stringResource(Res.string.settings_about_app),
-            onNavigateBack = navController::closePage,
-            snackbarHostState = snackbarHostState,
-            bottomBar = bottomBar,
-        ) { AboutScreen(onLibrariesClick = { navController.navigate(SettingsPaneLibraries) }, modifier = it) }
-    }
-    composable<SettingsPaneLibraries> {
-        SettingsPage(
-            title = stringResource(Res.string.settings_about_libraries),
-            onNavigateBack = navController::closePage,
-            snackbarHostState = snackbarHostState,
-            bottomBar = bottomBar,
-        ) { AboutLibrariesScreen(modifier = it) }
-    }
-    composable<SettingsPaneDefaultCurrency> {
-        DefaultCurrencyPage(
-            onNavigateBack = navController::closePage,
-            closeAfterSelection = closeAfterCurrencySelection,
-            snackbarHostState = snackbarHostState,
-            bottomBar = bottomBar,
+            modifier = modifier,
+            content = content,
         )
+    }
+    when (route) {
+        SettingsPaneSync -> {
+            page(Res.string.sync_title) { SyncScreen(snackbarHostState = snackbarHostState, modifier = it) }
+        }
+
+        SettingsPaneAbout -> {
+            page(Res.string.settings_about_app) { AboutScreen(onLibrariesClick = onLibrariesClick, modifier = it) }
+        }
+
+        SettingsPaneLibraries -> {
+            page(Res.string.settings_about_libraries) { AboutLibrariesScreen(modifier = it) }
+        }
+
+        SettingsPaneDefaultCurrency -> {
+            DefaultCurrencyPage(
+                onNavigateBack = onNavigateBack,
+                closeAfterSelection = closeAfterCurrencySelection,
+                snackbarHostState = snackbarHostState,
+                bottomBar = bottomBar,
+                modifier = modifier,
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsPage(
+private fun SettingsPageFrame(
     title: String,
     onNavigateBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
