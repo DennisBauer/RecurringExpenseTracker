@@ -14,7 +14,7 @@
         android:label="Expenses"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+        android:theme="@style/Theme.ExpenseTracker"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33">
         <activity

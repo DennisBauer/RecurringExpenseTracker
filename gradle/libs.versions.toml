@@ -1,13 +1,11 @@
 [versions]
 aboutLibraries = '15.3.0'
-accompanist-permissions = "0.37.3"
 agp = "9.5.3"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-minSdk = "26"
 android-targetSdk = "37"
 androidx-activityCompose = "1.13.1"
-androidx-appcompat = "1.8.0"
 androidx-core = "1.20.0"
 androidx-datastore-preferences = "1.3.0"
 androidx-lifecycle = "2.11.0"
@@ -35,11 +33,9 @@ sqlite = "2.7.1"
 
 [libraries]
 aboutlibraries-compose-m3 = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist-permissions" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
-androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "androidx-appcompat" }
 androidx-core = { group = "androidx.core", name = "core", version.ref = "androidx-core" }
-androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidx-datastore-preferences" }
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
