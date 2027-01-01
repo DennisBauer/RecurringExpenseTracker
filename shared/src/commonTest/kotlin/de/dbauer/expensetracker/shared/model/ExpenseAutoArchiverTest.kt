@@ -8,6 +8,7 @@ import de.dbauer.expensetracker.shared.model.database.AutoArchiveCandidate
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
+import de.dbauer.expensetracker.shared.toSystemInstant
 import de.dbauer.expensetracker.shared.viewmodel.RecurringExpenseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +31,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
-import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,7 +45,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpenseAutoArchiverTest {
     private val today = LocalDate(2026, 3, 10)
-    private val start = LocalDateTime(2026, 3, 10, 22, 0).toInstant(TimeZone.currentSystemDefault())
+    private val start = LocalDateTime(2026, 3, 10, 22, 0).toSystemInstant()
     private val repository = FakeExpenseRepository()
     private val reported = mutableListOf<List<String?>>()
 

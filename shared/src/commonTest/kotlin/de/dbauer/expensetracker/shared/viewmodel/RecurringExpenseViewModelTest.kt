@@ -10,6 +10,7 @@ import de.dbauer.expensetracker.shared.model.TestExchangeRateProvider
 import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
+import de.dbauer.expensetracker.shared.toSystemInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -25,7 +26,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
-import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,7 +43,7 @@ class RecurringExpenseViewModelTest {
     private val preferences = FakeUserPreferencesRepository()
     private lateinit var viewModel: RecurringExpenseViewModel
 
-    private var now = LocalDate(2026, 3, 10).atTime(12, 0).toInstant(TimeZone.currentSystemDefault())
+    private var now = LocalDate(2026, 3, 10).atTime(12, 0).toSystemInstant()
     private val phone = Tag("Phone", 0xFF22D3EE, id = 1)
     private val streaming = Tag("Streaming", 0xFFF87171, id = 2)
 
@@ -388,7 +388,7 @@ class RecurringExpenseViewModelTest {
 
             assertEquals(HomePaymentInfo.Due(0, requiresConfirmation = false), shownPayment())
 
-            now = LocalDate(2026, 3, 11).atTime(0, 1).toInstant(TimeZone.currentSystemDefault())
+            now = LocalDate(2026, 3, 11).atTime(0, 1).toSystemInstant()
             advanceTimeBy(2.minutes)
 
             assertEquals(HomePaymentInfo.Due(30, requiresConfirmation = false), shownPayment())

@@ -3,6 +3,7 @@ package de.dbauer.expensetracker.shared.model
 import de.dbauer.expensetracker.shared.data.CurrencyTotal
 import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -59,7 +60,7 @@ object ExpensePaymentCalculator {
         expense: RecurringExpenseData,
         paidDates: Set<Long>,
         today: LocalDate,
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        timeZone: TimeZone = systemTimeZone(),
         includeRemaining: Boolean = true,
     ): ExpensePayments? {
         val firstPayment = expense.firstPayment?.toUtcDate() ?: return null

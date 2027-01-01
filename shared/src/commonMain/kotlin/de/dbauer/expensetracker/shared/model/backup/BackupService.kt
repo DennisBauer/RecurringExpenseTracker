@@ -6,6 +6,7 @@ import de.dbauer.expensetracker.shared.ioDispatcher
 import de.dbauer.expensetracker.shared.model.database.RecurringExpenseDao
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.getSystemCurrencyCode
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.ui.UpcomingHorizon
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -93,7 +93,7 @@ class BackupService(
         val today =
             Clock.System
                 .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
+                .toLocalDateTime(systemTimeZone())
                 .date
         return "$FILE_NAME_PREFIX-$today.json"
     }

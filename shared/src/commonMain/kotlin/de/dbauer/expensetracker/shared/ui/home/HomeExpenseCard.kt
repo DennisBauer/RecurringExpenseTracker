@@ -32,6 +32,7 @@ import de.dbauer.expensetracker.shared.data.CurrencyValue
 import de.dbauer.expensetracker.shared.data.Recurrence
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.systemTimeZone
 import de.dbauer.expensetracker.shared.ui.ThemeMode
 import de.dbauer.expensetracker.shared.ui.elements.ExpenseCard
 import de.dbauer.expensetracker.shared.ui.elements.HorizontalLazyRowWithGradient
@@ -42,7 +43,6 @@ import de.dbauer.expensetracker.shared.ui.elements.paymentTimeString
 import de.dbauer.expensetracker.shared.ui.theme.ExpenseTrackerThemePreview
 import de.dbauer.expensetracker.shared.viewmodel.HomeExpense
 import de.dbauer.expensetracker.shared.viewmodel.HomePaymentInfo
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
@@ -182,7 +182,7 @@ private fun PaymentText(
             }
 
             is HomePaymentInfo.Archived -> {
-                val date = payment.date.toLocalDateTime(TimeZone.currentSystemDefault()).date
+                val date = payment.date.toLocalDateTime(systemTimeZone()).date
                 stringResource(Res.string.details_archived_on, date.asText())
             }
         }

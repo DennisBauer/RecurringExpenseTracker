@@ -4,6 +4,7 @@ import de.dbauer.expensetracker.shared.data.PriceHistory
 import de.dbauer.expensetracker.shared.data.RecurringExpenseData
 import de.dbauer.expensetracker.shared.data.Reminder
 import de.dbauer.expensetracker.shared.data.Tag
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -72,7 +73,7 @@ interface IExpenseRepository {
     suspend fun clearEndDateIfOverdue(
         expenseId: Int,
         now: Instant,
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        timeZone: TimeZone = systemTimeZone(),
     )
 
     /**
@@ -82,7 +83,7 @@ interface IExpenseRepository {
      */
     suspend fun autoArchiveExpired(
         now: Instant,
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        timeZone: TimeZone = systemTimeZone(),
     ): List<AutoArchiveCandidate>
 
     suspend fun insert(tag: Tag)

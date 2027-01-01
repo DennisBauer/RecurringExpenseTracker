@@ -8,6 +8,7 @@ import de.dbauer.expensetracker.shared.model.database.FakeExpenseRepository
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.FakeUserPreferencesRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -49,7 +50,7 @@ class ExpenseNotificationManagerTest {
     private fun getTodayLocalDate(): LocalDate {
         return Clock.System
             .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(systemTimeZone())
             .date
     }
 

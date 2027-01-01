@@ -5,9 +5,9 @@ import de.dbauer.expensetracker.shared.data.UpcomingPaymentData
 import de.dbauer.expensetracker.shared.model.UpcomingPaymentsExpander
 import de.dbauer.expensetracker.shared.model.database.IExpenseRepository
 import de.dbauer.expensetracker.shared.model.datastore.IUserPreferencesRepository
+import de.dbauer.expensetracker.shared.systemTimeZone
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -32,7 +32,7 @@ class UpcomingPaymentsWidgetModel(
                 val from =
                     Clock.System
                         .now()
-                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                        .toLocalDateTime(systemTimeZone())
                         .date
                 val until = from.plus(DatePeriod(months = horizonMonths))
                 val payments =
