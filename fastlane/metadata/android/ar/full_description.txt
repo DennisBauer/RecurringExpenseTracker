@@ -1,35 +1,35 @@
-الإيجار والتأمين والاشتراكات والعضويات: المدفوعات المنتظمة تتراكم بسرعة. يوضح لك Recurring Expense Tracker كم تكلفك كل شهر، وأين تذهب أموالك، وما هي المدفوعات القادمة.
+Rent, insurance, subscriptions, memberships: regular payments add up quickly. Recurring Expense Tracker shows you what they cost you every month, where your money goes and what is due next.
 
-التطبيق مجاني ومفتوح المصدر، بلا إعلانات وبلا حساب وبلا تتبع.
+It is free and open source, without ads, without an account and without tracking.
 
-كل شيء في لمحة
-• المجموع الشهري والأسبوعي والسنوي لجميع مصروفاتك
-• حلقة تعرض حصة كل وسم، انقر على وسم لتصفية مصروفاتك
-• تكرار يومي وأسبوعي وشهري وسنوي، مع إمكانية تخصيص الفترات
-• أكثر من 170 عملة، تُحوَّل إلى عملتك الافتراضية
+Everything at a glance
+• Monthly, weekly and yearly totals of all your expenses
+• A ring shows the share of each tag, tap a tag to filter your expenses
+• Daily, weekly, monthly and yearly recurrence, also with custom intervals
+• Over 170 currencies, converted to your default currency
 
-اعرف ما هو قادم
-• خط زمني لجميع المدفوعات القادمة مع نظرة عامة على كل شهر
-• تذكيرات قبل الدفع بأي عدد من الأيام تريده
-• أداة للشاشة الرئيسية
-• ضع علامة "تم الدفع" على المدفوعات بنفسك إذا أردت متابعتها
+Know what is due next
+• Timeline of all upcoming payments with an overview of each month
+• Reminders as many days before a payment as you like
+• Widget for your home screen
+• Mark payments as paid yourself if you want to keep an eye on them
 
-كل تفاصيل المصروف
-• الدفعة القادمة، وما دفعته حتى الآن، والتكلفة في الأسبوع والشهر والسنة
-• سجل الأسعار: يسري السعر الجديد ابتداءً من تاريخ محدد، وتحتفظ المدفوعات السابقة بسعرها
-• كرّر المصروفات أو أرشِف ما لم تعد تدفعه
+All details of an expense
+• Next payment, what you paid so far and the cost per week, month and year
+• Price history: new prices apply from a date on, earlier payments keep their price
+• Duplicate expenses, or archive the ones you no longer pay
 
-بياناتك ملكك
-• تُحفظ بياناتك على جهازك، وليس على خادم تابع لنا
-• نسخ احتياطية للمصروفات والإعدادات، مشفرة بكلمة مرور إن أردت
-• مزامنة أجهزتك عبر ملف في خدمتك السحابية الخاصة
-• قفل التطبيق ببصمة الإصبع أو الوجه
+Your data belongs to you
+• Your data is stored on your device, not on a server of ours
+• Backups of expenses and settings, encrypted with a password if you like
+• Sync your devices through one file in your own cloud
+• App lock with fingerprint or face
 
-للهواتف والأجهزة اللوحية
-• على الأجهزة اللوحية، تظهر القائمة والتفاصيل جنبًا إلى جنب
-• تصميم "ماتيريال يو" (Material You) بمظهر فاتح وداكن وأموليد (AMOLED)
-• تُرجم إلى أكثر من 20 لغة بفضل المجتمع
+Made for phones and tablets
+• On tablets, the list and the details are shown side by side
+• Material You design with a light, dark and AMOLED theme
+• Translated into more than 20 languages by the community
 
-نصيحة: أدخل دخلك كمصروف سالب لترى ما يتبقى لك كل شهر.
+Tip: enter your income as a negative expense to see what is left every month.
 
-نرحب بالأفكار وتقارير الأخطاء والمساهمات على GitHub: https://github.com/DennisBauer/RecurringExpenseTracker
+Ideas, bug reports and contributions are welcome on GitHub: https://github.com/DennisBauer/RecurringExpenseTracker

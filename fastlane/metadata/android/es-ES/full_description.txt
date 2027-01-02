@@ -1,35 +1,35 @@
-Alquiler, seguros, suscripciones, cuotas de socio: los pagos regulares se acumulan rápido. Recurring Expense Tracker te muestra cuánto te cuestan cada mes, a dónde va tu dinero y qué pagos vienen después.
+Rent, insurance, subscriptions, memberships: regular payments add up quickly. Recurring Expense Tracker shows you what they cost you every month, where your money goes and what is due next.
 
-Es gratuita y de código abierto, sin anuncios, sin cuenta y sin rastreo.
+It is free and open source, without ads, without an account and without tracking.
 
-Todo de un vistazo
-• Totales mensuales, semanales y anuales de todos tus gastos
-• Un anillo muestra la parte de cada etiqueta, toca una etiqueta para filtrar tus gastos
-• Repetición diaria, semanal, mensual y anual, también con intervalos personalizados
-• Más de 170 monedas, convertidas a tu moneda predeterminada
+Everything at a glance
+• Monthly, weekly and yearly totals of all your expenses
+• A ring shows the share of each tag, tap a tag to filter your expenses
+• Daily, weekly, monthly and yearly recurrence, also with custom intervals
+• Over 170 currencies, converted to your default currency
 
-Saber qué viene después
-• Cronología de todos los próximos pagos con un resumen de cada mes
-• Recordatorios tantos días antes de un pago como quieras
-• Widget para tu pantalla de inicio
-• Marca los pagos como pagados a mano si quieres tenerlos controlados
+Know what is due next
+• Timeline of all upcoming payments with an overview of each month
+• Reminders as many days before a payment as you like
+• Widget for your home screen
+• Mark payments as paid yourself if you want to keep an eye on them
 
-Todos los detalles de un gasto
-• Próximo pago, lo que has pagado hasta ahora y el coste por semana, mes y año
-• Historial de precios: un precio nuevo se aplica desde una fecha, los pagos anteriores conservan el suyo
-• Duplica gastos o archiva los que ya no pagas
+All details of an expense
+• Next payment, what you paid so far and the cost per week, month and year
+• Price history: new prices apply from a date on, earlier payments keep their price
+• Duplicate expenses, or archive the ones you no longer pay
 
-Tus datos te pertenecen
-• Tus datos se guardan en tu dispositivo, no en un servidor nuestro
-• Copias de seguridad de gastos y ajustes, cifradas con contraseña si quieres
-• Sincroniza tus dispositivos mediante un archivo en tu propia nube
-• Bloqueo de la app con huella dactilar o rostro
+Your data belongs to you
+• Your data is stored on your device, not on a server of ours
+• Backups of expenses and settings, encrypted with a password if you like
+• Sync your devices through one file in your own cloud
+• App lock with fingerprint or face
 
-Para teléfonos y tabletas
-• En las tabletas, la lista y los detalles se muestran uno al lado del otro
-• Diseño Material You con tema claro, oscuro y AMOLED
-• Traducida a más de 20 idiomas por la comunidad
+Made for phones and tablets
+• On tablets, the list and the details are shown side by side
+• Material You design with a light, dark and AMOLED theme
+• Translated into more than 20 languages by the community
 
-Consejo: introduce tus ingresos como un gasto negativo para ver cuánto te queda cada mes.
+Tip: enter your income as a negative expense to see what is left every month.
 
-Las ideas, los informes de errores y las contribuciones son bienvenidos en GitHub: https://github.com/DennisBauer/RecurringExpenseTracker
+Ideas, bug reports and contributions are welcome on GitHub: https://github.com/DennisBauer/RecurringExpenseTracker

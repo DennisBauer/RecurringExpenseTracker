@@ -1,35 +1,35 @@
-Nuoma, draudimas, prenumeratos, narystės: reguliarūs mokėjimai greitai susikaupia. „Recurring Expense Tracker“ parodo, kiek jie jums kainuoja kas mėnesį, kur eina jūsų pinigai ir kokie mokėjimai laukia toliau.
+Rent, insurance, subscriptions, memberships: regular payments add up quickly. Recurring Expense Tracker shows you what they cost you every month, where your money goes and what is due next.
 
-Programa yra nemokama ir atvirojo kodo, be reklamų, be paskyros ir be sekimo.
+It is free and open source, without ads, without an account and without tracking.
 
-Viskas vienu žvilgsniu
-• Visų jūsų išlaidų mėnesio, savaitės ir metų sumos
-• Žiedas rodo kiekvienos žymės dalį, palieskite žymę, kad filtruotumėte išlaidas
-• Kasdienis, savaitinis, mėnesinis ir metinis pasikartojimas, taip pat pasirinktiniai intervalai
-• Daugiau nei 170 valiutų, perskaičiuojamų į jūsų numatytąją valiutą
+Everything at a glance
+• Monthly, weekly and yearly totals of all your expenses
+• A ring shows the share of each tag, tap a tag to filter your expenses
+• Daily, weekly, monthly and yearly recurrence, also with custom intervals
+• Over 170 currencies, converted to your default currency
 
-Žinokite, kas laukia toliau
-• Visų būsimų mokėjimų laiko juosta su kiekvieno mėnesio apžvalga
-• Priminimai likus tiek dienų iki mokėjimo, kiek norite
-• Valdiklis pradžios ekranui
-• Jei norite, patys žymėkite mokėjimus kaip sumokėtus
+Know what is due next
+• Timeline of all upcoming payments with an overview of each month
+• Reminders as many days before a payment as you like
+• Widget for your home screen
+• Mark payments as paid yourself if you want to keep an eye on them
 
-Visa informacija apie išlaidą
-• Kitas mokėjimas, iki šiol sumokėta suma ir kaina per savaitę, mėnesį ir metus
-• Kainų istorija: nauja kaina galioja nuo pasirinktos datos, ankstesnių mokėjimų kaina nesikeičia
-• Dubliuokite išlaidas arba archyvuokite tas, kurių nebemokate
+All details of an expense
+• Next payment, what you paid so far and the cost per week, month and year
+• Price history: new prices apply from a date on, earlier payments keep their price
+• Duplicate expenses, or archive the ones you no longer pay
 
-Jūsų duomenys priklauso jums
-• Jūsų duomenys saugomi jūsų įrenginyje, o ne mūsų serveryje
-• Išlaidų ir nustatymų atsarginės kopijos, jei norite, užšifruotos slaptažodžiu
-• Įrenginių sinchronizavimas per failą jūsų pačių debesyje
-• Programos užrakinimas piršto atspaudu arba veidu
+Your data belongs to you
+• Your data is stored on your device, not on a server of ours
+• Backups of expenses and settings, encrypted with a password if you like
+• Sync your devices through one file in your own cloud
+• App lock with fingerprint or face
 
-Telefonams ir planšetėms
-• Planšetėse sąrašas ir išsami informacija rodomi greta
-• „Material You“ dizainas su šviesia, tamsia ir AMOLED tema
-• Bendruomenės išversta į daugiau nei 20 kalbų
+Made for phones and tablets
+• On tablets, the list and the details are shown side by side
+• Material You design with a light, dark and AMOLED theme
+• Translated into more than 20 languages by the community
 
-Patarimas: įveskite savo pajamas kaip neigiamą išlaidą ir matysite, kiek lieka kiekvieną mėnesį.
+Tip: enter your income as a negative expense to see what is left every month.
 
-Idėjos, pranešimai apie klaidas ir prisidėjimas laukiami „GitHub“: https://github.com/DennisBauer/RecurringExpenseTracker
+Ideas, bug reports and contributions are welcome on GitHub: https://github.com/DennisBauer/RecurringExpenseTracker
