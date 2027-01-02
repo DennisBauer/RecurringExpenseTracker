@@ -1,6 +1,35 @@
-Un gestor de gastos con interfaz Material You, permitiéndote mantener registro de tus gastos mensuales.
+Alquiler, seguros, suscripciones, cuotas de socio: los pagos regulares se acumulan rápido. Recurring Expense Tracker te muestra cuánto te cuestan cada mes, a dónde va tu dinero y qué pagos vienen después.
 
-Como el nombre lo sugiere, esta app se enfoca en gastos recurrentes como renta, seguro, suscripciones, y otros gastos regulares.
-Desarrollada con Kotlin Multiplatform y los principios de diseño de Material You, te proporciona una simple pero potente forma de gestionar y visualizar tus responsabilidades financieras recurrentes.
-La app está diseñada para ser intuitiva y directa, ayudándote a entender exactamente donde va tu dinero cada mes.
-Mi idea es añadir nuevas características de forma iterativa y soy feliz por cualquier contribución. Siéntete libre de pedir funciones o reportar errores si encuentras alguno.
+Es gratuita y de código abierto, sin anuncios, sin cuenta y sin rastreo.
+
+Todo de un vistazo
+• Totales mensuales, semanales y anuales de todos tus gastos
+• Un anillo muestra la parte de cada etiqueta, toca una etiqueta para filtrar tus gastos
+• Repetición diaria, semanal, mensual y anual, también con intervalos personalizados
+• Más de 170 monedas, convertidas a tu moneda predeterminada
+
+Saber qué viene después
+• Cronología de todos los próximos pagos con un resumen de cada mes
+• Recordatorios tantos días antes de un pago como quieras
+• Widget para tu pantalla de inicio
+• Marca los pagos como pagados a mano si quieres tenerlos controlados
+
+Todos los detalles de un gasto
+• Próximo pago, lo que has pagado hasta ahora y el coste por semana, mes y año
+• Historial de precios: un precio nuevo se aplica desde una fecha, los pagos anteriores conservan el suyo
+• Duplica gastos o archiva los que ya no pagas
+
+Tus datos te pertenecen
+• Tus datos se guardan en tu dispositivo, no en un servidor nuestro
+• Copias de seguridad de gastos y ajustes, cifradas con contraseña si quieres
+• Sincroniza tus dispositivos mediante un archivo en tu propia nube
+• Bloqueo de la app con huella dactilar o rostro
+
+Para teléfonos y tabletas
+• En las tabletas, la lista y los detalles se muestran uno al lado del otro
+• Diseño Material You con tema claro, oscuro y AMOLED
+• Traducida a más de 20 idiomas por la comunidad
+
+Consejo: introduce tus ingresos como un gasto negativo para ver cuánto te queda cada mes.
+
+Las ideas, los informes de errores y las contribuciones son bienvenidos en GitHub: https://github.com/DennisBauer/RecurringExpenseTracker

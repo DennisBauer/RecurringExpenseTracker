@@ -1,6 +1,35 @@
-Eine App im Material You Design, mit der Sie Ihre monatlichen und wiederkehrenden Ausgaben im Blick behalten.
+Miete, Versicherungen, Abos, Mitgliedschaften: Regelmäßige Zahlungen summieren sich schnell. Recurring Expense Tracker zeigt Ihnen, was sie jeden Monat kosten, wofür Sie Ihr Geld ausgeben und was als Nächstes fällig ist.
 
-Wie der Name schon sagt, konzentriert sich diese App auf wiederkehrende Ausgaben wie Miete, Versicherungen, Abonnements und andere regelmäßige Zahlungen.
-Es ist eine Kotlin Multiplatform App im Material You Design und bietet eine einfache, aber leistungsstarke Möglichkeit, Ihre wiederkehrenden finanziellen Ausgaben zu verfolgen und zu visualisieren.
-Die App ist intuitiv und übersichtlich gestaltet und hilft Ihnen dabei, genau zu verstehen, wohin Ihr Geld jeden Monat fließt.
-Meine Idee ist es, nach und nach neue Funktionen hinzuzufügen, und ich freue mich über jeden Beitrag. Sie können gerne Funktionswünsche äußern oder Fehler melden, wenn Sie welche finden.
+Die App ist kostenlos und Open Source, ohne Werbung, ohne Konto und ohne Tracking.
+
+Alles auf einen Blick
+• Monatliche, wöchentliche und jährliche Summe all Ihrer Ausgaben
+• Ein Ring zeigt den Anteil jedes Tags, ein Tipp auf einen Tag filtert Ihre Ausgaben
+• Tägliche, wöchentliche, monatliche und jährliche Wiederholung, auch mit eigenen Abständen
+• Über 170 Währungen, umgerechnet in Ihre Standardwährung
+
+Wissen, was als Nächstes fällig ist
+• Zeitachse aller bevorstehenden Zahlungen mit einer Übersicht für jeden Monat
+• Erinnerungen beliebig viele Tage vor einer Zahlung
+• Widget für Ihren Startbildschirm
+• Zahlungen auf Wunsch selbst als bezahlt markieren
+
+Alle Details einer Ausgabe
+• Nächste Zahlung, bisher bezahlter Betrag und Kosten pro Woche, Monat und Jahr
+• Preisverlauf: Neue Preise gelten ab einem Datum, frühere Zahlungen behalten ihren Preis
+• Ausgaben duplizieren oder archivieren, wenn Sie sie nicht mehr bezahlen
+
+Ihre Daten gehören Ihnen
+• Ihre Daten werden auf Ihrem Gerät gespeichert, nicht auf einem Server von uns
+• Sicherungen von Ausgaben und Einstellungen, auf Wunsch mit einem Passwort verschlüsselt
+• Synchronisierung Ihrer Geräte über eine Datei in Ihrer eigenen Cloud
+• App-Sperre mit Fingerabdruck oder Gesicht
+
+Für Smartphones und Tablets
+• Auf Tablets stehen die Liste und die Details nebeneinander
+• Material-You-Design mit hellem, dunklem und AMOLED-Theme
+• Von der Community in mehr als 20 Sprachen übersetzt
+
+Tipp: Tragen Sie Ihr Einkommen als negative Ausgabe ein, um zu sehen, was jeden Monat übrig bleibt.
+
+Ideen, Fehlerberichte und Beiträge sind auf GitHub willkommen: https://github.com/DennisBauer/RecurringExpenseTracker

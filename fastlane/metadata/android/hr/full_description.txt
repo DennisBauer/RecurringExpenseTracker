@@ -1,6 +1,35 @@
-Praćenje ponavljajućih troškova u Material You dizajnu koje omogućuje praćenje tvojih mjesečnih troškova.
+Najamnina, osiguranje, pretplate, članarine: redovita plaćanja brzo se nakupe. Recurring Expense Tracker pokazuje koliko te koštaju svaki mjesec, na što trošiš novac i što sljedeće dolazi na naplatu.
 
-Kao što i samo ime govori, ova se aplikacija fokusira na ponavljajuće troškove poput najamnine, osiguranja, pretplata i drugih redovitih plaćanja.
-Izgrađena s Kotlin Multiplatform i Material You principima dizajna, pruža jednostavan, ali moćan način praćenja i vizualizacije ponavljajućih financijskih obveza.
-Aplikacija je dizajnirana da bude intuitivna i jednostavna, pomažući da točno znaš za što trošiš novac svaki mjesec.
-Moja je ideja iterativno dodavati nove funkcije i radujem se svakom doprinosu. Slobodno pošalji zahtjeve za funkcijama ili prijavi greške ako ih pronađeš.
+Aplikacija je besplatna i otvorenog koda, bez reklama, bez računa i bez praćenja.
+
+Sve na prvi pogled
+• Mjesečni, tjedni i godišnji zbroj svih tvojih troškova
+• Prsten pokazuje udio svake oznake, dodirni oznaku za filtriranje troškova
+• Dnevno, tjedno, mjesečno i godišnje ponavljanje, i s prilagođenim razmacima
+• Više od 170 valuta, preračunatih u tvoju standardnu valutu
+
+Znaj što slijedi
+• Vremenska crta svih nadolazećih naplata s pregledom svakog mjeseca
+• Podsjetnici onoliko dana prije naplate koliko želiš
+• Widget za početni ekran
+• Po želji ručno označi naplate kao plaćene
+
+Svi detalji troška
+• Sljedeća naplata, dosad plaćeni iznos i trošak po tjednu, mjesecu i godini
+• Povijest cijena: nova cijena vrijedi od određenog datuma, ranije naplate zadržavaju svoju
+• Dupliciraj troškove ili arhiviraj one koje više ne plaćaš
+
+Tvoji podaci pripadaju tebi
+• Tvoji se podaci spremaju na tvoj uređaj, a ne na naš poslužitelj
+• Sigurnosne kopije troškova i postavki, po želji šifrirane lozinkom
+• Sinkronizacija tvojih uređaja putem datoteke u tvom vlastitom oblaku
+• Zaključavanje aplikacije otiskom prsta ili licem
+
+Za telefone i tablete
+• Na tabletima su popis i detalji prikazani jedan pored drugog
+• Material You dizajn sa svijetlom, tamnom i AMOLED temom
+• Zajednica je prevela aplikaciju na više od 20 jezika
+
+Savjet: unesi svoje prihode kao negativan trošak i vidjet ćeš koliko ti ostaje svaki mjesec.
+
+Ideje, prijave grešaka i doprinosi dobrodošli su na GitHubu: https://github.com/DennisBauer/RecurringExpenseTracker

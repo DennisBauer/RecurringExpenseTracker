@@ -1,6 +1,35 @@
-„Material You“ pasikartojančių išlaidų stebėkylė, leidžianti sekti mėnesines išlaidas.
+Nuoma, draudimas, prenumeratos, narystės: reguliarūs mokėjimai greitai susikaupia. „Recurring Expense Tracker“ parodo, kiek jie jums kainuoja kas mėnesį, kur eina jūsų pinigai ir kokie mokėjimai laukia toliau.
 
-Kaip galima suprasti iš pavadinimo, ši programa skirta pasikartojantiems išlaidoms kaip nuoma, draudimas, prenumeratos ir kiti įprasti mokėjimai.
-Sukurta naudojant „Kotlin Multiplatform“ ir „Material You“ dizaino principus, ji suteikia paprastą, bet galingą būdą stebėti ir vizualizuoti savo pasikartojančius finansinius įsipareigojimus.
-Programa sukurta būti intuityvi ir paprasta, padedanti jums tiksliai suprasti, kur kiekvieną mėnesį eina jūsų pinigai.
-Mano idėja – nuolat pridėti naujas funkcijas, todėl džiaugiuosi bet kokiu prisidėjimu. Jei pastebėjote riktų, praneškite apie juos arba pateikite funkcijų prašymus.
+Programa yra nemokama ir atvirojo kodo, be reklamų, be paskyros ir be sekimo.
+
+Viskas vienu žvilgsniu
+• Visų jūsų išlaidų mėnesio, savaitės ir metų sumos
+• Žiedas rodo kiekvienos žymės dalį, palieskite žymę, kad filtruotumėte išlaidas
+• Kasdienis, savaitinis, mėnesinis ir metinis pasikartojimas, taip pat pasirinktiniai intervalai
+• Daugiau nei 170 valiutų, perskaičiuojamų į jūsų numatytąją valiutą
+
+Žinokite, kas laukia toliau
+• Visų būsimų mokėjimų laiko juosta su kiekvieno mėnesio apžvalga
+• Priminimai likus tiek dienų iki mokėjimo, kiek norite
+• Valdiklis pradžios ekranui
+• Jei norite, patys žymėkite mokėjimus kaip sumokėtus
+
+Visa informacija apie išlaidą
+• Kitas mokėjimas, iki šiol sumokėta suma ir kaina per savaitę, mėnesį ir metus
+• Kainų istorija: nauja kaina galioja nuo pasirinktos datos, ankstesnių mokėjimų kaina nesikeičia
+• Dubliuokite išlaidas arba archyvuokite tas, kurių nebemokate
+
+Jūsų duomenys priklauso jums
+• Jūsų duomenys saugomi jūsų įrenginyje, o ne mūsų serveryje
+• Išlaidų ir nustatymų atsarginės kopijos, jei norite, užšifruotos slaptažodžiu
+• Įrenginių sinchronizavimas per failą jūsų pačių debesyje
+• Programos užrakinimas piršto atspaudu arba veidu
+
+Telefonams ir planšetėms
+• Planšetėse sąrašas ir išsami informacija rodomi greta
+• „Material You“ dizainas su šviesia, tamsia ir AMOLED tema
+• Bendruomenės išversta į daugiau nei 20 kalbų
+
+Patarimas: įveskite savo pajamas kaip neigiamą išlaidą ir matysite, kiek lieka kiekvieną mėnesį.
+
+Idėjos, pranešimai apie klaidas ir prisidėjimas laukiami „GitHub“: https://github.com/DennisBauer/RecurringExpenseTracker
