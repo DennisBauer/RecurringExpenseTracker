@@ -93,10 +93,12 @@
     <string name="upcoming_time_remaining_today">heute</string>
     <string name="upcoming_time_remaining_tomorrow">morgen</string>
     <string name="upcoming_time_remaining_days">in %1$d Tagen</string>
+    <string name="upcoming_time_overdue_one_day">1 Tag überfällig</string>
     <string name="upcoming_time_overdue_days">%1$d Tage überfällig</string>
     <string name="upcoming_time_overdue_today">heute fällig</string>
     <string name="upcoming_paid_section">Bezahlt</string>
     <string name="upcoming_section_upcoming">Bevorstehend</string>
+    <string name="upcoming_time_past_yesterday">gestern</string>
     <string name="upcoming_time_past_days">vor %1$d Tagen</string>
     <string name="upcoming_mark_as_paid">Als bezahlt markieren</string>
     <string name="upcoming_mark_as_unpaid">Als unbezahlt markieren</string>
@@ -171,6 +173,7 @@
     <string name="settings_notifications_subtitle">Benachrichtigung für bevorstehende Zahlungen anzeigen</string>
     <string name="settings_notifications_schedule_time">Benachrichtigungszeit</string>
     <string name="settings_notifications_schedule_days">Tage vor der Zahlung</string>
+    <string name="settings_notifications_schedule_one_day_subtitle">1 Tag im Voraus</string>
     <string name="settings_notifications_schedule_days_subtitle">%1$d Tage im Voraus</string>
     <string name="settings_notifications_missing_permission_title">Fehlende Berechtigung</string>
     <string name="settings_notifications_missing_permission_subtitle">Die Benachrichtigungsberechtigung fehlt. Ohne diese Berechtigung kann die App keine Benachrichtigungen für bevorstehende Zahlungen anzeigen. Bitte klicke hier und erteile sie in den Einstellungen.</string>
@@ -202,6 +205,7 @@
     <string name="notification_expense_reminder_message_tomorrow">Die nächste Zahlung ist morgen</string>
     <string name="notification_expense_reminder_message_days">Die nächste Zahlung ist in %1$d Tagen</string>
     <string name="notification_expense_reminder_message_overdue_today">Die Zahlung ist heute fällig</string>
+    <string name="notification_expense_reminder_message_overdue_one_day">Die Zahlung ist 1 Tag überfällig</string>
     <string name="notification_expense_reminder_message_overdue_days">Die Zahlung ist %1$d Tage überfällig</string>
 
     <!-- Widget -->

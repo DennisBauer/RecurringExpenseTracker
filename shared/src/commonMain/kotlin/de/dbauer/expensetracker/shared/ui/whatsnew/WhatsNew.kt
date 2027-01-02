@@ -21,7 +21,7 @@ data class WhatsNewSlide(
     val description: StringResource,
 )
 
-const val WHATS_NEW_VERSION = 5
+const val WHATS_NEW_VERSION = 6
 
 class WhatsNew(
     private val userPreferencesRepository: IUserPreferencesRepository,

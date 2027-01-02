@@ -61,6 +61,7 @@ import recurringexpensetracker.shared.generated.resources.settings_notifications
 import recurringexpensetracker.shared.generated.resources.settings_notifications_missing_permission_title
 import recurringexpensetracker.shared.generated.resources.settings_notifications_schedule_days
 import recurringexpensetracker.shared.generated.resources.settings_notifications_schedule_days_subtitle
+import recurringexpensetracker.shared.generated.resources.settings_notifications_schedule_one_day_subtitle
 import recurringexpensetracker.shared.generated.resources.settings_notifications_schedule_time
 import recurringexpensetracker.shared.generated.resources.settings_notifications_subtitle
 import recurringexpensetracker.shared.generated.resources.settings_notifications_upcoming
@@ -342,10 +343,14 @@ private fun NotificationSettings(
                 SettingsClickableElement(
                     title = stringResource(Res.string.settings_notifications_schedule_days),
                     value =
-                        stringResource(
-                            Res.string.settings_notifications_schedule_days_subtitle,
-                            daysInAdvance,
-                        ),
+                        if (daysInAdvance == 1) {
+                            stringResource(Res.string.settings_notifications_schedule_one_day_subtitle)
+                        } else {
+                            stringResource(
+                                Res.string.settings_notifications_schedule_days_subtitle,
+                                daysInAdvance,
+                            )
+                        },
                     onClick = viewModel::onUpcomingPaymentNotificationDaysAdvanceSelection,
                     icon = Res.drawable.ic_date_range,
                 )
