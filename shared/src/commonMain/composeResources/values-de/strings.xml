@@ -338,10 +338,4 @@
     <string name="edit">Bearbeiten</string>
     <string name="empty_pane_expense">Wähle eine Ausgabe, um ihre Details zu sehen</string>
     <string name="empty_pane_setting">Wähle eine Einstellung, um ihre Details zu sehen</string>
-    <string name="whats_new_2_title" translatable="false"></string>
-    <string name="whats_new_1_title" translatable="false"></string>
-    <string name="whats_new_1_description" translatable="false"></string>
-    <string name="home_title" translatable="false"></string>
-    <string name="app_name" translatable="false"></string>
-    <string name="whats_new_2_description" translatable="false"></string>
 </resources>
