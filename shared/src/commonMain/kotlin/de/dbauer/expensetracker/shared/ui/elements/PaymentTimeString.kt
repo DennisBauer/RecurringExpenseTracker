@@ -5,8 +5,10 @@ import org.jetbrains.compose.resources.stringResource
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.upcoming_paid_section
 import recurringexpensetracker.shared.generated.resources.upcoming_time_overdue_days
+import recurringexpensetracker.shared.generated.resources.upcoming_time_overdue_one_day
 import recurringexpensetracker.shared.generated.resources.upcoming_time_overdue_today
 import recurringexpensetracker.shared.generated.resources.upcoming_time_past_days
+import recurringexpensetracker.shared.generated.resources.upcoming_time_past_yesterday
 import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_days
 import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_today
 import recurringexpensetracker.shared.generated.resources.upcoming_time_remaining_tomorrow
@@ -23,8 +25,16 @@ fun paymentTimeString(
             stringResource(Res.string.upcoming_paid_section)
         }
 
+        remainingDays == -1 && requiresConfirmation -> {
+            stringResource(Res.string.upcoming_time_overdue_one_day)
+        }
+
         remainingDays < 0 && requiresConfirmation -> {
             stringResource(Res.string.upcoming_time_overdue_days, -remainingDays)
+        }
+
+        remainingDays == -1 -> {
+            stringResource(Res.string.upcoming_time_past_yesterday)
         }
 
         remainingDays < 0 -> {

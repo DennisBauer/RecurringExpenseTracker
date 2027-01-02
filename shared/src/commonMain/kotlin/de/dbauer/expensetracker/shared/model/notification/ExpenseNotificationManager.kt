@@ -13,6 +13,7 @@ import org.jetbrains.compose.resources.getString
 import recurringexpensetracker.shared.generated.resources.Res
 import recurringexpensetracker.shared.generated.resources.notification_expense_reminder_message_days
 import recurringexpensetracker.shared.generated.resources.notification_expense_reminder_message_overdue_days
+import recurringexpensetracker.shared.generated.resources.notification_expense_reminder_message_overdue_one_day
 import recurringexpensetracker.shared.generated.resources.notification_expense_reminder_message_overdue_today
 import recurringexpensetracker.shared.generated.resources.notification_expense_reminder_message_tomorrow
 import kotlin.math.abs
@@ -123,6 +124,10 @@ open class ExpenseNotificationManager(
 
     protected open suspend fun getNotificationDescription(daysToNextPayment: Int): String {
         return when {
+            daysToNextPayment == -1 -> {
+                getString(Res.string.notification_expense_reminder_message_overdue_one_day)
+            }
+
             daysToNextPayment < 0 -> {
                 getString(
                     Res.string.notification_expense_reminder_message_overdue_days,
