@@ -123,8 +123,8 @@
     <string name="upcoming_paid_section">تم الدفع</string>
     <string name="upcoming_section_upcoming">قريباً</string>
     <string name="upcoming_time_past_days">قبل أيام %1$d</string>
-    <string name="upcoming_mark_as_paid">تم وضع علامة "تم الدفع"</string>
-    <string name="upcoming_mark_as_unpaid">ضع علامة "غير مدفوع الأجر"</string>
+    <string name="upcoming_mark_as_paid">تم وضع علامة تم الدفع</string>
+    <string name="upcoming_mark_as_unpaid">ضع علامة غير مدفوع الأجر</string>
     <string name="settings_upcoming_horizon">الأفق القادم</string>
     <string name="settings_upcoming_horizon_1_month">شهر واحد</string>
     <string name="settings_upcoming_horizon_3_months">3 أشهر</string>

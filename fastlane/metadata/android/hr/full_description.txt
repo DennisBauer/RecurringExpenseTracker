@@ -1,35 +1,35 @@
-Najamnina, osiguranje, pretplate, članarine: redovita plaćanja brzo se nakupe. Recurring Expense Tracker pokazuje koliko te koštaju svaki mjesec, na što trošiš novac i što sljedeće dolazi na naplatu.
+Rent, insurance, subscriptions, memberships: regular payments add up quickly. Recurring Expense Tracker shows you what they cost you every month, where your money goes and what is due next.
 
-Aplikacija je besplatna i otvorenog koda, bez reklama, bez računa i bez praćenja.
+It is free and open source, without ads, without an account and without tracking.
 
-Sve na prvi pogled
-• Mjesečni, tjedni i godišnji zbroj svih tvojih troškova
-• Prsten pokazuje udio svake oznake, dodirni oznaku za filtriranje troškova
-• Dnevno, tjedno, mjesečno i godišnje ponavljanje, i s prilagođenim razmacima
-• Više od 170 valuta, preračunatih u tvoju standardnu valutu
+Everything at a glance
+• Monthly, weekly and yearly totals of all your expenses
+• A ring shows the share of each tag, tap a tag to filter your expenses
+• Daily, weekly, monthly and yearly recurrence, also with custom intervals
+• Over 170 currencies, converted to your default currency
 
-Znaj što slijedi
-• Vremenska crta svih nadolazećih naplata s pregledom svakog mjeseca
-• Podsjetnici onoliko dana prije naplate koliko želiš
-• Widget za početni ekran
-• Po želji ručno označi naplate kao plaćene
+Know what is due next
+• Timeline of all upcoming payments with an overview of each month
+• Reminders as many days before a payment as you like
+• Widget for your home screen
+• Mark payments as paid yourself if you want to keep an eye on them
 
-Svi detalji troška
-• Sljedeća naplata, dosad plaćeni iznos i trošak po tjednu, mjesecu i godini
-• Povijest cijena: nova cijena vrijedi od određenog datuma, ranije naplate zadržavaju svoju
-• Dupliciraj troškove ili arhiviraj one koje više ne plaćaš
+All details of an expense
+• Next payment, what you paid so far and the cost per week, month and year
+• Price history: new prices apply from a date on, earlier payments keep their price
+• Duplicate expenses, or archive the ones you no longer pay
 
-Tvoji podaci pripadaju tebi
-• Tvoji se podaci spremaju na tvoj uređaj, a ne na naš poslužitelj
-• Sigurnosne kopije troškova i postavki, po želji šifrirane lozinkom
-• Sinkronizacija tvojih uređaja putem datoteke u tvom vlastitom oblaku
-• Zaključavanje aplikacije otiskom prsta ili licem
+Your data belongs to you
+• Your data is stored on your device, not on a server of ours
+• Backups of expenses and settings, encrypted with a password if you like
+• Sync your devices through one file in your own cloud
+• App lock with fingerprint or face
 
-Za telefone i tablete
-• Na tabletima su popis i detalji prikazani jedan pored drugog
-• Material You dizajn sa svijetlom, tamnom i AMOLED temom
-• Zajednica je prevela aplikaciju na više od 20 jezika
+Made for phones and tablets
+• On tablets, the list and the details are shown side by side
+• Material You design with a light, dark and AMOLED theme
+• Translated into more than 20 languages by the community
 
-Savjet: unesi svoje prihode kao negativan trošak i vidjet ćeš koliko ti ostaje svaki mjesec.
+Tip: enter your income as a negative expense to see what is left every month.
 
-Ideje, prijave grešaka i doprinosi dobrodošli su na GitHubu: https://github.com/DennisBauer/RecurringExpenseTracker
+Ideas, bug reports and contributions are welcome on GitHub: https://github.com/DennisBauer/RecurringExpenseTracker
