@@ -22,13 +22,18 @@ My idea is to add new features iteratively, and I'm happy for any contribution. 
 ### 💰 Expense Management
 - **Recurring Expenses Tracking**: Track expenses with daily, weekly, monthly, or yearly recurrence patterns
 - **First Payment Date**: Define when an expense starts to accurately calculate upcoming payments
-- **Expense Details**: Add names, descriptions, and prices to keep everything organized
-- **Monthly Cost Calculation**: Automatically converts all expenses to monthly equivalents for easy comparison
+- **Monthly Cost Calculation**: Automatically converts all expenses to monthly equivalents for easy comparison, with weekly and yearly totals
+- **Expense Details**: See the next payment, what you paid so far, the cost per week, month and year, and all payments of an expense
+- **Price History**: Let a new price apply from a date on, in the past or in the future, while earlier payments keep their price
+- **Duplicate & Archive**: Copy similar expenses and archive the ones you no longer pay; expenses with an end date are archived automatically
 
 ### 🏷️ Organization & Customization
-- **Tags System**: Organize expenses with customizable tags (evolved from the original color categories)
+- **Tags System**: Organize expenses with customizable tags and see the number of expenses and the monthly cost of each tag
+- **Tag Ring**: See on the home screen which tags your money goes to, and tap a tag to filter expenses and totals
 - **Extended Color Palette**: Choose from an expanded color palette or use the custom color picker
 - **List and Grid Views**: Switch between list and grid layouts to view your expenses
+- **Themes**: Light, dark and AMOLED theme, with Material You colors on Android 12 and newer
+- **Tablets and Wide Windows**: The list and the details of an expense are shown side by side
 
 ### 💱 Multi-Currency Support
 - **170+ Currencies**: Support for a wide range of global currencies
@@ -36,8 +41,9 @@ My idea is to add new features iteratively, and I'm happy for any contribution. 
 - **Exchange Rate Calculations**: Automatic conversion to your default currency with regularly updated exchange rates
 
 ### 📅 Upcoming Payments
-- **Payment Overview**: See all upcoming payments in a dedicated tab
-- **Payment Timeline**: Track when each expense will be due
+- **Payment Timeline**: See when each expense will be due, from 1 month up to 10 years ahead
+- **Month Overview**: See for each month what is paid, overdue and still to pay
+- **Manual Confirmation**: Mark payments as paid yourself; they stay visible as overdue until you do
 
 ### 🔔 Notifications & Reminders
 - **Payment Notifications**: Get notified about upcoming expenses
@@ -95,14 +101,14 @@ The app compiles and works for all 3 desktop OS platforms. I'll look into how to
 ## 📸 Screenshots
 <table>
   <tr>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png"/></td>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png"/></td>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" alt="Home screen with the monthly total, a ring with the share of each tag and the list of expenses"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" alt="Upcoming payments as a timeline with an overview of the current month"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" alt="Details of an expense with its next payment and price history"/></td>
   </tr>
   <tr>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png"/></td>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png"/></td>
-    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" alt="Form for adding an expense"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" alt="Widget with upcoming payments and reminder notifications"/></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" alt="Sync between devices, and the home screen in the dark theme"/></td>
   </tr>
 </table>
 

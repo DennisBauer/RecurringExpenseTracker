@@ -1,6 +1,35 @@
-A Material You recurring expense tracker, allowing you to keep track of your monthly spending.
+Rent, insurance, subscriptions, memberships: regular payments add up quickly. Recurring Expense Tracker shows you what they cost you every month, where your money goes and what is due next.
 
-As the name suggests, this app focuses on recurring expenses like rent, insurance, subscriptions, and other regular payments.
-Built with Kotlin Multiplatform and Material You design principles, it provides a simple yet powerful way to track and visualize your recurring financial commitments.
-The app is designed to be intuitive and straightforward, helping you understand exactly where your money goes each month.
-My idea is to add new features iteratively, and I'm happy for any contribution. Feel free to make feature requests or report bugs if you find any.
+It is free and open source, without ads, without an account and without tracking.
+
+Everything at a glance
+• Monthly, weekly and yearly totals of all your expenses
+• A ring shows the share of each tag, tap a tag to filter your expenses
+• Daily, weekly, monthly and yearly recurrence, also with custom intervals
+• Over 170 currencies, converted to your default currency
+
+Know what is due next
+• Timeline of all upcoming payments with an overview of each month
+• Reminders as many days before a payment as you like
+• Widget for your home screen
+• Mark payments as paid yourself if you want to keep an eye on them
+
+All details of an expense
+• Next payment, what you paid so far and the cost per week, month and year
+• Price history: new prices apply from a date on, earlier payments keep their price
+• Duplicate expenses, or archive the ones you no longer pay
+
+Your data belongs to you
+• Your data is stored on your device, not on a server of ours
+• Backups of expenses and settings, encrypted with a password if you like
+• Sync your devices through one file in your own cloud
+• App lock with fingerprint or face
+
+Made for phones and tablets
+• On tablets, the list and the details are shown side by side
+• Material You design with a light, dark and AMOLED theme
+• Translated into more than 20 languages by the community
+
+Tip: enter your income as a negative expense to see what is left every month.
+
+Ideas, bug reports and contributions are welcome on GitHub: https://github.com/DennisBauer/RecurringExpenseTracker

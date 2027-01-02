@@ -1,6 +1,35 @@
-Un outil de suivi des dépenses récurrentes Material You, vous permettant de suivre vos dépenses mensuelles.
+Loyer, assurances, abonnements, adhésions : les paiements réguliers s'additionnent vite. Recurring Expense Tracker vous montre ce qu'ils vous coûtent chaque mois, où va votre argent et quels sont les prochains paiements.
 
-Comme son nom l'indique, cette application se concentre sur les dépenses récurrentes telles que le loyer, l'assurance, les abonnements et autres paiements réguliers.
-Développée avec Kotlin Multiplatform et les principes de conception Material Design, elle offre un moyen simple et efficace de suivre et de visualiser vos engagements financiers récurrents.
-L'application est conçue pour être intuitive et simple d'utilisation, vous permettant de comprendre précisément où va votre argent chaque mois.
-Mon objectif est d'ajouter de nouvelles fonctionnalités progressivement, et toute contribution est la bienvenue. N'hésitez pas à suggérer des fonctionnalités ou à signaler les bugs que vous pourriez rencontrer.
+L'application est gratuite et open source, sans publicité, sans compte et sans pistage.
+
+Tout en un coup d'œil
+• Totaux mensuels, hebdomadaires et annuels de toutes vos dépenses
+• Un anneau montre la part de chaque étiquette, touchez une étiquette pour filtrer vos dépenses
+• Récurrence quotidienne, hebdomadaire, mensuelle et annuelle, avec des intervalles personnalisés
+• Plus de 170 devises, converties dans votre devise par défaut
+
+Savoir ce qui arrive ensuite
+• Chronologie de tous les paiements à venir avec un aperçu de chaque mois
+• Rappels autant de jours avant un paiement que vous le souhaitez
+• Widget pour votre écran d'accueil
+• Marquez vous-même les paiements comme payés si vous voulez les garder à l'œil
+
+Tous les détails d'une dépense
+• Prochain paiement, montant déjà payé et coût par semaine, par mois et par an
+• Historique des prix : un nouveau prix s'applique à partir d'une date, les paiements précédents gardent le leur
+• Dupliquez vos dépenses ou archivez celles que vous ne payez plus
+
+Vos données vous appartiennent
+• Vos données sont stockées sur votre appareil, pas sur un de nos serveurs
+• Sauvegardes des dépenses et des paramètres, chiffrées par mot de passe si vous le souhaitez
+• Synchronisation de vos appareils grâce à un fichier dans votre propre cloud
+• Verrouillage de l'application par empreinte digitale ou visage
+
+Pour téléphones et tablettes
+• Sur tablette, la liste et les détails s'affichent côte à côte
+• Design Material You avec thème clair, sombre et AMOLED
+• Traduite dans plus de 20 langues par la communauté
+
+Astuce : saisissez vos revenus comme une dépense négative pour voir ce qu'il vous reste chaque mois.
+
+Les idées, rapports de bugs et contributions sont les bienvenus sur GitHub : https://github.com/DennisBauer/RecurringExpenseTracker
