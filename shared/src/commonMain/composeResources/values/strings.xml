@@ -220,10 +220,10 @@
     <!-- WhatsNew -->
     <string name="whats_new_title">Whats new?</string>
     <string name="whats_new_continue">Continue</string>
-    <string name="whats_new_1_title" translatable="false">Expense Details!</string>
-    <string name="whats_new_1_description" translatable="false">• Tap an expense to see its next payment, what you paid so far and what it costs per week, month and year.\n• All payments are listed in one place.\n• Long press an expense to duplicate, archive or delete it.</string>
-    <string name="whats_new_2_title" translatable="false">Price Changes!</string>
-    <string name="whats_new_2_description" translatable="false">• Let a new price apply from a date on, in the past or in the future.\n• Earlier payments keep the price they had.\n• See the price history in the details of an expense.</string>
+    <string name="whats_new_1_title" translatable="false">New Home Screen!</string>
+    <string name="whats_new_1_description" translatable="false">• The ring shows which tags your money goes to.\n• Tap a tag to see only its expenses and totals.\n• Tap the ring to switch between percentages and amounts.</string>
+    <string name="whats_new_2_title" translatable="false">New Payment Timeline!</string>
+    <string name="whats_new_2_description" translatable="false">• All upcoming payments in one timeline, month by month.\n• See what is paid, overdue and still to pay.\n• Tap a payment to open the details of its expense.</string>
 
     <!-- Archive -->
     <string name="archive">Archive</string>
